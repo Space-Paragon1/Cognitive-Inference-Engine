@@ -185,6 +185,12 @@ export interface AuthUser {
   onboarded_at?: number | null;
 }
 
+/** Who a password-reset link is for, and until when it works (epoch seconds). */
+export interface ResetLink {
+  email: string;
+  expires_at: number;
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type: string;

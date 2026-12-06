@@ -162,6 +162,7 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 
 - **Auth layout**: the form column sits left and the brand panel right at 1024px and wider (as in the preview); below that the brand panel is dropped and the logo sits above the form. One page handles sign in, create account, forgot and reset; switching forms moves focus to the new heading, and Android back returns to sign in.
 - **Reset links** open the reset form from `?reset_token=` (what the engine's email sends) as well as the old `?token=`. The old page only read `?token=`, so emailed links never opened the reset form.
+- **Reset form account**: the form says which account the link is for ("For sam@uni.edu." under the heading) from `POST /auth/reset-password/check`, and carries a hidden `autocomplete="username"` field so password managers update the right entry. A link that no longer works shows the expired banner as soon as it opens rather than after saving; if the engine can't be reached, the form works as before.
 - **Reset link lifetime**: the engine keeps reset tokens for 60 minutes, so the copy says "It works for an hour" and "Reset links last an hour" instead of voice.md's 30 minutes.
 - **"Set a new password"** can't show "For sam@uni.edu": the link carries only a token and the API has no way to look up its email. The subtitle says "You will be signed in as soon as it is saved."
 - **Auth errors**: wrong email or password sits under the password field; an existing account sits under the email ("There's already an account with this email. Sign in instead."); rate limits use the engine's Retry-After ("Too many attempts. Wait 2 min and try again."); server and network failures show a critical banner above the button. A signed-out session shows "You were signed out." above the sign-in form once.
@@ -225,7 +226,6 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **Delete my data and account.** No endpoint; `deleteMyData()` in `src/api/privacy.ts` is a stub that throws `NotAvailableError`, and the sheet says nothing was removed.
 - **Feedback.** "Help and feedback" has nowhere to send feedback, so it only explains what CLR reads.
 - **Terms and privacy policy.** No documents or URLs exist yet; the sign-up checkbox opens the in-app privacy summary.
-- **Reset email address.** The reset form can't show which account it is for; the token lookup would need to return the email.
 
 ## Verification
 

@@ -148,10 +148,10 @@ All API endpoints (except `/health`) require a JWT Bearer token.
 
 **Forgot password:**
 1. `POST /auth/forgot-password` — sends a reset link to the registered email
-2. Click the link (contains `?token=xxx`) — the app auto-detects the token and shows the reset form
+2. Click the link (contains `?reset_token=xxx`) — the app auto-detects the token and shows the reset form, which calls `POST /auth/reset-password/check` to show which account it is for (or that the link has expired)
 3. `POST /auth/reset-password` — set new password, receive fresh token and log in immediately
 
-The reset link is valid for **1 hour**.
+The reset link is valid for **1 hour**, and a newer link replaces it. Checking a link doesn't use it up. Both calls are limited to 30 per 15 minutes from one address.
 
 **Onboarding:** `GET /auth/me` includes `onboarded_at`, when the student finished or skipped onboarding (null until then). The app calls `POST /auth/me/onboarded` when they do, so no other device shows it again; calling it again keeps the first time.
 
@@ -376,6 +376,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/auth/me` | GET | required | Current user info, with `onboarded_at` |
 | `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
 | `/auth/forgot-password` | POST | — | Send password-reset email |
+| `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
 | `/auth/reset-password` | POST | — | Set new password, returns JWT |
 | `/health` | GET | — | Engine health + estimator mode |
 

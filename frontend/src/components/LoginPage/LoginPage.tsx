@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ArrowLeft, CircleAlert, EyeOff, Gauge, Info, Lock, Mail, Smartphone, WifiOff } from "lucide-react";
-import { HttpError, forgotPassword } from "../../api/client";
+import { HttpError, checkResetLink, forgotPassword } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import { exitApp, useHardwareBack } from "../../lib/backStack";
 import type { Icon } from "../../types/ui";
@@ -100,7 +100,17 @@ export function LoginPage() {
   let form: ReactNode;
   if (mode === "create") form = <CreateForm email={email} setEmail={setEmail} onSignIn={() => go("signin")} />;
   else if (mode === "forgot") form = <ForgotForm email={email} setEmail={setEmail} onBack={() => go("signin")} />;
-  else if (mode === "reset" && token) form = <ResetForm token={token} onExpired={() => go("forgot")} onBack={() => go("signin")} />;
+  else if (mode === "reset" && token)
+    form = (
+      <ResetForm
+        token={token}
+        onExpired={(account) => {
+          if (account) setEmail(account);
+          go("forgot");
+        }}
+        onBack={() => go("signin")}
+      />
+    );
   else form = <SignInForm email={email} setEmail={setEmail} expired={expired} onForgot={() => go("forgot")} onCreate={() => go("create")} />;
 
   return (
@@ -441,8 +451,12 @@ function ForgotForm({ email, setEmail, onBack }: EmailProps & { onBack: () => vo
 
 /* ------------------------------------------------------------------ */
 
-function ResetForm({ token, onExpired, onBack }: { token: string; onExpired: () => void; onBack: () => void }) {
+/* The form says which account the link is for (and gives password managers the
+   username), and says straight away when the link no longer works. "Request a
+   new link" fills in that account's email when it's known. */
+function ResetForm({ token, onExpired, onBack }: { token: string; onExpired: (account: string | null) => void; onBack: () => void }) {
   const { resetPassword } = useAuth();
+  const [account, setAccount] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [seen, setSeen] = useState({ password: false, confirm: false });
@@ -453,6 +467,27 @@ function ResetForm({ token, onExpired, onBack }: { token: string; onExpired: () 
 
   const pwErr = seen.password && password.length < MIN_PASSWORD ? PASSWORD_SHORT : undefined;
   const confirmErr = seen.confirm && !match ? (confirm ? "These don't match yet." : "Type the new password again.") : undefined;
+
+  const expiredIssue = (who: string | null): FormIssue => ({
+    icon: CircleAlert,
+    title: "This link has expired.",
+    body: "Request a new one. Reset links last an hour.",
+    action: { label: "Request a new link", onClick: () => onExpired(who) },
+  });
+
+  useEffect(() => {
+    let live = true;
+    checkResetLink(token)
+      .then((link) => live && setAccount(link.email))
+      .catch((err) => {
+        // Unreachable or rate-limited: the form still works, and saving says what's wrong.
+        if (live && err instanceof HttpError && err.status === 400) setIssue(expiredIssue(null));
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per link
+  }, [token]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -466,20 +501,27 @@ function ResetForm({ token, onExpired, onBack }: { token: string; onExpired: () 
       clearResetToken();
     } catch (err) {
       setBusy(false);
-      if (err instanceof HttpError && err.status === 400) {
-        setIssue({
-          icon: CircleAlert,
-          title: "This link has expired.",
-          body: "Request a new one. Reset links last an hour.",
-          action: { label: "Request a new link", onClick: onExpired },
-        });
-      } else setIssue(issueFor(err));
+      if (err instanceof HttpError && err.status === 400) setIssue(expiredIssue(account));
+      else setIssue(issueFor(err));
     }
   };
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <Heading title="Set a new password" sub="You will be signed in as soon as it is saved." />
+      <Heading
+        title="Set a new password"
+        sub={
+          account ? (
+            <>
+              For <b className={styles.account}>{account}</b>. You will be signed in as soon as it is saved.
+            </>
+          ) : (
+            "You will be signed in as soon as it is saved."
+          )
+        }
+      />
+      {/* Password managers save the new password against this username. */}
+      {account && <input type="email" name="username" autoComplete="username" value={account} readOnly hidden />}
       <TextField
         id="reset-password"
         label="New password"

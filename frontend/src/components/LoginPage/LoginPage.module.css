@@ -58,6 +58,11 @@
   font: var(--text-body);
   color: var(--ink-muted);
 }
+.account {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
 .switch {
   margin: 0;
   text-align: center;

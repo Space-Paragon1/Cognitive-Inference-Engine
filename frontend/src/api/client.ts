@@ -1,4 +1,4 @@
-import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
+import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -133,6 +133,9 @@ export async function forgotPassword(email: string): Promise<void> {
 }
 
 export const resetPassword = (token: string, newPassword: string) => authPost<TokenResponse>("reset-password", { token, new_password: newPassword });
+
+/** Which account a reset link is for. 400 when it's used, replaced or past its hour. */
+export const checkResetLink = (token: string) => authPost<ResetLink>("reset-password/check", { token });
 
 // ── State ──────────────────────────────────────────────────────────────────
 

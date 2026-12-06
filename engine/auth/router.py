@@ -13,6 +13,8 @@ from .schemas import (
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResetCheckOut,
+    ResetCheckRequest,
     ResetPasswordRequest,
     TokenResponse,
     UserOut,
@@ -108,15 +110,35 @@ def forgot_password(
     return {"detail": "If that email is registered, a reset link has been sent."}
 
 
+_RESET_LINK_INVALID = "Reset link is invalid or has expired."
+
+
+@router.post("/reset-password/check", response_model=ResetCheckOut)
+def check_reset_link(
+    body: ResetCheckRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
+):
+    """
+    Which account a reset link is for, and until when it works, so the form can
+    show it. Only the emailed link's holder can ask, and they could already set
+    the password. The link stays usable.
+    """
+    enforce(request, "reset_ip", client_ip(request))
+    info = users_db.reset_token_info(body.token)
+    user = users_db.get_by_id(info[0]) if info else None
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_RESET_LINK_INVALID)
+    return ResetCheckOut(email=user.email, expires_at=info[1])
+
+
 @router.post("/reset-password", response_model=TokenResponse)
-def reset_password(body: ResetPasswordRequest, users_db: UsersDB = Depends(_get_users_db)):
+def reset_password(
+    body: ResetPasswordRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
+):
     """Verify the reset token and set a new password. Returns a fresh JWT."""
+    enforce(request, "reset_ip", client_ip(request))
     user_id = users_db.get_valid_reset_token(body.token)
     if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Reset link is invalid or has expired.",
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_RESET_LINK_INVALID)
     users_db.update_password(user_id, hash_password(body.new_password))
     users_db.consume_reset_token(body.token)
     return TokenResponse(access_token=create_access_token(user_id))

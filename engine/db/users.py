@@ -136,8 +136,8 @@ class UsersDB:
             )
         return token
 
-    def get_valid_reset_token(self, token: str) -> Optional[int]:
-        """Return user_id if the token is valid and unused, else None."""
+    def reset_token_info(self, token: str) -> Optional[tuple[int, float]]:
+        """(user_id, expires_at) if the token is valid and unused, else None."""
         with self._engine.connect() as conn:
             row = conn.execute(
                 password_reset_table.select().where(
@@ -146,10 +146,15 @@ class UsersDB:
             ).fetchone()
         if row is None:
             return None
-        _id, user_id, _token, expires_at, used = row
-        if used or time.time() > expires_at:
+        m = row._mapping
+        if m["used"] or time.time() > m["expires_at"]:
             return None
-        return user_id
+        return m["user_id"], m["expires_at"]
+
+    def get_valid_reset_token(self, token: str) -> Optional[int]:
+        """Return user_id if the token is valid and unused, else None."""
+        info = self.reset_token_info(token)
+        return info[0] if info else None
 
     def consume_reset_token(self, token: str) -> None:
         """Mark the token as used."""

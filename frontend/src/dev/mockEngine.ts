@@ -388,7 +388,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
   if (path.startsWith("/auth/")) {
     // Passwords "wrong" (401) and "limit" (429), email "taken@uni.edu" (409) and reset
-    // token "expired" (400) show the error states. A new account opens onboarding.
+    // token "expired" (400, on opening the link too) show the error states. A new
+    // account opens onboarding.
     if (path === "/auth/login" || path === "/auth/register") {
       if (body?.password === "limit") return new Response(JSON.stringify({ detail: "Too many attempts. Please wait and try again." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "120" } });
       if (path === "/auth/login" && body?.password === "wrong") return json({ detail: "Incorrect email or password" }, 401);
@@ -411,6 +412,10 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       return json({ id: 1, email: "sam@uni.edu", created_at: created, onboarded_at: onboarded });
     }
     if (path === "/auth/forgot-password") return json({ detail: "If that email is registered, a reset link has been sent." });
+    if (path === "/auth/reset-password/check") {
+      if (body?.token === "expired") return json({ detail: "Reset link is invalid or has expired." }, 400);
+      return json({ email: "sam@uni.edu", expires_at: Date.now() / 1000 + 3600 });
+    }
     if (path === "/auth/reset-password") {
       if (body?.token === "expired") return json({ detail: "Reset link is invalid or has expired." }, 400);
       return json({ access_token: "mock-token", token_type: "bearer" });

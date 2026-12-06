@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -39,6 +39,16 @@ class UserOut(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+
+
+class ResetCheckRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=256)
+
+
+class ResetCheckOut(BaseModel):
+    """Who a reset link is for, so the form can say so."""
+    email: str
+    expires_at: float
 
 
 class ResetPasswordRequest(BaseModel):
