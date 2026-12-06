@@ -92,6 +92,9 @@ function TimedToast({ entry, onDismiss }: { entry: Entry; onDismiss: (id: number
     };
   }, [duration, paused, entry.id, entry.leaving, onDismiss]);
 
+  // `key` only de-duplicates toasts; React would read it as its own key if spread.
+  const { key: _dedupe, ...props } = entry;
+
   return (
     <div
       onMouseEnter={() => setPaused(true)}
@@ -100,7 +103,7 @@ function TimedToast({ entry, onDismiss }: { entry: Entry; onDismiss: (id: number
       onBlur={() => setPaused(false)}
     >
       <Toast
-        {...entry}
+        {...props}
         onClose={() => {
           entry.onClose?.();
           onDismiss(entry.id);
