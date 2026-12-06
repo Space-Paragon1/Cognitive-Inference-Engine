@@ -1,6 +1,8 @@
 // Checks that every extension ships the same default engine and web app
-// addresses, and that the LMS connector's clr-client.js is still a copy of the
-// browser extension's. Run from the repo root: node plugins/scripts/check-defaults.mjs
+// addresses, that the LMS connector's clr-client.js is still a copy of the
+// browser extension's, and that the browser extension's fallback blocked-sites
+// list is the engine's starter list. Run from the repo root:
+// node plugins/scripts/check-defaults.mjs
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(p, "utf8");
@@ -59,8 +61,17 @@ for (const dir of ["browser-extension", "lms-connector"]) {
   }
 }
 
+// The browser extension falls back to the engine's starter list when an older
+// engine sends none, so the two lists must match.
+const quoted = (text) => (text ? [...text.matchAll(/"([^"]+)"/g)].map((m) => m[1]) : []);
+const starterEngine = quoted(pick("engine/settings.py", /DEFAULT_BLOCKED_SITES[^=]*=\s*\[([^\]]*)\]/, "DEFAULT_BLOCKED_SITES"));
+const starterExtension = quoted(pick(content, /const STARTER_SITES = \[([^\]]*)\]/, "STARTER_SITES"));
+if (!starterEngine.length || starterEngine.join() !== starterExtension.join()) {
+  problems.push(`${content}: STARTER_SITES (${starterExtension.join(", ")}) should match DEFAULT_BLOCKED_SITES in engine/settings.py (${starterEngine.join(", ")})`);
+}
+
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`Extension defaults agree: engine ${engine}, web app ${web}`);
+console.log(`Extension defaults agree: engine ${engine}, web app ${web}, ${starterEngine.length} starter blocked sites`);

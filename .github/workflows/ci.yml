@@ -145,6 +145,9 @@ jobs:
       - name: Extensions share the same default addresses
         run: node plugins/scripts/check-defaults.mjs
 
+      - name: Focus mode blocks only the student's sites
+        run: node plugins/scripts/check-blocking.mjs
+
       - name: Manifests are valid JSON
         run: |
           for f in plugins/*/manifest.json; do

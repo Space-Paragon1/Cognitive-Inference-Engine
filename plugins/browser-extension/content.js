@@ -68,16 +68,16 @@ function syncAppTheme(dashboardUrl) {
 // them in chrome.storage); Esc does nothing.
 
 const MAX_PASSES = 3;
-const STATE_KEYS = ["focusActive", "blockTabs", "focusDuration", "focusStartedAt", "passes", "passesUsed", "dashboardUrl", "engineUrl", "appTheme"];
-// Sites that stay open during focus. The engine has no blocked-sites list yet.
-const ALLOWED_SITES = [
-  "stackoverflow.com", "arxiv.org", "scholar.google.com",
-  "docs.python.org", "developer.mozilla.org", "coursera.org",
-  "edx.org", "khanacademy.org", "localhost", "127.0.0.1",
-];
+const STATE_KEYS = ["focusActive", "blockTabs", "blockedSites", "focusDuration", "focusStartedAt", "passes", "passesUsed", "dashboardUrl", "engineUrl", "appTheme"];
+// Only the sites on the student's list are blocked (edited in the app's Settings and
+// sent by the engine with the focus state). This is the engine's starter list, for an
+// engine too old to send one (engine/settings.py, DEFAULT_BLOCKED_SITES).
+const STARTER_SITES = ["youtube.com", "reddit.com", "x.com", "instagram.com", "tiktok.com", "facebook.com", "netflix.com"];
 
 const site = location.hostname.replace(/^www\./, "");
 let store = {};
+// The list entry that covers this page ("youtube.com" on m.youtube.com); passes are kept per entry.
+let entry = null;
 let guard = null; // { kind: "overlay" | "pass", host, root }
 let ticker = null;
 let savedInert = false;
@@ -126,14 +126,19 @@ function themeFor() {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
-function siteIsAllowed() {
-  if (ALLOWED_SITES.some((d) => location.hostname.includes(d))) return true;
+/** The entry on the student's list that covers this page: the host itself or a domain
+ *  above it ("reddit.com" covers old.reddit.com). Null if the page stays open. */
+function blockedEntry() {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const host = location.hostname.toLowerCase().replace(/\.+$/, "");
+  // The CLR app and the engine always stay open, whatever is on the list.
   for (const url of [store.dashboardUrl || DEFAULT_DASHBOARD, store.engineUrl || DEFAULT_ENGINE]) {
     try {
-      if (url && new URL(url).hostname === location.hostname) return true;
+      if (url && new URL(url).hostname === host) return null;
     } catch (_) {}
   }
-  return !/^https?:$/.test(location.protocol);
+  const list = Array.isArray(store.blockedSites) ? store.blockedSites : STARTER_SITES;
+  return list.find((d) => typeof d === "string" && d && (host === d || host.endsWith("." + d))) || null;
 }
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -216,7 +221,7 @@ function showOverlay() {
       </div>`;
     const $ = (id) => g.root.getElementById(id);
     $("back").addEventListener("click", () => chrome.runtime.sendMessage({ type: "CLR_BACK_TO_WORK" }));
-    $("pass").addEventListener("click", () => chrome.runtime.sendMessage({ type: "CLR_TAKE_PASS", site }));
+    $("pass").addEventListener("click", () => chrome.runtime.sendMessage({ type: "CLR_TAKE_PASS", site: entry }));
     $("end").addEventListener("click", () => {
       $("end").disabled = true;
       chrome.runtime.sendMessage({ type: "CLR_STOP_FOCUS" });
@@ -274,7 +279,7 @@ function showPassBar(until) {
         <button type="button" class="btn ghost sm accent" id="now">Back to work now</button>
       </div>`;
     g.root.getElementById("now").addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "CLR_END_PASS", site });
+      chrome.runtime.sendMessage({ type: "CLR_END_PASS", site: entry });
       chrome.runtime.sendMessage({ type: "CLR_BACK_TO_WORK" });
     });
     ticker = setInterval(() => evaluate(), 1000);
@@ -283,8 +288,9 @@ function showPassBar(until) {
 }
 
 function evaluate() {
-  if (!store.focusActive || !store.blockTabs || siteIsAllowed()) return unmount();
-  const until = (store.passes || {})[site] || 0;
+  entry = store.focusActive && store.blockTabs ? blockedEntry() : null;
+  if (!entry) return unmount();
+  const until = (store.passes || {})[entry] || 0;
   if (until > Date.now()) showPassBar(until);
   else showOverlay();
   if (guard) guard.theme.setAttribute("data-theme", themeFor());

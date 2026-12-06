@@ -6,6 +6,7 @@ import type { ActionDirective, CognitiveContext, Task } from "../types";
 import type { DirectiveCardProps } from "../types/ui";
 import { isDirectiveType } from "./domain";
 import { clock, pct } from "./format";
+import { siteCount } from "./sites";
 
 export interface DirectiveContext {
   load: number | null;
@@ -17,6 +18,8 @@ export interface DirectiveContext {
   inSession: boolean;
   /** Minutes the load has stayed above the fatigue threshold, if known. */
   minutesAboveFatigue?: number;
+  /** How many sites are on the student's blocked list, once settings have loaded. */
+  blockedSites?: number;
 }
 
 const quote = (s: string) => `“${s}”`;
@@ -92,10 +95,11 @@ export function toCards(
     .sort((a, b) => a.directive.priority - b.directive.priority)
     .map((i) => {
       const type = i.directive.action_type as DirectiveCardProps["type"];
+      const sites = type === "block_distracting_tabs" ? x.blockedSites : undefined;
       return {
         type,
         reason: directiveReason(i.directive, x),
-        meta: `Since ${clock(i.since)}`,
+        meta: sites != null ? `${siteCount(sites)} · since ${clock(i.since)}` : `Since ${clock(i.since)}`,
         action: actions[type],
         isNew: i.fresh && now - i.since < 4000,
       };

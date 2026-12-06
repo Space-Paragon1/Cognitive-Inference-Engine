@@ -7,6 +7,7 @@
      live (default) · high · fatigue · stuck · low · lowconf · nodata · empty
      reconnecting · offline · error
    ?mockauth=out starts signed out. Sample student: Sam, sam@uni.edu. */
+import { normalizeSite } from "../lib/sites";
 import type {
   ActionDirective,
   CognitiveContext,
@@ -89,8 +90,9 @@ const settings: Settings = {
   high_load_threshold: 0.75,
   fatigue_threshold: 0.85,
   session_gap_minutes: 10,
+  blocked_sites: ["youtube.com", "reddit.com", "x.com", "instagram.com", "tiktok.com", "facebook.com", "netflix.com"],
 };
-const defaults: Settings = { ...settings };
+const defaults: Settings = { ...settings, blocked_sites: [...settings.blocked_sites] };
 
 let tasks: Task[] =
   scenario === "empty" || scenario === "nodata"
@@ -155,6 +157,8 @@ function pomodoroState(): PomodoroState {
     paused: pomo.pausedAt != null,
   };
 }
+
+const withSites = (f: FocusState): FocusState => ({ ...f, blocked_sites: [...settings.blocked_sites] });
 
 function focusState(): FocusState {
   if (focus.active) {
@@ -372,14 +376,14 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       return json(daily().filter((d) => new Date(d.date).getTime() / 1000 >= since - 86400));
     }
     case "GET /actions/focus":
-      return json(focusState());
+      return json(withSites(focusState()));
     case "POST /actions/focus/start":
       focusStart = now();
       focus = { active: true, elapsed_minutes: 0, duration_minutes: body.duration_minutes, block_tabs: body.block_tabs, reason: "manual" };
-      return json(focus);
+      return json(withSites(focus));
     case "POST /actions/focus/stop":
       focus = { ...focus, active: false, elapsed_minutes: 0 };
-      return json(focus);
+      return json(withSites(focus));
     case "GET /actions/pomodoro":
       return json(pomodoroState());
     case "POST /actions/pomodoro/start":
@@ -423,6 +427,12 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "GET /settings":
       return json({ settings, defaults });
     case "PUT /settings":
+      if (Array.isArray(body.blocked_sites)) {
+        // Cleaned up the way the engine does it; a bad entry is refused.
+        const hosts = (body.blocked_sites as string[]).map(normalizeSite);
+        if (hosts.some((h) => !h)) return json({ detail: "Not a site address" }, 422);
+        body.blocked_sites = [...new Set(hosts)];
+      }
       Object.assign(settings, body);
       return json({ settings });
     case "POST /devices/pairing-code":

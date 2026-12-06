@@ -4,14 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ...auth.service import get_current_user
 from ...db.users import UserRecord
-from ...settings import DEFAULTS, SettingsStore
+from ...settings import DEFAULTS, MAX_BLOCKED_SITES, SettingsStore, normalize_site
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -22,6 +22,25 @@ class SettingsPatch(BaseModel):
     high_load_threshold: Optional[float] = Field(None, ge=0.4,  le=0.95)
     fatigue_threshold:   Optional[float] = Field(None, ge=0.5,  le=0.99)
     session_gap_minutes: Optional[int]   = Field(None, ge=2,    le=60)
+    # The whole list: send every site to keep. Each is cleaned up to its host.
+    blocked_sites: Optional[List[str]] = Field(None, max_length=MAX_BLOCKED_SITES)
+
+    @field_validator("blocked_sites")
+    @classmethod
+    def _clean_sites(cls, sites: Optional[List[str]]) -> Optional[List[str]]:
+        if sites is None:
+            return None
+        clean: List[str] = []
+        bad: List[str] = []
+        for raw in sites:
+            host = normalize_site(raw)
+            if host is None:
+                bad.append(raw)
+            elif host not in clean:
+                clean.append(host)
+        if bad:
+            raise ValueError(f"Not a site address: {', '.join(repr(b) for b in bad[:3])}")
+        return clean
 
 
 def _store(request: Request) -> SettingsStore:

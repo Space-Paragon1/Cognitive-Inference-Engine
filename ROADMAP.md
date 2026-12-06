@@ -82,7 +82,7 @@ Status: on `roadmap/phase-3-engine-api`.
 - [x] Pomodoro pause, resume and skip: the engine holds the time while paused, so every device shows the same timer, and skipping focus goes to its break
 - [x] Read the current Do Not Disturb setting: stored per student, so every device shows the same value
 - [x] Complete a task and keep it (completed history); edit a task. Done tasks stay on the engine with when they were done, so "Done today" matches on every device, and Undo reopens the task. Tasks are edited from their ⋮ menu.
-- [ ] Blocked-sites list: read and edit in Settings, served to the browser extension
+- [x] Blocked-sites list: read and edit in Settings, served to the browser extension. Focus mode now blocks only the student's own sites (and pages under them) instead of everything but a few study sites. The list is edited in Settings, from "Edit list" on the Focus mode card, or from "Edit" on the tab-blocking directive.
 - [ ] Focus sessions with an id and start time; extend a session; passes counted on the engine; session type in Today's sessions
 - [ ] Start a break on demand, with a chosen length
 - [ ] Pause one directive; undo a task deferral

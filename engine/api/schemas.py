@@ -70,6 +70,10 @@ class FocusModeStateOut(BaseModel):
     duration_minutes: int
     block_tabs: bool
     reason: str
+    blocked_sites: List[str] = Field(
+        default_factory=list,
+        description="The student's distracting sites, covered while block_tabs is on",
+    )
 
 
 # ── Tasks ──────────────────────────────────────────────────────────────────

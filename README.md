@@ -109,6 +109,8 @@ Open the URL, create an account on the Sign In page, and you are in.
 
 It connects to the hosted engine. To use an engine on this computer, set the address in its popup's settings.
 
+During focus mode it blocks the sites on your list, and pages under them. You edit the list in the app (Settings → Blocked sites); new accounts start with a few common ones (YouTube, Reddit, X, Instagram, TikTok, Facebook, Netflix).
+
 ### 4. Install the VSCode extension
 
 ```bash
@@ -335,15 +337,13 @@ build: {
 
 ---
 
-### Settings not persisting across restarts
+### Settings not saving
 
-User settings are stored in `data/settings.json`. If the file is missing or malformed,
-the engine falls back to the defaults defined in `engine/settings.py`. Delete the file to
-reset all settings to defaults:
-
-```bash
-rm data/settings.json
-```
+Each student's settings are stored in the database (the `user_settings` table), so they
+follow the account to every device. Anything missing from a stored row falls back to the
+defaults in `engine/settings.py`. The app saves 400 ms after the last change and keeps
+changes on the device while offline. A 422 answer means a value is out of range or a
+blocked site isn't a site address (see [Settings in docs/api.md](docs/api.md#settings)).
 
 ---
 
@@ -385,7 +385,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/telemetry/event` | POST | Ingest single event |
 | `/telemetry/batch` | POST | Ingest event batch |
 | `/actions/directives` | GET | Active routing directives |
-| `/actions/focus` | GET | Focus mode state |
+| `/actions/focus` | GET | Focus mode state, with the student's blocked sites |
 | `/actions/focus/start` | POST | Activate focus mode |
 | `/actions/focus/stop` | POST | Deactivate focus mode |
 | `/actions/tasks` | GET/POST | Task queue |
@@ -402,7 +402,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/timeline/sessions` | GET | Detected work sessions |
 | `/timeline/stats/daily` | GET | Per-day productivity stats |
 | `/settings` | GET | Read current user settings + defaults |
-| `/settings` | PUT | Update one or more settings (partial patch) |
+| `/settings` | PUT | Update one or more settings (partial patch), including the blocked-sites list |
 
 ---
 

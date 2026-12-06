@@ -181,9 +181,12 @@ Returns the routing engine's current recommended actions.
   "elapsed_minutes": 7.3,
   "duration_minutes": 25,
   "block_tabs": true,
-  "reason": "Auto: deep focus detected"
+  "reason": "Auto: deep focus detected",
+  "blocked_sites": ["youtube.com", "reddit.com", "x.com"]
 }
 ```
+
+`blocked_sites` is the student's list from [Settings](#settings), sent with every focus state so the browser extension (with its device token) knows what to block. It blocks a page when its host is on the list or under one (`reddit.com` covers `old.reddit.com`), and never the CLR app or engine.
 
 ### Task Queue
 
@@ -303,3 +306,25 @@ Returns an array of recent load scores for charting.
   "count": 5
 }
 ```
+
+---
+
+## Settings
+
+The signed-in student's own settings. Paired devices can't read or change them (403); the browser extension gets the blocked-sites list with the focus state instead.
+
+| Endpoint | Method | Body | Description |
+|---|---|---|---|
+| `/settings` | GET | — | `{"settings": {...}, "defaults": {...}}` |
+| `/settings` | PUT | some settings | Change the fields sent; answers `{"settings": {...}}` |
+
+| Field | Range | Default |
+|---|---|---|
+| `short_break_seconds` | 60 to 900 | 300 |
+| `long_break_seconds` | 300 to 3600 | 1200 |
+| `high_load_threshold` | 0.4 to 0.95 | 0.75 |
+| `fatigue_threshold` | 0.5 to 0.99, above `high_load_threshold` | 0.85 |
+| `session_gap_minutes` | 2 to 60 | 10 |
+| `blocked_sites` | up to 100 sites | `youtube.com`, `reddit.com`, `x.com`, `instagram.com`, `tiktok.com`, `facebook.com`, `netflix.com` |
+
+`blocked_sites` replaces the whole list, so send every site to keep (`[]` blocks nothing). Each entry is cleaned up to its host: `https://www.Reddit.com/r/all` is stored as `reddit.com`, and repeats are dropped. An entry that isn't a site address (`"reddit"`, `"localhost"`) refuses the whole update with 422 and names it. Do Not Disturb has its own route ([above](#do-not-disturb)) and can't be changed here.

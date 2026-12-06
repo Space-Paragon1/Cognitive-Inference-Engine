@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDirective, Task } from "../types";
-import { directiveReason } from "./directives";
+import { directiveReason, toCards } from "./directives";
 import type { DirectiveContext } from "./directives";
+import { clock } from "./format";
 import { countSending, sendingSources, sourcesLine } from "./sources";
 
 const task = (title: string, difficulty: Task["difficulty"]): Task => ({ id: title, title, difficulty, estimated_minutes: 25, tags: [] });
@@ -38,6 +39,24 @@ describe("directiveReason", () => {
   });
   it("falls back to the engine's note for unknown types", () => {
     expect(directiveReason(d("something_new"), ctx())).toBe("engine note");
+  });
+});
+
+describe("toCards", () => {
+  const since = new Date(2026, 11, 6, 21, 42).getTime();
+  const tracked = (type: string) => [{ directive: d(type), since, fresh: false }];
+  it("counts the blocked sites on the tab-blocking card", () => {
+    const [card] = toCards(tracked("block_distracting_tabs"), ctx({ blockedSites: 3 }));
+    expect(card.meta).toBe(`3 sites · since ${clock(since)}`);
+  });
+  it("leaves the count out until settings load", () => {
+    const [card] = toCards(tracked("block_distracting_tabs"), ctx());
+    expect(card.meta).toBe(`Since ${clock(since)}`);
+  });
+  it("adds the action for its type", () => {
+    const edit = { label: "Edit", onClick: () => {} };
+    const [card] = toCards(tracked("block_distracting_tabs"), ctx(), { block_distracting_tabs: edit });
+    expect(card.action).toBe(edit);
   });
 });
 

@@ -35,13 +35,15 @@ from ..deps import principal_engine, user_engine
 router = APIRouter(prefix="/actions", tags=["actions"])
 
 
-def _focus_out(state) -> FocusModeStateOut:
+def _focus_out(state, request: Request, engine: UserEngine) -> FocusModeStateOut:
+    sites = request.app.state.settings_store.get(engine.user_id)["blocked_sites"]
     return FocusModeStateOut(
         active=state.active,
         elapsed_minutes=state.elapsed_minutes(),
         duration_minutes=state.duration_minutes,
         block_tabs=state.block_tabs,
         reason=state.reason,
+        blocked_sites=sites,
     )
 
 
@@ -85,26 +87,28 @@ def get_directives(engine: UserEngine = Depends(user_engine)):
 # ── Focus Mode ──────────────────────────────────────────────────────────────
 
 @router.post("/focus/start", response_model=FocusModeStateOut)
-def start_focus(req: FocusModeRequest, engine: UserEngine = Depends(principal_engine)):
+def start_focus(
+    req: FocusModeRequest, request: Request, engine: UserEngine = Depends(principal_engine)
+):
     """Activate focus mode."""
-    return _focus_out(
-        engine.focus.activate(
-            duration_minutes=req.duration_minutes,
-            reason=req.reason,
-            block_tabs=req.block_tabs,
-        )
+    state = engine.focus.activate(
+        duration_minutes=req.duration_minutes,
+        reason=req.reason,
+        block_tabs=req.block_tabs,
     )
+    return _focus_out(state, request, engine)
 
 
 @router.post("/focus/stop", response_model=FocusModeStateOut)
-def stop_focus(engine: UserEngine = Depends(principal_engine)):
+def stop_focus(request: Request, engine: UserEngine = Depends(principal_engine)):
     """Deactivate focus mode."""
-    return _focus_out(engine.focus.deactivate())
+    return _focus_out(engine.focus.deactivate(), request, engine)
 
 
 @router.get("/focus", response_model=FocusModeStateOut)
-def get_focus(engine: UserEngine = Depends(principal_engine)):
-    return _focus_out(engine.focus.tick())
+def get_focus(request: Request, engine: UserEngine = Depends(principal_engine)):
+    """Focus mode's state, with the student's blocked sites for the browser extension."""
+    return _focus_out(engine.focus.tick(), request, engine)
 
 
 # ── Task Queue ──────────────────────────────────────────────────────────────

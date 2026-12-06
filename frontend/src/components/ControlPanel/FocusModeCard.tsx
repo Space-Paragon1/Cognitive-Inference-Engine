@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Check, Plus, ShieldCheck, Square } from "lucide-react";
+import { Check, PenLine, Plus, ShieldCheck, Square } from "lucide-react";
 import { usePrefs } from "../../live/PrefsState";
+import { useSettings } from "../../live/SettingsState";
 import { lastFocusChoice, useTimer } from "../../live/TimerState";
 import { clock, minutes, mmss } from "../../lib/format";
+import { navigate } from "../../lib/router";
+import { siteCount } from "../../lib/sites";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { SegmentedControl } from "../SegmentedControl";
@@ -19,10 +22,47 @@ const PRESETS: { value: Preset; label: string }[] = [
   { value: "custom", label: "Custom" },
 ];
 
+const PASS = "You can always let yourself through for 5 minutes.";
+/** Sites shown on the card; the rest are counted. */
+const SHOWN = 4;
+
+/** The sites being blocked, with a way to change them (in Settings). */
+function Blocking({ sites }: { sites: string[] }) {
+  const more = sites.length - SHOWN;
+  return (
+    <div className={styles.blocking}>
+      <p className={styles.overline} id="focus-blocking">
+        Blocking
+      </p>
+      <div className={styles.siteRow}>
+        {sites.length ? (
+          <ul className={styles.sites} aria-labelledby="focus-blocking">
+            {sites.slice(0, SHOWN).map((host) => (
+              <li key={host} className={styles.site}>
+                <ShieldCheck size={12} aria-hidden="true" />
+                {host}
+              </li>
+            ))}
+            {more > 0 && <li className={styles.more}>+{more} more</li>}
+          </ul>
+        ) : (
+          <span className={styles.muted}>No sites on your list.</span>
+        )}
+        <Button variant="ghost" size="sm" icon={PenLine} onClick={() => navigate("settings", "blocked")}>
+          Edit list
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Focus mode: blocks distracting tabs and silences notifications for a set time. */
 export function FocusModeCard() {
   const t = useTimer();
   const { dnd } = usePrefs();
+  const { settings } = useSettings();
+  // Settings hold the list as the student edits it; the focus state carries the engine's copy.
+  const sites = settings?.blocked_sites ?? t.focus?.blocked_sites ?? null;
   const toast = useToast();
   const fail = (title: string) => () => toast.show({ key: title, title, body: "Check your connection and try again.", tone: "critical" });
   const last = lastFocusChoice();
@@ -74,12 +114,13 @@ export function FocusModeCard() {
             </span>
             {dnd && <span>Notifications silenced</span>}
           </div>
+          {t.focus.block_tabs && sites && <Blocking sites={sites} />}
           <Toggle
             row
             checked={t.focus.block_tabs}
             onChange={(on) => t.setFocusBlocking(on).catch(fail("Couldn't change tab blocking"))}
             label="Block distracting tabs"
-            description="You can always let yourself through for 5 minutes."
+            description={PASS}
           />
           <div className={styles.actions}>
             <Button variant="secondary" icon={Square} onClick={() => t.stopFocus().catch(fail("Couldn't stop focus mode"))}>
@@ -128,7 +169,7 @@ export function FocusModeCard() {
             )}
           </div>
         )}
-        <Toggle row checked={block} onChange={setBlock} label="Block distracting tabs" description="You can always let yourself through for 5 minutes." />
+        <Toggle row checked={block} onChange={setBlock} label="Block distracting tabs" description={sites ? `${siteCount(sites.length)} on your list` : PASS} />
         <Button variant="secondary" block loading={busy} loadingLabel="Starting…" disabled={Boolean(customError) && !linked} onClick={start}>
           Start focus
         </Button>

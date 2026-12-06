@@ -1,9 +1,9 @@
 /* SettingsPanel: one group per section. Engine settings (breaks, thresholds, session
-   gap) save on their own through SettingsState (400 ms after the last change);
-   notifications, vibration and the theme are kept on this device. */
-import { useState } from "react";
-import type { ReactNode } from "react";
-import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Palette, Timer, Trash2, User } from "lucide-react";
+   gap, blocked sites) save on their own through SettingsState (400 ms after the
+   last change); notifications, vibration and the theme are kept on this device. */
+import { useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
 import { engineUrlForPlugins } from "../../api/client";
@@ -14,23 +14,26 @@ import { usePrefs } from "../../live/PrefsState";
 import type { ThemeChoice } from "../../live/PrefsState";
 import { usePairing } from "../../live/usePairing";
 import { fullDate, initials, pct } from "../../lib/format";
+import { MAX_BLOCKED_SITES, normalizeSite, siteCount } from "../../lib/sites";
 import { saveFile } from "../../lib/files";
 import { Banner } from "../Banner";
 import { Button } from "../Button";
 import { SegmentedControl } from "../SegmentedControl";
 import { Slider } from "../Slider";
 import { SourceCard } from "../SourceCard";
+import { TextField } from "../TextField";
 import { Toggle } from "../Toggle";
 import { useToast } from "../Toast";
 import { DeleteDataSheet } from "./DeleteDataSheet";
 import styles from "./SettingsPanel.module.css";
 
-export type SectionId = "pomodoro" | "thresholds" | "sessions" | "notifications" | "sources" | "account" | "privacy";
+export type SectionId = "pomodoro" | "thresholds" | "sessions" | "blocked" | "notifications" | "sources" | "account" | "privacy";
 
 export const SECTIONS: { id: SectionId; label: string; icon: Icon }[] = [
   { id: "pomodoro", label: "Pomodoro", icon: Timer },
   { id: "thresholds", label: "Load thresholds", icon: Gauge },
   { id: "sessions", label: "Sessions", icon: HistoryIcon },
+  { id: "blocked", label: "Blocked sites", icon: ShieldBan },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "sources", label: "Connected sources", icon: Globe },
   { id: "account", label: "Account", icon: User },
@@ -170,6 +173,97 @@ export function SessionSection({ variant }: { variant: Variant }) {
           onChange={(v) => update({ session_gap_minutes: v })}
           onReset={() => update({ session_gap_minutes: defaults.session_gap_minutes })}
         />
+      </div>
+    </Section>
+  );
+}
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((s, i) => s === b[i]);
+
+/** The sites focus mode blocks. The browser extension reads this list from the engine. */
+export function BlockedSitesSection({ variant }: { variant: Variant }) {
+  const { settings, defaults, update } = useSettings();
+  const toast = useToast();
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string>();
+  // Undo puts a site back into the list as it is then, not as it was.
+  const latest = useRef<string[]>([]);
+  latest.current = settings?.blocked_sites ?? [];
+  if (!settings || !defaults) return null;
+  const sites = settings.blocked_sites;
+
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    const host = normalizeSite(draft);
+    if (!host) return setError("Use a site address, like reddit.com.");
+    if (sites.includes(host)) return setError(`${host} is already on your list.`);
+    if (sites.length >= MAX_BLOCKED_SITES) return setError(`Your list is full (${MAX_BLOCKED_SITES} sites). Remove one first.`);
+    update({ blocked_sites: [...sites, host] });
+    setDraft("");
+    setError(undefined);
+  };
+
+  const remove = (host: string) => {
+    const at = sites.indexOf(host);
+    update({ blocked_sites: sites.filter((s) => s !== host) });
+    toast.show({
+      key: "blocked-site-removed",
+      title: `Removed ${host}.`,
+      actions: [
+        {
+          label: "Undo",
+          onClick: () => {
+            const now = latest.current;
+            if (now.includes(host)) return;
+            update({ blocked_sites: [...now.slice(0, at), host, ...now.slice(at)] });
+          },
+        },
+      ],
+    });
+  };
+
+  return (
+    <Section id="blocked" variant={variant} title="Blocked sites" desc="Focus mode blocks these while “Block distracting tabs” is on. Everything else stays open.">
+      <div className={styles.blocked}>
+        {sites.length ? (
+          <ul className={styles.sites} aria-label="Blocked sites">
+            {sites.map((host) => (
+              <li key={host} className={styles.site}>
+                <span>{host}</span>
+                <button type="button" className={styles.siteRemove} aria-label={`Remove ${host}`} onClick={() => remove(host)}>
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.small}>Your list is empty, so focus mode won’t block any sites.</p>
+        )}
+        <form className={styles.addSite} onSubmit={add} noValidate>
+          <TextField
+            label="Add a site"
+            value={draft}
+            onChange={(v) => {
+              setDraft(v);
+              if (error) setError(undefined);
+            }}
+            placeholder="reddit.com"
+            inputMode="url"
+            autoComplete="off"
+            error={error}
+          />
+          <Button type="submit" variant="secondary" icon={Plus}>
+            Add
+          </Button>
+        </form>
+        <div className={styles.sitesFoot}>
+          <span>{siteCount(sites.length)} on your list</span>
+          {!sameList(sites, defaults.blocked_sites) && (
+            <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => update({ blocked_sites: [...defaults.blocked_sites] })}>
+              Use the starter list
+            </Button>
+          )}
+        </div>
       </div>
     </Section>
   );

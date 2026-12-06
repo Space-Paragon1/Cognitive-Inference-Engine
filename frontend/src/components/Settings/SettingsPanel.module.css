@@ -185,6 +185,85 @@
   color: var(--ink-muted);
 }
 
+/* Blocked sites */
+.blocked {
+  display: grid;
+  gap: var(--space-4);
+}
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 2px 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  max-width: 100%;
+}
+.site > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.siteRemove {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+/* A 44 px target without making the chip taller. */
+.siteRemove::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.siteRemove:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+.addSite {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto;
+  justify-content: start;
+  align-items: start;
+  gap: var(--space-2);
+}
+/* Line the button up with the input, under the field's label row (20 px + 6 px gap). */
+.addSite > button {
+  margin-top: 28px;
+}
+.sitesFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 36px;
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+.group .addSite {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 /* Privacy */
 .privacy {
   display: grid;

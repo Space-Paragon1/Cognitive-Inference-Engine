@@ -228,7 +228,9 @@ function updateFocusArea(takeFocus) {
     bar.setAttribute("aria-valuenow", String(done));
     bar.setAttribute("aria-valuetext", `${done} of ${total} minutes`);
     bar.firstElementChild.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
-    $("focusCaption").textContent = focus.block_tabs ? "Blocking distracting sites · notifications silenced" : "Notifications silenced";
+    const count = Array.isArray(focus.blocked_sites) ? focus.blocked_sites.length : null;
+    const blocking = !focus.block_tabs || count === 0 ? null : count == null ? "Blocking distracting sites" : `Blocking ${count} site${count === 1 ? "" : "s"}`;
+    $("focusCaption").textContent = blocking ? `${blocking} · notifications silenced` : "Notifications silenced";
   }
 }
 

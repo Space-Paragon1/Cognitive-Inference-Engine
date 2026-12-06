@@ -109,6 +109,7 @@ function requeue(batch) {
 // ── Focus mode state (for the blocked-tab overlay) ─────────────────────────
 // Content scripts read these keys from chrome.storage:
 //   focusActive, blockTabs, focusDuration (min), focusStartedAt (ms, estimated)
+//   blockedSites: the student's list ("reddit.com"), null from an engine too old to send it
 //   passes { site: untilMs } and passesUsed: the 5-minute passes, 3 per session.
 
 const PASS_MS = 5 * 60 * 1000;
@@ -123,7 +124,12 @@ async function checkFocusMode() {
     }
     const state = await res.json();
     const prev = await chrome.storage.local.get(["focusActive", "focusStartedAt", "passes"]);
-    const update = { focusActive: state.active, blockTabs: state.block_tabs, focusDuration: state.duration_minutes };
+    const update = {
+      focusActive: state.active,
+      blockTabs: state.block_tabs,
+      focusDuration: state.duration_minutes,
+      blockedSites: Array.isArray(state.blocked_sites) ? state.blocked_sites : null,
+    };
     if (state.active) {
       // The engine has no session id, so a session is known by its start time.
       // A start more than 90 s away from the stored one is a new session: passes reset.

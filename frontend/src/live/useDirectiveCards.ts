@@ -15,11 +15,13 @@ const ACTIONS: Partial<Record<string, DirectiveCardProps["action"]>> = {
   recommend_break: { label: "Start break", onClick: () => navigate("focus") },
   suggest_task: { label: "Open", onClick: () => navigate("tasks") },
   schedule_hard_task: { label: "Start", onClick: () => navigate("focus") },
+  block_distracting_tabs: { label: "Edit", onClick: () => navigate("settings", "blocked") },
 };
 
 export function useDirectiveCards(): { cards: DirectiveCardProps[]; loading: boolean; error: boolean } {
   const { items, loading, error } = useDirectives();
-  const { thresholds } = useSettings();
+  const { thresholds, settings } = useSettings();
+  const blockedSites = settings?.blocked_sites.length;
   const { tasks } = useTasks();
   const timer = useTimer();
   const inSession = Boolean((timer.pomodoro && timer.pomodoro.phase !== "idle") || timer.focus?.active);
@@ -41,10 +43,10 @@ export function useDirectiveCards(): { cards: DirectiveCardProps[]; loading: boo
     const ordered = live.load == null ? tasks : orderTasks(tasks, live.load, thresholds.high);
     return toCards(
       items,
-      { load: live.load, context: live.context, fatigue: thresholds.fatigue, tasks: ordered, inSession, minutesAboveFatigue: live.minutesAboveFatigue },
+      { load: live.load, context: live.context, fatigue: thresholds.fatigue, tasks: ordered, inSession, minutesAboveFatigue: live.minutesAboveFatigue, blockedSites },
       ACTIONS
     );
-  }, [items, live, tasks, thresholds, inSession]);
+  }, [items, live, tasks, thresholds, inSession, blockedSites]);
 
   return { cards, loading, error };
 }

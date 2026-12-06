@@ -11,6 +11,7 @@ import { SkeletonRow } from "../../components/Skeleton";
 import { Cell, ConnectionBanner, Grid, Page, useShell } from "../../components/Shell";
 import {
   AccountSection,
+  BlockedSitesSection,
   NotificationSection,
   PomodoroSection,
   PrivacySection,
@@ -57,13 +58,14 @@ function EngineSections({ variant }: { variant: "card" | "group" }) {
       <PomodoroSection variant={variant} />
       <ThresholdSection variant={variant} />
       <SessionSection variant={variant} />
+      <BlockedSitesSection variant={variant} />
     </>
   );
 }
 
 export function SettingsScreen({ sub }: { sub: string | null }) {
   const { layout } = useShell();
-  const { saveState } = useSettings();
+  const { saveState, settings } = useSettings();
   const mobile = layout === "mobile";
   const banner = <ConnectionBanner offlineBody={OFFLINE} />;
   // Phones keep the load pill in the top bar and swap in the save status while it
@@ -80,6 +82,14 @@ export function SettingsScreen({ sub }: { sub: string | null }) {
     return () => window.clearTimeout(t);
   }, [saveState]);
   const mobileRight = showSave ? <SaveStatus /> : undefined;
+  const ready = settings != null;
+
+  // Phones show every section on one page (bar Privacy and Connected sources), so a
+  // link to one (#/settings/blocked from the Focus card) scrolls to it once it's there.
+  useEffect(() => {
+    if (!mobile || !ready || !isSection(sub) || sub === "privacy" || sub === "sources") return;
+    document.getElementById(sectionDomId(sub))?.scrollIntoView({ block: "start" });
+  }, [mobile, ready, sub]);
 
   if (mobile) {
     if (sub === "privacy") {

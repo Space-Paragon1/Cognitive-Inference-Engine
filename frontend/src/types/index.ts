@@ -60,6 +60,8 @@ export interface FocusState {
   duration_minutes: number;
   block_tabs: boolean;
   reason: string;
+  /** The student's blocked-sites list (older engines leave it out). */
+  blocked_sites?: string[];
 }
 
 export interface PomodoroState {
@@ -90,6 +92,8 @@ export interface Settings {
   high_load_threshold: number;
   fatigue_threshold: number;
   session_gap_minutes: number;
+  /** Sites focus mode blocks when tab blocking is on, as bare hosts ("reddit.com"). */
+  blocked_sites: string[];
 }
 
 export interface SettingsResponse {
