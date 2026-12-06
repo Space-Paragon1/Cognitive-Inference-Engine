@@ -1,5 +1,5 @@
 """
-/auth — registration, login, and current-user endpoints.
+/auth — registration, login, current-user and onboarding endpoints.
 """
 
 from __future__ import annotations
@@ -59,14 +59,32 @@ def login(body: LoginRequest, request: Request, users_db: UsersDB = Depends(_get
     return TokenResponse(access_token=create_access_token(user.id))
 
 
+def _user_out(user: UserRecord) -> UserOut:
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        created_at=user.created_at,
+        onboarded_at=user.onboarded_at,
+    )
+
+
 @router.get("/me", response_model=UserOut)
 def me(current_user: UserRecord = Depends(get_current_user)):
     """Return the currently authenticated user."""
-    return UserOut(
-        id=current_user.id,
-        email=current_user.email,
-        created_at=current_user.created_at,
-    )
+    return _user_out(current_user)
+
+
+@router.post("/me/onboarded", response_model=UserOut)
+def onboarded(
+    current_user: UserRecord = Depends(get_current_user),
+    users_db: UsersDB = Depends(_get_users_db),
+):
+    """
+    Record that the student finished (or skipped) onboarding, so no device
+    shows it again. Doing it again keeps the first time.
+    """
+    current_user.onboarded_at = users_db.mark_onboarded(current_user.id)
+    return _user_out(current_user)
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)

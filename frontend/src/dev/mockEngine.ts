@@ -393,13 +393,22 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       if (body?.password === "limit") return new Response(JSON.stringify({ detail: "Too many attempts. Please wait and try again." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "120" } });
       if (path === "/auth/login" && body?.password === "wrong") return json({ detail: "Incorrect email or password" }, 401);
       if (path === "/auth/register" && body?.email === "taken@uni.edu") return json({ detail: "An account with that email already exists" }, 409);
-      if (path === "/auth/register") sessionStorage.setItem("clr_mock_new", String(Math.floor(Date.now() / 1000)));
+      if (path === "/auth/register") {
+        sessionStorage.setItem("clr_mock_new", String(Math.floor(Date.now() / 1000)));
+        sessionStorage.removeItem("clr_mock_onboarded");
+      }
       return json({ access_token: "mock-token", token_type: "bearer" });
     }
-    if (path === "/auth/me") {
-      const auth = new Headers(init?.headers).get("Authorization");
-      const created = Number(sessionStorage.getItem("clr_mock_new")) || t0 - 86400 * 30;
-      return auth ? json({ id: 1, email: "sam@uni.edu", created_at: created }) : json({ detail: "Unauthorized" }, 401);
+    if (path === "/auth/me" || path === "/auth/me/onboarded") {
+      // The usual account finished onboarding long ago; a new one hasn't until it says so.
+      if (!new Headers(init?.headers).get("Authorization")) return json({ detail: "Unauthorized" }, 401);
+      const fresh = Number(sessionStorage.getItem("clr_mock_new"));
+      if (path === "/auth/me/onboarded" && !sessionStorage.getItem("clr_mock_onboarded")) {
+        sessionStorage.setItem("clr_mock_onboarded", String(Date.now() / 1000));
+      }
+      const created = fresh || t0 - 86400 * 30;
+      const onboarded = Number(sessionStorage.getItem("clr_mock_onboarded")) || (fresh ? null : created + 600);
+      return json({ id: 1, email: "sam@uni.edu", created_at: created, onboarded_at: onboarded });
     }
     if (path === "/auth/forgot-password") return json({ detail: "If that email is registered, a reset link has been sent." });
     if (path === "/auth/reset-password") {

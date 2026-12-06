@@ -181,6 +181,8 @@ export interface AuthUser {
   id: number;
   email: string;
   created_at: number;
+  /** When onboarding was finished or skipped, on any device; null until then. */
+  onboarded_at?: number | null;
 }
 
 export interface TokenResponse {

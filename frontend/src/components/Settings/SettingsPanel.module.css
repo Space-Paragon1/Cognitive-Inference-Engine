@@ -128,6 +128,30 @@
 .themeLabel svg {
   color: var(--ink-muted);
 }
+.permRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+}
+.permText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.permLabel {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.permDesc {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
 
 /* Sources */
 .sources {

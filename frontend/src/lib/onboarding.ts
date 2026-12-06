@@ -1,6 +1,8 @@
-/* Who sees onboarding. First-time students (accounts under a day old) go through it
-   once per device; returning students go straight to Now.
-   TODO(backend): an "onboarded" flag on the user would make this follow the account. */
+/* Who sees onboarding. Finishing it is kept on the account (`onboarded_at`), so
+   once it's done on one device no other device shows it. New accounts (under a
+   day old) that haven't finished it go through it; older accounts never do.
+   This device also remembers it (clr_onboarded), in case telling the engine
+   fails: it isn't shown here again, and the engine is told at the next sign-in. */
 import type { AuthUser } from "../types";
 
 const DONE_KEY = "clr_onboarded";
@@ -16,16 +18,21 @@ function doneIds(): number[] {
   }
 }
 
-export function onboardingDue(user: AuthUser): boolean {
-  if (doneIds().includes(user.id)) return false;
-  return Date.now() / 1000 - user.created_at < NEW_ACCOUNT_SECONDS;
+export function onboardingDue(user: AuthUser, doneHere = doneIds(), now = Date.now()): boolean {
+  if (user.onboarded_at != null || doneHere.includes(user.id)) return false;
+  return now / 1000 - user.created_at < NEW_ACCOUNT_SECONDS;
 }
 
-export function markOnboarded(id: number) {
+/** Finished on this device, but the account doesn't say so yet (an older app, or the request failed). */
+export function accountMissesOnboarded(user: AuthUser, doneHere = doneIds()): boolean {
+  return user.onboarded_at == null && doneHere.includes(user.id);
+}
+
+export function markOnboardedHere(id: number) {
   try {
     localStorage.setItem(DONE_KEY, JSON.stringify([...new Set([...doneIds(), id])]));
     sessionStorage.removeItem(STEP_KEY);
   } catch {
-    /* storage blocked: onboarding may show again next visit */
+    /* storage blocked: the account still records it */
   }
 }

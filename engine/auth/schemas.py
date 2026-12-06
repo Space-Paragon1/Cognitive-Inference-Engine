@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from pydantic import BaseModel, EmailStr, field_validator
 
 
@@ -31,6 +33,8 @@ class UserOut(BaseModel):
     id: int
     email: str
     created_at: float
+    # When onboarding was finished or skipped, on any device; null until then.
+    onboarded_at: Optional[float] = None
 
 
 class ForgotPasswordRequest(BaseModel):

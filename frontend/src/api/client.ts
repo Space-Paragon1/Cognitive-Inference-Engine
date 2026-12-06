@@ -121,6 +121,13 @@ export const getMe = () =>
     return r.json() as Promise<AuthUser>;
   });
 
+/** Onboarding is finished (or skipped): kept on the account, so no device shows it again. */
+export const postOnboarded = () =>
+  fetch(`${API_ROOT}/auth/me/onboarded`, { method: "POST", headers: authHeaders() }).then((r) => {
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    return r.json() as Promise<AuthUser>;
+  });
+
 export async function forgotPassword(email: string): Promise<void> {
   await authPost<unknown>("forgot-password", { email });
 }

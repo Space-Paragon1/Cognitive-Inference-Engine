@@ -1,7 +1,7 @@
 /* SettingsPanel: one group per section. Engine settings (breaks, thresholds, session
    gap, blocked sites) save on their own through SettingsState (400 ms after the
    last change); notifications, vibration and the theme are kept on this device. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
@@ -16,6 +16,8 @@ import { usePairing } from "../../live/usePairing";
 import { fullDate, initials, pct } from "../../lib/format";
 import { MAX_BLOCKED_SITES, normalizeSite, siteCount } from "../../lib/sites";
 import { saveFile } from "../../lib/files";
+import { notificationPermission, requestNotifications } from "../../lib/notify";
+import type { NotifyPermission } from "../../lib/notify";
 import { Banner } from "../Banner";
 import { Button } from "../Button";
 import { SegmentedControl } from "../SegmentedControl";
@@ -275,6 +277,7 @@ export function NotificationSection({ variant }: { variant: Variant }) {
   return (
     <Section id="notifications" variant={variant} title="Notifications" desc={variant === "card" ? "On this device." : undefined}>
       <div className={styles.rows}>
+        <SystemNotificationsRow />
         <Toggle row label="Break prompts" description="When a Pomodoro ends." checked={alerts.breaks} onChange={(v) => setAlerts({ breaks: v })} />
         <Toggle row label="Context changes" description="Deep focus, stuck, recovering." checked={alerts.context} onChange={(v) => setAlerts({ context: v })} />
         <Toggle row label="Overload warnings" description={`When load stays above ${pct(thresholds.fatigue)}. At most every 5 min.`} checked={alerts.overload} onChange={(v) => setAlerts({ overload: v })} />
@@ -290,6 +293,42 @@ export function NotificationSection({ variant }: { variant: Variant }) {
         )}
       </div>
     </Section>
+  );
+}
+
+/* Onboarding asks for system notifications on the device it's done on. Other
+   devices ask here: the row shows only until this device allows them. */
+function SystemNotificationsRow() {
+  const [perm, setPerm] = useState<NotifyPermission | null>(null);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void notificationPermission().then((p) => live && setPerm(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (perm !== "default" && perm !== "denied") return null;
+  const allow = async () => {
+    setAsking(true);
+    await requestNotifications();
+    setPerm(await notificationPermission());
+    setAsking(false);
+  };
+  return (
+    <div className={styles.permRow}>
+      <span className={styles.permText}>
+        <span className={styles.permLabel}>System notifications</span>
+        <span className={styles.permDesc}>
+          {perm === "denied" ? "Blocked on this device. Allow CLR in your phone or browser settings." : "Off on this device, so alerts only show while CLR is open."}
+        </span>
+      </span>
+      {perm === "default" && (
+        <Button variant="secondary" size="sm" icon={Bell} loading={asking} loadingLabel="Asking…" onClick={allow}>
+          Allow
+        </Button>
+      )}
+    </div>
   );
 }
 

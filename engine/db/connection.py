@@ -47,6 +47,8 @@ users_table = Table(
     Column("email", String(255), nullable=False, unique=True),
     Column("hashed_password", Text, nullable=False),
     Column("created_at", Float, nullable=False),
+    # When the student finished (or skipped) onboarding; null until then.
+    Column("onboarded_at", Float, nullable=True),
 )
 
 password_reset_table = Table(
@@ -200,7 +202,10 @@ def reset_engine() -> None:
 # Columns added to existing tables after they were first created. create_all()
 # never alters a table, so a local SQLite database made by an older version
 # gets them here; on Railway, Alembic migrations add them first.
-_ADDED_COLUMNS = [("tasks", "completed_at", "FLOAT")]
+_ADDED_COLUMNS = [
+    ("tasks", "completed_at", "FLOAT"),
+    ("users", "onboarded_at", "FLOAT"),
+]
 
 
 def init_db(engine: Engine) -> None:

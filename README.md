@@ -153,6 +153,8 @@ All API endpoints (except `/health`) require a JWT Bearer token.
 
 The reset link is valid for **1 hour**.
 
+**Onboarding:** `GET /auth/me` includes `onboarded_at`, when the student finished or skipped onboarding (null until then). The app calls `POST /auth/me/onboarded` when they do, so no other device shows it again; calling it again keeps the first time.
+
 ---
 
 ## Development Commands
@@ -371,7 +373,8 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 |---|---|---|---|
 | `/auth/register` | POST | — | Create account, returns JWT |
 | `/auth/login` | POST | — | Authenticate, returns JWT |
-| `/auth/me` | GET | required | Current user info |
+| `/auth/me` | GET | required | Current user info, with `onboarded_at` |
+| `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
 | `/auth/forgot-password` | POST | — | Send password-reset email |
 | `/auth/reset-password` | POST | — | Set new password, returns JWT |
 | `/health` | GET | — | Engine health + estimator mode |

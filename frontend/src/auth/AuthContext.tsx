@@ -1,15 +1,17 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   clearAuthToken,
   getAuthToken,
   getMe,
   login as apiLogin,
+  postOnboarded,
   register as apiRegister,
   resetPassword as apiResetPassword,
   setAuthToken,
 } from "../api/client";
 import type { AuthUser } from "../types";
 import { resetAccount } from "../lib/accountReset";
+import { markOnboardedHere } from "../lib/onboarding";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -18,6 +20,8 @@ interface AuthContextValue {
   register: (email: string, password: string) => Promise<void>;
   /** Set a new password from an emailed reset link, then sign in with it. */
   resetPassword: (token: string, password: string) => Promise<void>;
+  /** Onboarding is finished or skipped: remembered here and on the account. */
+  finishOnboarding: () => Promise<void>;
   logout: () => void;
 }
 
@@ -60,6 +64,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(me);
   };
 
+  const finishOnboarding = useCallback(async () => {
+    if (!user) return;
+    markOnboardedHere(user.id);
+    const token = getAuthToken();
+    try {
+      const me = await postOnboarded();
+      // Signed out (or into another account) meanwhile: leave that alone.
+      if (getAuthToken() === token) setUser(me);
+    } catch {
+      /* kept on this device; the account is told at the next sign-in */
+    }
+  }, [user]);
+
   const logout = () => {
     clearAuthToken();
     resetAccount();
@@ -67,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, resetPassword, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, resetPassword, finishOnboarding, logout }}>
       {children}
     </AuthContext.Provider>
   );

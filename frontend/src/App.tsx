@@ -19,7 +19,7 @@ import { TasksScreen } from "./screens/Tasks/TasksScreen";
 import { SettingsScreen } from "./screens/Settings/SettingsScreen";
 import { MoreScreen } from "./screens/More/MoreScreen";
 import { Onboarding } from "./screens/Onboarding/Onboarding";
-import { markOnboarded, onboardingDue } from "./lib/onboarding";
+import { accountMissesOnboarded, onboardingDue } from "./lib/onboarding";
 import type { Route } from "./types/ui";
 import styles from "./App.module.css";
 
@@ -65,10 +65,16 @@ export default function App() {
 }
 
 function SignedIn() {
-  const { user, logout } = useAuth();
+  const { user, logout, finishOnboarding } = useAuth();
   const authFailed = useLive((s) => s.authFailed);
   const [onboarding, setOnboarding] = useState(() => !!user && onboardingDue(user));
   const { refreshDnd } = usePrefs();
+
+  // Finished on this device before it was kept on the account (or telling the
+  // engine failed): tell it now, so other devices skip onboarding too.
+  useEffect(() => {
+    if (user && accountMissesOnboarded(user)) void finishOnboarding();
+  }, [user, finishOnboarding]);
 
   // Do Not Disturb follows the account: read it on sign-in and whenever the app
   // comes back to the front, in case another device changed it.
@@ -96,7 +102,7 @@ function SignedIn() {
     return (
       <Onboarding
         onDone={() => {
-          markOnboarded(user.id);
+          void finishOnboarding();
           navigate("now", null, { replace: true });
           setOnboarding(false);
         }}

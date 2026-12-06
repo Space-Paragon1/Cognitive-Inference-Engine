@@ -9,6 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
 from ..auth.tokens import hash_secret, new_reset_token
@@ -21,6 +22,20 @@ class UserRecord:
     email: str
     hashed_password: str
     created_at: float
+    onboarded_at: Optional[float] = None
+
+
+def _record(row) -> Optional[UserRecord]:
+    if row is None:
+        return None
+    m = row._mapping
+    return UserRecord(
+        id=m["id"],
+        email=m["email"],
+        hashed_password=m["hashed_password"],
+        created_at=m["created_at"],
+        onboarded_at=m["onboarded_at"],
+    )
 
 
 class UsersDB:
@@ -61,14 +76,14 @@ class UsersDB:
             row = conn.execute(
                 users_table.select().where(users_table.c.email == normalized)
             ).fetchone()
-        return UserRecord(*row) if row else None
+        return _record(row)
 
     def get_by_id(self, user_id: int) -> Optional[UserRecord]:
         with self._engine.connect() as conn:
             row = conn.execute(
                 users_table.select().where(users_table.c.id == user_id)
             ).fetchone()
-        return UserRecord(*row) if row else None
+        return _record(row)
 
     def update_password(self, user_id: int, hashed_password: str) -> None:
         with self._engine.begin() as conn:
@@ -77,6 +92,21 @@ class UsersDB:
                 .where(users_table.c.id == user_id)
                 .values(hashed_password=hashed_password)
             )
+
+    def mark_onboarded(self, user_id: int) -> Optional[float]:
+        """
+        Record that the student finished onboarding. The first time is kept, so
+        finishing it again on another device changes nothing. Returns the time.
+        """
+        with self._engine.begin() as conn:
+            conn.execute(
+                users_table.update()
+                .where(users_table.c.id == user_id, users_table.c.onboarded_at.is_(None))
+                .values(onboarded_at=time.time())
+            )
+            return conn.execute(
+                select(users_table.c.onboarded_at).where(users_table.c.id == user_id)
+            ).scalar()
 
     # ------------------------------------------------------------------
     # Password reset tokens
