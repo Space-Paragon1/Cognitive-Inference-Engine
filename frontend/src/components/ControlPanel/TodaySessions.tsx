@@ -1,33 +1,44 @@
-import { useEffect, useState } from "react";
-import { getSessions } from "../../api/client";
+import { useCallback, useEffect, useState } from "react";
+import { getTimerSessions } from "../../api/client";
+import { useTimer } from "../../live/TimerState";
 import { startOfToday } from "../../live/useToday";
 import { asContext } from "../../lib/domain";
 import { clock, minutes } from "../../lib/format";
-import type { SessionSummary } from "../../types";
+import { sessionType } from "../../lib/sessions";
+import type { TimerSession } from "../../types";
 import { Card } from "../Card";
 import { ContextPill } from "../ContextPill";
 import { SkeletonLines, SkeletonRegion } from "../Skeleton";
 import styles from "./TodaySessions.module.css";
 import { LoadError } from "../LoadError";
 
-/** Today's sessions table under the timers. */
+/** Today's sessions table under the timers: each focus-mode session and
+ * Pomodoro run the engine recorded today, newest first. */
 export function TodaySessions() {
-  const [rows, setRows] = useState<SessionSummary[] | null>(null);
+  const [rows, setRows] = useState<TimerSession[] | null>(null);
   const [error, setError] = useState(false);
-  const load = () =>
-    getSessions({ since: Math.floor(startOfToday() / 1000) })
-      .then((s) => {
-        setRows(s);
-        setError(false);
-      })
-      .catch(() => setError(true));
+  const t = useTimer();
+  const load = useCallback(
+    () =>
+      getTimerSessions(Math.floor(startOfToday() / 1000))
+        .then((s) => {
+          setRows(s);
+          setError(false);
+        })
+        .catch(() => setError(true)),
+    []
+  );
+  // Reload when a session starts or stops, here or on another device.
+  const running = `${t.focus?.active ? t.focus.session_id ?? "on" : ""}|${t.pomodoro && t.pomodoro.phase !== "idle" ? "on" : ""}`;
   useEffect(() => {
     load();
-    const t = window.setInterval(load, 60000);
-    return () => window.clearInterval(t);
-  }, []);
+  }, [load, running]);
+  useEffect(() => {
+    const id = window.setInterval(load, 60000);
+    return () => window.clearInterval(id);
+  }, [load]);
 
-  const total = (rows ?? []).reduce((a, s) => a + s.duration_minutes, 0);
+  const total = (rows ?? []).reduce((a, s) => a + s.minutes, 0);
   return (
     <Card title="Today’s sessions" titleId="sessions-title" meta={rows?.length ? <span className={styles.num}>{rows.length} · {minutes(total)}</span> : undefined}>
       {error && !rows ? (
@@ -41,7 +52,7 @@ export function TodaySessions() {
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th scope="col">Started</th>
+                    <th scope="col">Session</th>
                     <th scope="col" className={styles.right}>
                       Length
                     </th>
@@ -52,19 +63,21 @@ export function TodaySessions() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(rows ?? [])
-                    .slice()
-                    .reverse()
-                    .map((s) => (
-                      <tr key={s.session_index}>
-                        <td className={styles.strong}>{clock(s.start_ts * 1000)}</td>
-                        <td className={styles.right}>{minutes(s.duration_minutes)}</td>
-                        <td className={styles.right}>{Math.round(s.avg_load_score * 100)}%</td>
-                        <td>
-                          <ContextPill context={asContext(s.dominant_context)} size="sm" />
-                        </td>
-                      </tr>
-                    ))}
+                  {(rows ?? []).map((s) => (
+                    <tr key={s.id}>
+                      <td>
+                        <span className={styles.strong}>{clock(s.started_at * 1000)}</span>
+                        <span className={styles.type}>{sessionType(s)}</span>
+                      </td>
+                      <td className={styles.right}>
+                        {s.ended_at == null ? <span className={styles.running}>Running</span> : minutes(s.minutes)}
+                      </td>
+                      <td className={styles.right}>
+                        {s.avg_load == null ? <span aria-label="No readings">—</span> : `${Math.round(s.avg_load * 100)}%`}
+                      </td>
+                      <td>{s.dominant_context ? <ContextPill context={asContext(s.dominant_context)} size="sm" /> : <span aria-label="No readings">—</span>}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

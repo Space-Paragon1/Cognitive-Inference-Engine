@@ -171,22 +171,37 @@ Returns the routing engine's current recommended actions.
 | Endpoint | Method | Body | Description |
 |---|---|---|---|
 | `/actions/focus` | GET | — | Get focus state |
-| `/actions/focus/start` | POST | `{"duration_minutes": 25, "block_tabs": true, "reason": ""}` | Activate focus mode |
-| `/actions/focus/stop` | POST | — | Deactivate focus mode |
+| `/actions/focus/start` | POST | `{"duration_minutes": 25, "block_tabs": true, "reason": ""}` | Start a new session (one that is running ends first) |
+| `/actions/focus` | PATCH | `{"add_minutes": 10}`, `{"block_tabs": false}` or both | Change the running session: add 1 to 180 minutes, or turn tab blocking on or off. It keeps its id, start time and passes. 409 when none is running |
+| `/actions/focus/stop` | POST | — | End the session |
+| `/actions/focus/passes` | POST | `{"site": "reddit.com"}` | Take a pass: the site is let through for 5 minutes. 3 per session; asking again while that site's pass runs is free. 409 when no session is running or all 3 are used, 422 for something that isn't a site |
+| `/actions/focus/passes/{site}` | DELETE | — | End a pass early ("Back to work now"). It still counts as used |
+
+Paired devices can use all of these with their device token: the browser extension starts and stops sessions and takes passes.
 
 **Focus state response**
 ```json
 {
   "active": true,
+  "session_id": "4f9c2d0e8b7a4c1f9e2d3b4a5c6d7e8f",
+  "started_at": 1733493600.0,
   "elapsed_minutes": 7.3,
-  "duration_minutes": 25,
+  "duration_minutes": 35,
+  "added_minutes": 10,
   "block_tabs": true,
   "reason": "Auto: deep focus detected",
-  "blocked_sites": ["youtube.com", "reddit.com", "x.com"]
+  "blocked_sites": ["youtube.com", "reddit.com", "x.com"],
+  "passes_used": 1,
+  "passes_left": 2,
+  "passes": {"reddit.com": 1733494200.0}
 }
 ```
 
+`duration_minutes` includes any time added. `passes` lists the passes still running, by site, with when each ends (epoch seconds).
+
 `blocked_sites` is the student's list from [Settings](#settings), sent with every focus state so the browser extension (with its device token) knows what to block. It blocks a page when its host is on the list or under one (`reddit.com` covers `old.reddit.com`), and never the CLR app or engine.
+
+Sessions are saved, so one that is running carries on, with its passes, after the engine restarts. One whose time ran out meanwhile is recorded as ending at its planned end.
 
 ### Task Queue
 
@@ -252,6 +267,36 @@ Pausing or resuming twice changes nothing. Skipping a paused phase starts the ne
 ```
 
 `phase` values: `work` `short_break` `long_break` `idle`
+
+### Timer sessions
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/actions/sessions` | GET | Focus-mode sessions and Pomodoro runs, newest first. `?since=` (epoch seconds) and `?limit=` (1 to 200, default 50). Signed-in users only |
+
+A Pomodoro run lasts from Start to Stop, through its focus phases and breaks. The apps show Today's sessions by asking with midnight in the student's own time zone as `since`.
+
+**Sessions response**
+```json
+{
+  "sessions": [
+    {
+      "id": "9b1e6c3d2a4f4e0b8c7d6e5f4a3b2c1d",
+      "kind": "pomodoro",
+      "started_at": 1733497200.0,
+      "ended_at": null,
+      "minutes": 52.4,
+      "planned_minutes": null,
+      "pomodoros": 2,
+      "passes_used": 0,
+      "avg_load": 0.58,
+      "dominant_context": "deep_focus"
+    }
+  ]
+}
+```
+
+`kind` is `focus` (focus mode) or `pomodoro`. `ended_at` is null while it runs, and `minutes` is how long it has run so far. `planned_minutes` is a focus session's length with time added; `pomodoros` is how many focus phases a run finished. `avg_load` and `dominant_context` come from the engine's readings while it ran, and are null when there were none.
 
 ### Do Not Disturb
 

@@ -108,12 +108,54 @@ function requeue(batch) {
 
 // ── Focus mode state (for the blocked-tab overlay) ─────────────────────────
 // Content scripts read these keys from chrome.storage:
-//   focusActive, blockTabs, focusDuration (min), focusStartedAt (ms, estimated)
+//   focusActive, blockTabs, focusDuration (min), focusStartedAt (ms)
 //   blockedSites: the student's list ("reddit.com"), null from an engine too old to send it
 //   passes { site: untilMs } and passesUsed: the 5-minute passes, 3 per session.
+// The engine counts passes per session (focusSessionId), so every browser and
+// the app agree; an older engine without session ids gets the local count.
 
 const PASS_MS = 5 * 60 * 1000;
 const MAX_PASSES = 3;
+
+/** What to store for the engine's focus state, given what was stored before. */
+function focusUpdate(state, prev, now) {
+  const update = {
+    focusActive: state.active,
+    blockTabs: state.block_tabs,
+    focusDuration: state.duration_minutes,
+    blockedSites: Array.isArray(state.blocked_sites) ? state.blocked_sites : null,
+    focusSessionId: state.session_id || null,
+  };
+  if (!state.active) {
+    update.passes = {};
+    return update;
+  }
+  if (state.session_id) {
+    update.focusStartedAt = state.started_at ? state.started_at * 1000 : now - state.elapsed_minutes * 60000;
+    update.passes = Object.fromEntries(
+      Object.entries(state.passes || {}).map(([site, until]) => [site, until * 1000]).filter(([, until]) => until > now)
+    );
+    update.passesUsed = state.passes_used || 0;
+    return update;
+  }
+  // An older engine has no session id, so a session is known by its start time.
+  // A start more than 90 s away from the stored one is a new session: passes reset.
+  const startedAt = now - state.elapsed_minutes * 60000;
+  const same = prev.focusActive && prev.focusStartedAt && Math.abs(prev.focusStartedAt - startedAt) < 90000;
+  update.focusStartedAt = same ? prev.focusStartedAt : startedAt;
+  if (same) {
+    update.passes = Object.fromEntries(Object.entries(prev.passes || {}).filter(([, until]) => until > now));
+  } else {
+    update.passes = {};
+    update.passesUsed = 0;
+  }
+  return update;
+}
+
+async function storeFocus(state) {
+  const prev = await chrome.storage.local.get(["focusActive", "focusStartedAt", "passes"]);
+  await chrome.storage.local.set(focusUpdate(state, prev, Date.now()));
+}
 
 async function checkFocusMode() {
   try {
@@ -122,44 +164,38 @@ async function checkFocusMode() {
       await chrome.storage.local.set({ focusActive: false, passes: {} });
       return;
     }
-    const state = await res.json();
-    const prev = await chrome.storage.local.get(["focusActive", "focusStartedAt", "passes"]);
-    const update = {
-      focusActive: state.active,
-      blockTabs: state.block_tabs,
-      focusDuration: state.duration_minutes,
-      blockedSites: Array.isArray(state.blocked_sites) ? state.blocked_sites : null,
-    };
-    if (state.active) {
-      // The engine has no session id, so a session is known by its start time.
-      // A start more than 90 s away from the stored one is a new session: passes reset.
-      const startedAt = Date.now() - state.elapsed_minutes * 60000;
-      const same = prev.focusActive && prev.focusStartedAt && Math.abs(prev.focusStartedAt - startedAt) < 90000;
-      update.focusStartedAt = same ? prev.focusStartedAt : startedAt;
-      if (same) {
-        update.passes = Object.fromEntries(Object.entries(prev.passes || {}).filter(([, until]) => until > Date.now()));
-      } else {
-        update.passes = {};
-        update.passesUsed = 0;
-      }
-    } else {
-      update.passes = {};
-    }
-    await chrome.storage.local.set(update);
+    await storeFocus(await res.json());
   } catch (_) {}
 }
 
 async function takePass(site) {
   if (!site) return;
-  const { focusActive, passesUsed = 0, passes = {} } = await chrome.storage.local.get(["focusActive", "passesUsed", "passes"]);
-  if (!focusActive || passesUsed >= MAX_PASSES) return;
+  const { focusActive, focusSessionId, passesUsed = 0, passes = {} } = await chrome.storage.local.get([
+    "focusActive", "focusSessionId", "passesUsed", "passes",
+  ]);
+  if (!focusActive) return;
+  if (focusSessionId) {
+    try {
+      const res = await clrFetch("/actions/focus/passes", { method: "POST", body: { site } });
+      if (res && res.ok) return storeFocus(await res.json());
+      if (res) return checkFocusMode();   // 409: no passes left, or the session ended
+    } catch (_) {}
+    // The engine can't be reached: don't keep the student stuck behind the block.
+  }
+  if (passesUsed >= MAX_PASSES) return;
   await chrome.storage.local.set({ passes: { ...passes, [site]: Date.now() + PASS_MS }, passesUsed: passesUsed + 1 });
 }
 
 async function endPass(site) {
-  const { passes = {} } = await chrome.storage.local.get("passes");
+  const { focusSessionId, passes = {} } = await chrome.storage.local.get(["focusSessionId", "passes"]);
   delete passes[site];
   await chrome.storage.local.set({ passes });
+  if (focusSessionId) {
+    try {
+      const res = await clrFetch(`/actions/focus/passes/${encodeURIComponent(site)}`, { method: "DELETE" });
+      if (res && res.ok) await storeFocus(await res.json());
+    } catch (_) {}
+  }
 }
 
 /** "Back to work": close the blocked tab, or go back when it's the window's only tab. */

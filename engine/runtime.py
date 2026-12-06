@@ -5,7 +5,8 @@ Each signed-in user gets their own UserEngine (aggregator, focus mode,
 Pomodoro, task queue, policy engine). Engines are created on first use and
 dropped from memory after ``idle_ttl_s`` with no telemetry or API calls,
 unless a focus session or Pomodoro is still running. Nothing is lost on
-eviction: the timeline, tasks and settings live in the database.
+eviction: the timeline, tasks, settings and timer sessions live in the
+database, and a focus session that was running is picked up again.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import Dict, List, Optional
 from .actions.focus_mode import FocusModeController
 from .actions.pomodoro import AdaptivePomodoro
 from .actions.task_queue import TaskQueueManager
+from .db.sessions import TimerSessionStore
 from .db.tasks import TaskStore
 from .router.policy_engine import PolicyEngine
 from .settings import SettingsStore
@@ -51,8 +53,10 @@ class EngineRegistry:
         task_store: TaskStore,
         idle_ttl_s: float = 1800,
         control_os_notifications: bool = False,
+        session_store: Optional[TimerSessionStore] = None,
     ):
         self._timeline = timeline
+        self._sessions = session_store
         self._settings = settings_store
         self._tasks = task_store
         self._idle_ttl_s = idle_ttl_s
@@ -77,8 +81,10 @@ class EngineRegistry:
     def _create(self, user_id: int) -> UserEngine:
         settings = self._settings.provider_for(user_id)
         aggregator = TelemetryAggregator(self._timeline, user_id=user_id, settings=settings)
-        focus = FocusModeController(control_os_notifications=self._control_os)
-        pomodoro = AdaptivePomodoro(settings)
+        focus = FocusModeController(
+            control_os_notifications=self._control_os, store=self._sessions, user_id=user_id
+        )
+        pomodoro = AdaptivePomodoro(settings, store=self._sessions, user_id=user_id)
         task_queue = TaskQueueManager(settings, store=self._tasks, user_id=user_id)
 
         def _on_tick(estimate, context):

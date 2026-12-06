@@ -11,7 +11,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import Integer, and_, cast, func, select
 from sqlalchemy.engine import Engine
@@ -125,6 +125,23 @@ class CognitiveTimeline:
             )
             for row in rows
         ]
+
+    def load_during(
+        self, since: float, until: float, user_id: Optional[int] = None
+    ) -> Optional[Tuple[float, str]]:
+        """Average load and the most common state over a stretch of time (a focus
+        session, say), from the engine's ticks. None when there were none."""
+        entries = self.query(
+            since=since, until=until, source="engine", limit=10_000, user_id=user_id
+        )
+        ticks = [e for e in entries if e.event_type == "inference_tick"]
+        if not ticks:
+            return None
+        counts: Dict[str, int] = {}
+        for t in ticks:
+            counts[t.context] = counts.get(t.context, 0) + 1
+        avg = sum(t.load_score for t in ticks) / len(ticks)
+        return round(avg, 4), max(counts, key=lambda k: counts[k])
 
     def recent_load_scores(
         self, window_s: int = 300, user_id: Optional[int] = None

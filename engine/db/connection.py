@@ -125,6 +125,28 @@ tasks_table = Table(
     Index("idx_tasks_user_completed", "user_id", "completed_at"),
 )
 
+# Focus-mode and Pomodoro sessions, for Today's sessions and so a running focus
+# session (and its passes) survives an engine restart.
+timer_sessions_table = Table(
+    "timer_sessions",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False),
+    Column("session_id", String(32), nullable=False, unique=True),
+    Column("kind", String(16), nullable=False),           # focus | pomodoro
+    Column("started_at", Float, nullable=False),
+    Column("ended_at", Float, nullable=True),             # None while running
+    Column("planned_minutes", Integer, nullable=True),    # focus: length, with time added
+    Column("added_minutes", Integer, nullable=False, default=0),
+    Column("block_tabs", Boolean, nullable=False, default=True),
+    Column("reason", Text, nullable=False, default=""),
+    Column("pomodoros", Integer, nullable=False, default=0),   # finished focus phases
+    Column("passes_used", Integer, nullable=False, default=0),
+    Column("passes_json", Text, nullable=False, default="{}"),  # {site: until}
+    Column("updated_at", Float, nullable=False),
+    Index("idx_timer_sessions_user_started", "user_id", "started_at"),
+)
+
 # ---------------------------------------------------------------------------
 # Engine factory
 # ---------------------------------------------------------------------------

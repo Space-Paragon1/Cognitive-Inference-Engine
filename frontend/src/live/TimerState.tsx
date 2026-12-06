@@ -15,6 +15,7 @@ import {
   startPomodoro as apiStartPomodoro,
   stopFocus as apiStopFocus,
   stopPomodoro as apiStopPomodoro,
+  updateFocus,
 } from "../api/client";
 import type { FocusState, PomodoroState } from "../types";
 import type { PomodoroPhase } from "../types/ui";
@@ -50,8 +51,6 @@ interface TimerApi {
   loadAtStart: number | null;
   confidenceAtStart: number;
   paused: boolean;
-  /** Minutes added locally with "Add 10 min" (the engine restarts the session). */
-  focusAdded: number;
   /** Seconds since focus mode started, and its full length including added time. */
   focusElapsed: number;
   focusTotal: number;
@@ -64,8 +63,9 @@ interface TimerApi {
   skip: () => Promise<void>;
   startFocus: (minutes: number, blockTabs: boolean) => Promise<void>;
   stopFocus: () => Promise<void>;
+  /** Add time to the running session; it keeps its id, start and passes. */
   addFocusMinutes: (minutes: number) => Promise<void>;
-  /** Turn tab blocking on or off mid-session (restarts focus with the time left). */
+  /** Turn tab blocking on or off for the running session. */
   setFocusBlocking: (on: boolean) => Promise<void>;
   onPhaseChange: (fn: (c: PhaseChange) => void) => () => void;
   /** A short rest outside the Pomodoro ("Take 5 minutes" on the overload alert). */
@@ -121,9 +121,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [rest, setRest] = useState(readRest);
   const [loadAtStart, setLoadAtStart] = useState<number | null>(null);
   const [confidenceAtStart, setConfidenceAtStart] = useState(1);
-  const [focusAdded, setFocusAdded] = useState(0);
-  // When this focus session really started (ms) and its full length (s), across "Add 10 min" restarts.
-  const origin = useRef<{ at: number; total: number } | null>(null);
   const [error, setError] = useState(false);
   const listeners = useRef(new Set<(c: PhaseChange) => void>());
   const prevPhase = useRef<PomodoroPhase | null>(null);
@@ -135,12 +132,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       setFocus(f);
       setPolledAt(Date.now());
       setError(false);
-      if (!f.active) {
-        setFocusAdded(0);
-        origin.current = null;
-      } else if (!origin.current) {
-        origin.current = { at: Date.now() - f.elapsed_minutes * 60000, total: f.duration_minutes * 60 };
-      }
     } catch {
       setError(true);
     }
@@ -179,7 +170,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const focusRemaining = focus?.active
     ? Math.max(0, (focus.duration_minutes - focus.elapsed_minutes) * 60 - elapsed)
     : 0;
-  const focusTotal = focus?.active ? origin.current?.total ?? focus.duration_minutes * 60 : 0;
+  // The engine's length includes any time added, so elapsed + remaining = total.
+  const focusTotal = focus?.active ? focus.duration_minutes * 60 : 0;
   const focusElapsed = focus?.active ? Math.max(0, focusTotal - focusRemaining) : 0;
 
   const startPomodoro = useCallback(async () => {
@@ -214,10 +206,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const startFocus = useCallback(
     async (minutes: number, blockTabs: boolean) => {
       haptic("light");
-      setFocusAdded(0);
       rememberFocusChoice(minutes, blockTabs);
       await apiStartFocus(minutes, blockTabs);
-      origin.current = { at: Date.now(), total: minutes * 60 };
       await refresh();
     },
     [refresh]
@@ -225,36 +215,28 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const stopFocus = useCallback(async () => {
     await apiStopFocus();
-    setFocusAdded(0);
     await refresh();
   }, [refresh]);
 
-  // TODO(backend): no endpoint extends a running session. Restart it with the
-  // remaining time plus the extra minutes, and keep the elapsed offset locally.
+  // Both change the running session on the engine, so it keeps its id, its
+  // start time and the passes taken in the browser.
   const addFocusMinutes = useCallback(
     async (minutes: number) => {
       if (!focus?.active) return;
-      const left = Math.max(1, Math.ceil(focusRemaining / 60));
-      const keep = origin.current;
-      await apiStartFocus(left + minutes, focus.block_tabs);
-      origin.current = keep ? { at: keep.at, total: keep.total + minutes * 60 } : null;
-      setFocusAdded((a) => a + minutes);
-      await refresh();
+      setFocus(await updateFocus({ add_minutes: minutes }));
+      setPolledAt(Date.now());
     },
-    [focus, focusRemaining, refresh]
+    [focus]
   );
 
   const setFocusBlocking = useCallback(
     async (on: boolean) => {
       if (!focus?.active) return;
-      const left = Math.max(1, Math.ceil(focusRemaining / 60));
-      const keep = origin.current;
       rememberFocusChoice(lastFocusChoice().minutes, on);
-      await apiStartFocus(left, on);
-      origin.current = keep;
-      await refresh();
+      setFocus(await updateFocus({ block_tabs: on }));
+      setPolledAt(Date.now());
     },
-    [focus, focusRemaining, refresh]
+    [focus]
   );
 
   const onPhaseChange = useCallback((fn: (c: PhaseChange) => void) => {
@@ -302,7 +284,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       loadAtStart,
       confidenceAtStart,
       paused,
-      focusAdded,
       focusElapsed,
       focusTotal,
       error,
@@ -321,7 +302,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       startRest,
       endRest,
     }),
-    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusAdded, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, onPhaseChange, rest, restRemaining, startRest, endRest]
+    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, onPhaseChange, rest, restRemaining, startRest, endRest]
   );
   return <TimerContext.Provider value={api}>{children}</TimerContext.Provider>;
 }

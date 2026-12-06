@@ -3,13 +3,17 @@
 
 Everything here acts on the caller's own engine. Focus-mode endpoints also
 accept device tokens, because the browser extension polls focus state to
-block tabs and its popup can start/stop a session.
+block tabs, its popup can start/stop a session, and its blocked-tab page
+takes passes.
 """
 
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from ...actions.focus_mode import FocusError, FocusState
 from ...api.schemas import (
     ActionDirectiveOut,
     ActiveActionsOut,
@@ -17,34 +21,49 @@ from ...api.schemas import (
     DnDOut,
     DnDRequest,
     DnDStateOut,
+    FocusModePatch,
     FocusModeRequest,
     FocusModeStateOut,
+    FocusPassIn,
     PomodoroStateOut,
     TaskIn,
     TaskOut,
     TaskPatch,
     TaskQueueOut,
+    TimerSessionOut,
+    TimerSessionsOut,
 )
 from ...auth.service import get_current_user
 from ...config import config
 from ...db.users import UserRecord
 from ...router.scheduler import Difficulty, Task
 from ...runtime import UserEngine
+from ...settings import normalize_site
 from ..deps import principal_engine, user_engine
 
 router = APIRouter(prefix="/actions", tags=["actions"])
 
 
-def _focus_out(state, request: Request, engine: UserEngine) -> FocusModeStateOut:
+def _focus_out(state: FocusState, request: Request, engine: UserEngine) -> FocusModeStateOut:
     sites = request.app.state.settings_store.get(engine.user_id)["blocked_sites"]
     return FocusModeStateOut(
         active=state.active,
+        session_id=state.session_id,
+        started_at=state.started_at,
         elapsed_minutes=state.elapsed_minutes(),
         duration_minutes=state.duration_minutes,
+        added_minutes=state.added_minutes,
         block_tabs=state.block_tabs,
         reason=state.reason,
         blocked_sites=sites,
+        passes_used=state.passes_used,
+        passes_left=state.passes_left,
+        passes=state.active_passes() if state.active else {},
     )
+
+
+def _conflict(err: FocusError) -> HTTPException:
+    return HTTPException(status_code=409, detail=str(err))
 
 
 def _pomodoro_out(state) -> PomodoroStateOut:
@@ -109,6 +128,86 @@ def stop_focus(request: Request, engine: UserEngine = Depends(principal_engine))
 def get_focus(request: Request, engine: UserEngine = Depends(principal_engine)):
     """Focus mode's state, with the student's blocked sites for the browser extension."""
     return _focus_out(engine.focus.tick(), request, engine)
+
+
+@router.patch("/focus", response_model=FocusModeStateOut)
+def change_focus(
+    patch: FocusModePatch, request: Request, engine: UserEngine = Depends(principal_engine)
+):
+    """Add time to the running session, or turn its tab blocking on or off. It
+    keeps its id, start time and passes. 409 when no session is running."""
+    try:
+        if patch.add_minutes is not None:
+            engine.focus.extend(patch.add_minutes)
+        if patch.block_tabs is not None:
+            engine.focus.set_block_tabs(patch.block_tabs)
+        if patch.add_minutes is None and patch.block_tabs is None:
+            engine.focus.require_active()
+    except FocusError as err:
+        raise _conflict(err)
+    return _focus_out(engine.focus.state, request, engine)
+
+
+def _site(raw: str) -> str:
+    site = normalize_site(raw)
+    if site is None:
+        raise HTTPException(status_code=422, detail=f"Not a website: {raw!r}")
+    return site
+
+
+@router.post("/focus/passes", response_model=FocusModeStateOut)
+def take_pass(
+    body: FocusPassIn, request: Request, engine: UserEngine = Depends(principal_engine)
+):
+    """Let a blocked site through for 5 minutes. A session has 3 passes; asking
+    again while a site's pass runs is free. 409 when none are left."""
+    try:
+        state = engine.focus.take_pass(_site(body.site))
+    except FocusError as err:
+        raise _conflict(err)
+    return _focus_out(state, request, engine)
+
+
+@router.delete("/focus/passes/{site}", response_model=FocusModeStateOut)
+def end_pass(site: str, request: Request, engine: UserEngine = Depends(principal_engine)):
+    """End a pass early ("Back to work now"). It still counts as used."""
+    return _focus_out(engine.focus.end_pass(_site(site)), request, engine)
+
+
+# ── Timer sessions ──────────────────────────────────────────────────────────
+
+@router.get("/sessions", response_model=TimerSessionsOut)
+def list_sessions(
+    request: Request,
+    since: float | None = Query(None, description="Only sessions started at or after this time"),
+    limit: int = Query(50, ge=1, le=200),
+    engine: UserEngine = Depends(user_engine),
+):
+    """Focus-mode sessions and Pomodoro runs, newest first, with their average
+    load and main state while they ran. The apps pass the start of the
+    student's day as ``since`` for Today's sessions."""
+    engine.focus.tick()
+    timeline = request.app.state.timeline
+    now = time.time()
+    out = []
+    for s in request.app.state.session_store.list(engine.user_id, since, limit):
+        end = s.ended_at if s.ended_at is not None else now
+        load = timeline.load_during(s.started_at, end, user_id=engine.user_id)
+        out.append(
+            TimerSessionOut(
+                id=s.id,
+                kind=s.kind,
+                started_at=s.started_at,
+                ended_at=s.ended_at,
+                minutes=round(max(0.0, end - s.started_at) / 60.0, 2),
+                planned_minutes=s.planned_minutes,
+                pomodoros=s.pomodoros,
+                passes_used=s.passes_used,
+                avg_load=load[0] if load else None,
+                dominant_context=load[1] if load else None,
+            )
+        )
+    return TimerSessionsOut(sessions=out)
 
 
 # ── Task Queue ──────────────────────────────────────────────────────────────

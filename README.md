@@ -386,8 +386,11 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/telemetry/batch` | POST | Ingest event batch |
 | `/actions/directives` | GET | Active routing directives |
 | `/actions/focus` | GET | Focus mode state, with the student's blocked sites |
-| `/actions/focus/start` | POST | Activate focus mode |
-| `/actions/focus/stop` | POST | Deactivate focus mode |
+| `/actions/focus/start` | POST | Start a focus session |
+| `/actions/focus` | PATCH | Add time to the running session, or switch its tab blocking |
+| `/actions/focus/stop` | POST | End the focus session |
+| `/actions/focus/passes` | POST | Let a blocked site through for 5 minutes (3 per session) |
+| `/actions/focus/passes/{site}` | DELETE | End a pass early |
 | `/actions/tasks` | GET/POST | Task queue |
 | `/actions/tasks/{id}` | PATCH, DELETE | Edit or delete a task |
 | `/actions/tasks/{id}/complete`, `/reopen` | POST | Mark done (kept as history) or put back |
@@ -396,6 +399,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
 | `/actions/pomodoro/stop` | POST | Stop Pomodoro |
 | `/actions/pomodoro/pause`, `/resume`, `/skip` | POST | Pause or resume the current phase, or end it now |
+| `/actions/sessions` | GET | Focus sessions and Pomodoro runs, newest first (`?since=`) |
 | `/actions/dnd` | GET, POST | Read or set Do Not Disturb (stored per student) |
 | `/timeline` | GET | Query cognitive timeline |
 | `/timeline/load-history` | GET | Rolling load score array |

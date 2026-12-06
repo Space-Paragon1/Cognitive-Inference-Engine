@@ -4,6 +4,7 @@ import { usePrefs } from "../../live/PrefsState";
 import { useSettings } from "../../live/SettingsState";
 import { lastFocusChoice, useTimer } from "../../live/TimerState";
 import { clock, minutes, mmss } from "../../lib/format";
+import { passLine } from "../../lib/passes";
 import { navigate } from "../../lib/router";
 import { siteCount } from "../../lib/sites";
 import { Button } from "../Button";
@@ -120,7 +121,7 @@ export function FocusModeCard() {
             checked={t.focus.block_tabs}
             onChange={(on) => t.setFocusBlocking(on).catch(fail("Couldn't change tab blocking"))}
             label="Block distracting tabs"
-            description={PASS}
+            description={passLine(t.focus)}
           />
           <div className={styles.actions}>
             <Button variant="secondary" icon={Square} onClick={() => t.stopFocus().catch(fail("Couldn't stop focus mode"))}>

@@ -4,6 +4,7 @@ import type {
   CognitiveState,
   DailyStats,
   Device,
+  FocusPatch,
   FocusState,
   PairingCode,
   PomodoroState,
@@ -14,6 +15,7 @@ import type {
   TaskPatch,
   TaskQueue,
   TimelineEntry,
+  TimerSession,
   TokenResponse,
 } from "../types";
 
@@ -197,6 +199,12 @@ export const getFocusState = () => get<FocusState>("/actions/focus");
 export const startFocus = (durationMinutes = 25, blockTabs = true) =>
   post<FocusState>("/actions/focus/start", { duration_minutes: durationMinutes, block_tabs: blockTabs });
 export const stopFocus = () => post<FocusState>("/actions/focus/stop");
+/** Add time to the running focus session, or switch its tab blocking; it keeps its id and passes. */
+export const updateFocus = (patch: FocusPatch) => patch_<FocusState>("/actions/focus", patch);
+
+/** Focus-mode sessions and Pomodoro runs started at or after ``since`` (epoch s), newest first. */
+export const getTimerSessions = (since?: number) =>
+  get<{ sessions: TimerSession[] }>(`/actions/sessions${since ? `?since=${since}` : ""}`).then((r) => r.sessions);
 
 export const getPomodoro = () => get<PomodoroState>("/actions/pomodoro");
 export const startPomodoro = () => post<PomodoroState>("/actions/pomodoro/start");

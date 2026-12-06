@@ -20,6 +20,7 @@ import type {
   Settings,
   Task,
   TimelineEntry,
+  TimerSession,
 } from "../types";
 
 type Scenario =
@@ -104,8 +105,49 @@ let tasks: Task[] =
         { id: "t4", title: "Review lecture notes from Tuesday", difficulty: "review", estimated_minutes: 20, tags: [] },
       ];
 
-let focus: FocusState = { active: false, elapsed_minutes: 0, duration_minutes: 50, block_tabs: true, reason: "" };
+let focus: FocusState = { active: false, elapsed_minutes: 0, duration_minutes: 50, block_tabs: true, reason: "", passes_used: 0, passes_left: 3, passes: {} };
 let focusStart = 0;
+/** Focus-mode sessions and Pomodoro runs started in this tab (the engine records them). */
+const runs: TimerSession[] = [];
+let focusRun: TimerSession | null = null;
+let pomoRun: TimerSession | null = null;
+
+function newRun(kind: TimerSession["kind"], planned: number | null): TimerSession {
+  const r: TimerSession = { id: Math.random().toString(16).slice(2), kind, started_at: now(), ended_at: null, minutes: 0, planned_minutes: planned, pomodoros: 0, passes_used: 0, avg_load: null, dominant_context: null };
+  runs.unshift(r);
+  return r;
+}
+
+function endRun(r: TimerSession | null, at = now()) {
+  if (r && r.ended_at == null) r.ended_at = at;
+}
+
+/** Today's sessions: a few made-up earlier ones, then the ones run in this tab. */
+function timerSessions(since: number): TimerSession[] {
+  const earlier: TimerSession[] = sessions()
+    .filter((s) => s.start_ts >= since)
+    .map((s, i) => ({
+      id: `seed-${s.session_index}`,
+      kind: i % 2 ? "focus" : "pomodoro",
+      started_at: s.start_ts,
+      ended_at: s.end_ts,
+      minutes: s.duration_minutes,
+      planned_minutes: i % 2 ? 50 : null,
+      pomodoros: i % 2 ? 0 : Math.max(1, Math.round(s.duration_minutes / 30)),
+      passes_used: i % 2 ? 1 : 0,
+      avg_load: s.avg_load_score,
+      dominant_context: s.dominant_context,
+    }));
+  const mine = runs
+    .filter((r) => r.started_at >= since)
+    .map((r) => ({
+      ...r,
+      minutes: ((r.ended_at ?? now()) - r.started_at) / 60,
+      avg_load: scenario === "nodata" ? null : current.load_score,
+      dominant_context: scenario === "nodata" ? null : current.context,
+    }));
+  return [...mine, ...earlier.reverse()];
+}
 let mockDnd = false;
 /** Done tasks, most recent first (the engine keeps them). */
 let doneTasks: Task[] = [];
@@ -131,6 +173,7 @@ function startPhase(phase: PomodoroState["phase"], duration: number) {
 function advancePhase() {
   if (pomo.phase === "work") {
     pomo.done += 1;
+    if (pomoRun) pomoRun.pomodoros += 1;
     const long = pomo.done % 4 === 0;
     startPhase(long ? "long_break" : "short_break", long ? settings.long_break_seconds : settings.short_break_seconds);
   } else {
@@ -163,8 +206,13 @@ const withSites = (f: FocusState): FocusState => ({ ...f, blocked_sites: [...set
 function focusState(): FocusState {
   if (focus.active) {
     const elapsed = (now() - focusStart) / 60;
-    if (elapsed >= focus.duration_minutes) focus = { ...focus, active: false, elapsed_minutes: 0 };
-    else focus = { ...focus, elapsed_minutes: elapsed };
+    if (elapsed >= focus.duration_minutes) {
+      endRun(focusRun, focusStart + focus.duration_minutes * 60);
+      focus = { ...focus, active: false, elapsed_minutes: 0, passes: {} };
+    } else {
+      const passes = Object.fromEntries(Object.entries(focus.passes ?? {}).filter(([, until]) => until > now()));
+      focus = { ...focus, elapsed_minutes: elapsed, passes };
+    }
   }
   return focus;
 }
@@ -378,18 +426,64 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "GET /actions/focus":
       return json(withSites(focusState()));
     case "POST /actions/focus/start":
+      if (focus.active) endRun(focusRun);
       focusStart = now();
-      focus = { active: true, elapsed_minutes: 0, duration_minutes: body.duration_minutes, block_tabs: body.block_tabs, reason: "manual" };
+      focusRun = newRun("focus", body.duration_minutes);
+      focus = {
+        active: true,
+        session_id: focusRun.id,
+        started_at: focusStart,
+        elapsed_minutes: 0,
+        duration_minutes: body.duration_minutes,
+        added_minutes: 0,
+        block_tabs: body.block_tabs,
+        reason: "manual",
+        passes_used: 0,
+        passes_left: 3,
+        passes: {},
+      };
       return json(withSites(focus));
     case "POST /actions/focus/stop":
-      focus = { ...focus, active: false, elapsed_minutes: 0 };
+      if (focus.active) endRun(focusRun);
+      focus = { ...focus, active: false, elapsed_minutes: 0, passes: {} };
       return json(withSites(focus));
+    case "PATCH /actions/focus": {
+      if (!focusState().active) return json({ detail: "No focus session is running" }, 409);
+      const add = Number(body.add_minutes ?? 0);
+      if (body.add_minutes != null && !(add >= 1 && add <= 180)) return json({ detail: "add_minutes must be 1-180" }, 422);
+      focus = {
+        ...focus,
+        duration_minutes: focus.duration_minutes + add,
+        added_minutes: (focus.added_minutes ?? 0) + add,
+        block_tabs: body.block_tabs ?? focus.block_tabs,
+      };
+      if (focusRun) focusRun.planned_minutes = focus.duration_minutes;
+      return json(withSites(focusState()));
+    }
+    case "POST /actions/focus/passes": {
+      if (!focusState().active) return json({ detail: "No focus session is running" }, 409);
+      const site = normalizeSite(String(body.site ?? ""));
+      if (!site) return json({ detail: "Not a website" }, 422);
+      const passes = focus.passes ?? {};
+      if (!passes[site]) {
+        const used = focus.passes_used ?? 0;
+        if (used >= 3) return json({ detail: "All 3 passes for this focus session are used" }, 409);
+        focus = { ...focus, passes: { ...passes, [site]: now() + 300 }, passes_used: used + 1, passes_left: 2 - used };
+        if (focusRun) focusRun.passes_used = used + 1;
+      }
+      return json(withSites(focusState()));
+    }
+    case "GET /actions/sessions":
+      return json({ sessions: timerSessions(Number(url.searchParams.get("since")) || 0) });
     case "GET /actions/pomodoro":
       return json(pomodoroState());
     case "POST /actions/pomodoro/start":
+      if (pomo.phase === "idle" || !pomoRun) pomoRun = newRun("pomodoro", null);
       startPhase("work", pomodoroMinutes(current.load_score) * 60);
       return json(pomodoroState());
     case "POST /actions/pomodoro/stop":
+      endRun(pomoRun);
+      pomoRun = null;
       pomo = { phase: "idle", start: 0, duration: 0, done: pomo.done, pausedAt: null, pausedFor: 0 };
       return json(pomodoroState());
     case "POST /actions/pomodoro/pause":
@@ -472,6 +566,13 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       tasks = [...tasks.filter((t) => t.id !== id), reopened];
       return json(reopened);
     }
+  }
+  if (method === "DELETE" && path.startsWith("/actions/focus/passes/")) {
+    const site = normalizeSite(decodeURIComponent(path.split("/").pop() ?? ""));
+    if (!site) return json({ detail: "Not a website" }, 422);
+    const { [site]: _ended, ...rest } = focus.passes ?? {};
+    focus = { ...focus, passes: rest };
+    return json(withSites(focusState()));
   }
   if (method === "DELETE" && path.startsWith("/devices/")) {
     const id = Number(path.split("/").pop());

@@ -27,6 +27,18 @@
 .table th:first-child {
   padding-left: 0;
 }
+.table td:last-child,
+.table th:last-child {
+  padding-right: 0;
+}
+/* Phones: tighter columns so the table fits the card without scrolling. */
+@media (max-width: 420px) {
+  .table th,
+  .table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
 .table tr:last-child td {
   border-bottom: 0;
 }
@@ -37,6 +49,12 @@
   color: var(--ink);
   font-weight: 600;
 }
+.type {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-subtle);
+}
 .num {
   font-variant-numeric: tabular-nums;
 }
@@ -44,4 +62,8 @@
   margin: 0;
   font: var(--text-body-sm);
   color: var(--ink-subtle);
+}
+.running {
+  color: var(--accent);
+  font-weight: 600;
 }

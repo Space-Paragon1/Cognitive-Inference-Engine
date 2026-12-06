@@ -31,7 +31,7 @@ When the engine activates focus mode with `block_tabs: true`, the extension:
 2. Stores the focus state, with the student's blocked-sites list, in `chrome.storage.local`
 3. Content script checks this and overlays a blocking screen on pages from a site on the list
 
-Only the sites on the student's list are blocked; everything else stays open. Students edit the list in the app (Settings, Blocked sites, or "Edit list" on the Focus mode card). A page is blocked when its host is on the list or under one (`reddit.com` covers `old.reddit.com`). The CLR app and the engine are never blocked. With an engine too old to send a list, the extension uses the engine's starter list (`STARTER_SITES` in `content.js`; CI checks it matches `DEFAULT_BLOCKED_SITES` in `engine/settings.py`). Each focus session allows three 5-minute passes, counted per site on the list.
+Only the sites on the student's list are blocked; everything else stays open. Students edit the list in the app (Settings, Blocked sites, or "Edit list" on the Focus mode card). A page is blocked when its host is on the list or under one (`reddit.com` covers `old.reddit.com`). The CLR app and the engine are never blocked. With an engine too old to send a list, the extension uses the engine's starter list (`STARTER_SITES` in `content.js`; CI checks it matches `DEFAULT_BLOCKED_SITES` in `engine/settings.py`). Each focus session allows three 5-minute passes, one site each. The engine counts them per session (`POST /actions/focus/passes`), so every browser and the app show the same count, and adding time or switching blocking in the app keeps them. With an engine too old to count passes, the extension counts them itself and treats a session that starts again as a new one.
 
 ### Configuration
 

@@ -56,12 +56,47 @@ export interface TaskQueue {
 
 export interface FocusState {
   active: boolean;
+  /** The session's id: the same while it is extended or its blocking changes. */
+  session_id?: string | null;
+  /** When it started (epoch s). */
+  started_at?: number | null;
   elapsed_minutes: number;
+  /** Its length, with any time added. */
   duration_minutes: number;
+  added_minutes?: number;
   block_tabs: boolean;
   reason: string;
   /** The student's blocked-sites list (older engines leave it out). */
   blocked_sites?: string[];
+  /** Passes: 3 per session, each lets one blocked site through for 5 minutes. */
+  passes_used?: number;
+  passes_left?: number;
+  /** Passes still running: site -> when the pass ends (epoch s). */
+  passes?: Record<string, number>;
+}
+
+/** A change to the running focus session. */
+export interface FocusPatch {
+  add_minutes?: number;
+  block_tabs?: boolean;
+}
+
+/** One focus-mode session or Pomodoro run (Today's sessions). */
+export interface TimerSession {
+  id: string;
+  kind: "focus" | "pomodoro";
+  started_at: number;
+  /** null while it is running. */
+  ended_at: number | null;
+  /** How long it ran (so far). */
+  minutes: number;
+  planned_minutes: number | null;
+  /** Pomodoro: focus phases finished. */
+  pomodoros: number;
+  passes_used: number;
+  /** Average load while it ran; null with no readings. */
+  avg_load: number | null;
+  dominant_context: string | null;
 }
 
 export interface PomodoroState {
