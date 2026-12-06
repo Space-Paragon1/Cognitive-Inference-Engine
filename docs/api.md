@@ -142,7 +142,9 @@ Ingest multiple events at once (preferred for plugins that buffer).
 
 ### `GET /actions/directives`
 
-Returns the routing engine's current recommended actions. Directives the
+Returns the routing engine's current recommended actions. Paired devices may
+read it with their device token (the VS Code status bar lists the directives in
+its tooltip). Directives the
 student paused are listed under `paused` instead, with `paused_until` (epoch
 seconds). Every running pause is listed there, whether or not its directive
 would be issued right now, because its effect stays off either way.
@@ -276,6 +278,8 @@ The apps show "Done today" by asking for `/actions/tasks/completed?since=` with 
 | `/actions/pomodoro/break` | POST | Take a break now, with a chosen length. Body `{"minutes": 10}` (1 to 60), `{"long": true}`, both, or `{}` |
 
 Pausing or resuming twice changes nothing. Skipping a paused phase starts the next one running.
+
+Paired devices may read the timer (`GET /actions/pomodoro`) with their device token, for the clock in the VS Code status bar. Only the signed-in student can change it: the other routes answer 403 to a device token.
 
 **Breaks on demand.** With no `minutes`, the break is the student's short break, or their long break with `"long": true` (both from [Settings](#settings)). With `minutes` and no `long`, it counts as a long break when it reaches the long-break length. What happens depends on the timer:
 

@@ -7,22 +7,21 @@
  *
  * Live load comes from the engine WebSocket (/state/ws, which accepts this editor's
  * device token) when the editor's runtime has a WebSocket, and from GET /state every
- * 2 s when it doesn't. The item renders at most every 2 s and never animates.
+ * 2 s when it doesn't. The Pomodoro clock and the directives come from
+ * GET /actions/pomodoro and /actions/directives, which accept the device token too.
+ * The item renders at most every 2 s and never animates.
  */
 
 import * as vscode from "vscode";
 import { engineRequest } from "./engineClient";
+import { clockText, nextReadIn, timerFrom } from "./timer";
+import type { PomodoroState, Timer } from "./timer";
 
 interface EngineState {
   load_score: number;
   context: string;
   confidence: number;
   active?: boolean;
-}
-
-interface PomodoroState {
-  phase: string;
-  remaining_seconds: number;
 }
 
 interface DirectivesOut {
@@ -46,6 +45,8 @@ const DIRECTIVES: Record<string, { label: string; icon: string }> = {
   suggest_task: { label: "Suggested task", icon: "checklist" },
   shorten_focus_interval: { label: "Shorter focus session", icon: "watch" },
   delay_hard_tasks: { label: "Hard tasks deferred", icon: "fold-down" },
+  schedule_hard_task: { label: "Good time for hard work", icon: "flame" },
+  allow_notifications: { label: "Notifications OK", icon: "bell" },
 };
 
 const RENDER_MS = 2000;
@@ -72,7 +73,7 @@ export class StatusBarController {
   private readonly item: vscode.StatusBarItem;
   private status: Status = "connecting";
   private state: EngineState | null = null;
-  private pomodoro: { phase: string; endsAt: number } | null = null;
+  private pomodoro: Timer | null = null;
   private directives: string[] = [];
 
   private ws: WsLike | null = null;
@@ -115,6 +116,7 @@ export class StatusBarController {
   dispose(): void {
     this.stop();
     if (this.renderTimer) clearTimeout(this.renderTimer);
+    if (this.clockTimer) clearTimeout(this.clockTimer);
     this.item.dispose();
   }
 
@@ -215,10 +217,9 @@ export class StatusBarController {
   }
 
   /**
-   * The Pomodoro clock and the active directives for the tooltip.
-   * TODO(backend): /actions/pomodoro and /actions/directives accept only a signed-in
-   * user's token, not a device token, so until they do these stay empty and the item
-   * shows load and context alone.
+   * The Pomodoro clock and the active directives for the tooltip, every 10 s and
+   * just after a phase ends. An engine too old to let devices read them answers
+   * 403, and the item shows load and context alone.
    */
   private async pollExtras(token: string, gen: number): Promise<void> {
     const get = async <T>(path: string): Promise<T | null> => {
@@ -231,10 +232,10 @@ export class StatusBarController {
     };
     const [pomo, dirs] = await Promise.all([get<PomodoroState>("/actions/pomodoro"), get<DirectivesOut>("/actions/directives")]);
     if (gen !== this.generation) return;
-    this.pomodoro = pomo && pomo.phase !== "idle" ? { phase: pomo.phase, endsAt: Date.now() + pomo.remaining_seconds * 1000 } : null;
+    this.pomodoro = timerFrom(pomo, Date.now());
     this.directives = dirs ? dirs.directives.map((d) => d.action_type).filter((t) => t in DIRECTIVES) : [];
     this.scheduleRender();
-    this.extrasTimer = setTimeout(() => void this.pollExtras(token, gen), EXTRAS_MS);
+    this.extrasTimer = setTimeout(() => void this.pollExtras(token, gen), nextReadIn(this.pomodoro, Date.now(), EXTRAS_MS));
   }
 
   // ── Rendering ────────────────────────────────────────────────────────────
@@ -299,9 +300,11 @@ export class StatusBarController {
     const rough = s.confidence < 0.5 ? "≈" : "";
     const fatigue = s.context === "fatigue";
     let text = `$(${ctx.icon}) ${rough}${load}% ${ctx.label}`;
-    if (fatigue) text += " · take a break";
-    const clock = this.pomodoroClock();
-    if (clock) text += ` · $(watch) ${clock}`;
+    // No nudge to take a break while one is running.
+    const onBreak = this.pomodoro != null && this.pomodoro.phase !== "work";
+    if (fatigue && !onBreak) text += " · take a break";
+    const clock = this.pomodoro ? clockText(this.pomodoro, Date.now()) : null;
+    if (clock) text += ` · $(watch) ${clock.text}`;
     item.text = text;
     if (fatigue) item.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
 
@@ -313,18 +316,11 @@ export class StatusBarController {
     tip.appendMarkdown("\n\nClick to open CLR");
     item.tooltip = tip;
     item.accessibilityInformation = {
-      label: `Cognitive load ${load} percent, ${ctx.label.toLowerCase()}, confidence ${conf} percent${clock ? `, Pomodoro ${clock} left` : ""}`,
+      label: `Cognitive load ${load} percent, ${ctx.label.toLowerCase()}, confidence ${conf} percent${clock ? `, ${clock.spoken}` : ""}`,
       role: "button",
     };
-    // Keep the countdown current, still no more than every 2 s.
-    if (clock) this.clockTimer = setTimeout(() => this.scheduleRender(), RENDER_MS);
-  }
-
-  private pomodoroClock(): string | null {
-    if (!this.pomodoro) return null;
-    const left = Math.max(0, Math.round((this.pomodoro.endsAt - Date.now()) / 1000));
-    const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-    return this.pomodoro.phase === "work" ? time : `${time} break`;
+    // Keep a running countdown current, still no more than every 2 s.
+    if (this.pomodoro && !this.pomodoro.paused) this.clockTimer = setTimeout(() => this.scheduleRender(), RENDER_MS);
   }
 }
 

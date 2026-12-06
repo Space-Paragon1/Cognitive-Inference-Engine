@@ -384,7 +384,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/state/ws` | WS | Live state stream (2 s interval) |
 | `/telemetry/event` | POST | Ingest single event |
 | `/telemetry/batch` | POST | Ingest event batch |
-| `/actions/directives` | GET | Active routing directives, and the ones the student paused |
+| `/actions/directives` | GET | Active routing directives, and the ones the student paused (paired devices can read them too) |
 | `/actions/directives/{type}/pause` | POST, DELETE | Pause one directive (an hour by default) or end the pause |
 | `/actions/focus` | GET | Focus mode state, with the student's blocked sites |
 | `/actions/focus/start` | POST | Start a focus session |
@@ -396,7 +396,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/tasks/{id}` | PATCH, DELETE | Edit or delete a task |
 | `/actions/tasks/{id}/complete`, `/reopen` | POST | Mark done (kept as history) or put back |
 | `/actions/tasks/completed` | GET | Done tasks, most recent first (`?since=`) |
-| `/actions/pomodoro` | GET | Pomodoro state |
+| `/actions/pomodoro` | GET | Pomodoro state (paired devices can read it too) |
 | `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
 | `/actions/pomodoro/stop` | POST | Stop Pomodoro |
 | `/actions/pomodoro/pause`, `/resume`, `/skip` | POST | Pause or resume the current phase, or end it now |

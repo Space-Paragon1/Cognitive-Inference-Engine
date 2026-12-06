@@ -126,6 +126,47 @@ class TestDeviceTokenScope:
             r = await ac.get(path, headers=dev)
             assert r.status_code == 403, path
 
+    async def test_device_can_read_the_timer_and_directives(self, env):
+        """The VS Code status bar shows the Pomodoro clock and the directives."""
+        ac, user = env
+        dev = {"Authorization": f"Bearer {(await _pair(ac, user, kind='ide'))['device_token']}"}
+        await ac.post("/actions/pomodoro/start", headers=user)
+        try:
+            mine = (await ac.get("/actions/pomodoro", headers=user)).json()
+            r = await ac.get("/actions/pomodoro", headers=dev)
+            assert r.status_code == 200
+            assert r.json()["phase"] == "work" == mine["phase"]
+            assert abs(r.json()["remaining_seconds"] - mine["remaining_seconds"]) < 5
+        finally:
+            await ac.post("/actions/pomodoro/stop", headers=user)
+
+        await ac.post("/actions/directives/suppress_notifications/pause", headers=user)
+        r = await ac.get("/actions/directives", headers=dev)
+        assert r.status_code == 200
+        assert [d["action_type"] for d in r.json()["paused"]] == ["suppress_notifications"]
+        await ac.delete("/actions/directives/suppress_notifications/pause", headers=user)
+
+    async def test_device_cannot_change_the_timer_or_directives(self, env):
+        ac, user = env
+        dev = {"Authorization": f"Bearer {(await _pair(ac, user, kind='ide'))['device_token']}"}
+        for path in (
+            "/actions/pomodoro/start", "/actions/pomodoro/pause", "/actions/pomodoro/skip",
+            "/actions/pomodoro/stop", "/actions/directives/suppress_notifications/pause",
+        ):
+            assert (await ac.post(path, headers=dev)).status_code == 403, path
+        r = await ac.post("/actions/pomodoro/break", json={}, headers=dev)
+        assert r.status_code == 403
+        r = await ac.delete("/actions/directives/suppress_notifications/pause", headers=dev)
+        assert r.status_code == 403
+
+    async def test_an_unpaired_device_reads_nothing(self, env):
+        ac, user = env
+        paired = await _pair(ac, user, kind="ide")
+        dev = {"Authorization": f"Bearer {paired['device_token']}"}
+        await ac.delete(f"/devices/{paired['device']['id']}", headers=user)
+        for path in ("/actions/pomodoro", "/actions/directives"):
+            assert (await ac.get(path, headers=dev)).status_code == 401, path
+
     async def test_whoami(self, env):
         ac, user = env
         paired = await _pair(ac, user, name='VS Code', kind='ide')

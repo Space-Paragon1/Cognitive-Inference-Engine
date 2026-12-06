@@ -73,10 +73,19 @@ In VSCode settings (`Ctrl+Shift+P` → "Preferences: Open Settings"):
 
 | Setting | Default | Description |
 |---|---|---|
-| `clr.engineUrl` | `http://127.0.0.1:8765` | Engine API URL |
+| `clr.engineUrl` | The hosted engine | Engine API URL; `http://127.0.0.1:8765` for one on this computer |
 | `clr.telemetryEnabled` | `true` | Enable/disable data collection |
 
 Or toggle via command palette: **CLR: Toggle Telemetry**
+
+### Status bar
+
+One item on the right: your load and context (`$(target) 62% Deep focus`), with
+"· take a break" and the theme's warning colour at fatigue. While a Pomodoro
+runs it adds the clock (`$(watch) 11:24`, `4:56 break`, or `11:24 paused`,
+which holds still). The tooltip lists the directives CLR is applying; ones you
+paused in the app drop out. Load comes live from the engine; the clock and
+directives are read every 10 seconds and just after a phase ends.
 
 ---
 

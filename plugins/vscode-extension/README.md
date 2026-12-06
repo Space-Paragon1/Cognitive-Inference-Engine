@@ -9,7 +9,7 @@ Sends coding activity to your Cognitive Load Router engine and shows your curren
 
 The extension uses the hosted engine. To use an engine running on this computer instead, set `clr.engineUrl` to `http://127.0.0.1:8765` in Settings first.
 
-The status bar item shows your load once the engine has a few seconds of activity.
+The status bar item shows your load once the engine has a few seconds of activity. While a Pomodoro runs it also shows the time left (or "paused", or "break"), and its tooltip lists what CLR is doing, such as silencing notifications.
 
 ## What it sends
 

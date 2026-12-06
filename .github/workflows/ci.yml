@@ -151,6 +151,9 @@ jobs:
       - name: Browser extension passes are counted per session
         run: node plugins/scripts/check-passes.mjs
 
+      - name: VS Code status bar clock
+        run: node plugins/scripts/check-statusbar.mjs
+
       - name: Manifests are valid JSON
         run: |
           for f in plugins/*/manifest.json; do

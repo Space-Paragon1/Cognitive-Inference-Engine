@@ -96,8 +96,9 @@ def _directive_out(d, paused_until=None) -> ActionDirectiveOut:
 
 
 @router.get("/directives", response_model=ActiveActionsOut)
-def get_directives(engine: UserEngine = Depends(user_engine)):
-    """Return the routing engine's current action directives. Every directive
+def get_directives(engine: UserEngine = Depends(principal_engine)):
+    """Return the routing engine's current action directives (paired devices
+    may read them, for the VS Code status bar). Every directive
     the student paused is listed under ``paused`` instead, with when the pause
     ends, whether or not it would be issued now (its effect stays off, so the
     app shows the same task order as the engine)."""
@@ -344,7 +345,9 @@ def remove_task(task_id: str, engine: UserEngine = Depends(user_engine)):
 # ── Pomodoro ────────────────────────────────────────────────────────────────
 
 @router.get("/pomodoro", response_model=PomodoroStateOut)
-def get_pomodoro(engine: UserEngine = Depends(user_engine)):
+def get_pomodoro(engine: UserEngine = Depends(principal_engine)):
+    """The Pomodoro timer. Paired devices may read it (the VS Code status bar
+    shows its clock); only the signed-in student can change it."""
     load = engine.aggregator.current_state()["load_score"]
     return _pomodoro_out(engine.pomodoro.tick(load))
 
