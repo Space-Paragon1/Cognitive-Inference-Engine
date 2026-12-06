@@ -27,6 +27,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    inspect,
+    text,
 )
 from sqlalchemy.engine import Engine
 
@@ -117,7 +119,10 @@ tasks_table = Table(
     Column("estimated_minutes", Integer, nullable=False, default=25),
     Column("tags_json", Text, nullable=False, default="[]"),
     Column("created_at", Float, nullable=False),
+    # Done tasks are kept (with when they were done) instead of deleted.
+    Column("completed_at", Float, nullable=True),
     UniqueConstraint("user_id", "task_id", name="uq_tasks_user_task"),
+    Index("idx_tasks_user_completed", "user_id", "completed_at"),
 )
 
 # ---------------------------------------------------------------------------
@@ -159,6 +164,17 @@ def reset_engine() -> None:
         _engine = None
 
 
+# Columns added to existing tables after they were first created. create_all()
+# never alters a table, so a local SQLite database made by an older version
+# gets them here; on Railway, Alembic migrations add them first.
+_ADDED_COLUMNS = [("tasks", "completed_at", "FLOAT")]
+
+
 def init_db(engine: Engine) -> None:
-    """Create all tables if they don't exist. Skips existing tables safely."""
+    """Create all tables if they don't exist, and add newer columns to old tables."""
     metadata.create_all(engine)
+    inspector = inspect(engine)
+    for table, column, sql_type in _ADDED_COLUMNS:
+        if column not in {c["name"] for c in inspector.get_columns(table)}:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}"))

@@ -189,9 +189,15 @@ Returns the routing engine's current recommended actions.
 
 | Endpoint | Method | Body | Description |
 |---|---|---|---|
-| `/actions/tasks` | GET | — | List all tasks (load-ordered) |
-| `/actions/tasks` | POST | task object | Add a task |
-| `/actions/tasks/{id}` | DELETE | — | Remove a task |
+| `/actions/tasks` | GET | — | The queue: open tasks, ordered for the current load |
+| `/actions/tasks` | POST | task object | Add a task, or replace the one with the same id. Adding a done task's id puts it back in the queue |
+| `/actions/tasks/{id}` | PATCH | some task fields | Change the title, difficulty, estimate (1 to 480 minutes) or tags. Only the fields sent change |
+| `/actions/tasks/{id}/complete` | POST | — | Mark it done. It leaves the queue and is kept with `completed_at`. Completing it again keeps the first time |
+| `/actions/tasks/{id}/reopen` | POST | — | Put a done task back in the queue (Undo) |
+| `/actions/tasks/completed` | GET | — | Done tasks, most recent first. `?since=` (epoch seconds) and `?limit=` (1 to 500, default 100) |
+| `/actions/tasks/{id}` | DELETE | — | Delete a task for good, open or done |
+
+The routes that name a task answer 404 for an id the student doesn't have.
 
 **Task object**
 ```json
@@ -200,11 +206,14 @@ Returns the routing engine's current recommended actions.
   "title": "Implement binary search",
   "difficulty": "hard",
   "estimated_minutes": 25,
-  "tags": ["algorithms", "cs"]
+  "tags": ["algorithms", "cs"],
+  "completed_at": null
 }
 ```
 
-`difficulty` values: `easy` `medium` `hard` `review`
+`difficulty` values: `easy` `medium` `hard` `review`. `completed_at` is when it was marked done (epoch seconds), or null while it is in the queue.
+
+The apps show "Done today" by asking for `/actions/tasks/completed?since=` with midnight in the student's own time zone.
 
 **Task queue response**
 ```json

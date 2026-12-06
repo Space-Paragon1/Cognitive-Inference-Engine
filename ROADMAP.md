@@ -81,7 +81,7 @@ Status: on `roadmap/phase-3-engine-api`.
 
 - [x] Pomodoro pause, resume and skip: the engine holds the time while paused, so every device shows the same timer, and skipping focus goes to its break
 - [x] Read the current Do Not Disturb setting: stored per student, so every device shows the same value
-- [ ] Complete a task and keep it (completed history); edit a task
+- [x] Complete a task and keep it (completed history); edit a task. Done tasks stay on the engine with when they were done, so "Done today" matches on every device, and Undo reopens the task. Tasks are edited from their ⋮ menu.
 - [ ] Blocked-sites list: read and edit in Settings, served to the browser extension
 - [ ] Focus sessions with an id and start time; extend a session; passes counted on the engine; session type in Today's sessions
 - [ ] Start a break on demand, with a chosen length

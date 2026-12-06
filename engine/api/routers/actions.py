@@ -8,11 +8,12 @@ block tabs and its popup can start/stop a session.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ...api.schemas import (
     ActionDirectiveOut,
     ActiveActionsOut,
+    CompletedTasksOut,
     DnDOut,
     DnDRequest,
     DnDStateOut,
@@ -21,6 +22,7 @@ from ...api.schemas import (
     PomodoroStateOut,
     TaskIn,
     TaskOut,
+    TaskPatch,
     TaskQueueOut,
 )
 from ...auth.service import get_current_user
@@ -133,8 +135,58 @@ def add_task(task: TaskIn, engine: UserEngine = Depends(user_engine)):
     return TaskOut(**t.__dict__)
 
 
+@router.get("/tasks/completed", response_model=CompletedTasksOut)
+def completed_tasks(
+    since: float | None = Query(None, description="Only tasks done at or after this time"),
+    limit: int = Query(100, ge=1, le=500),
+    engine: UserEngine = Depends(user_engine),
+):
+    """Done tasks, most recently done first. The apps pass the start of the
+    student's day as ``since`` to show "Done today" in their own time zone."""
+    return CompletedTasksOut(
+        tasks=[TaskOut(**t.__dict__) for t in engine.task_queue.completed_tasks(since, limit)]
+    )
+
+
+def _found(task) -> TaskOut:
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return TaskOut(**task.__dict__)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskOut)
+def edit_task(task_id: str, patch: TaskPatch, engine: UserEngine = Depends(user_engine)):
+    """Change a task's title, difficulty, estimate or tags. Only the fields sent change."""
+    fields = patch.model_dump(exclude_unset=True, exclude_none=True)
+    if "title" in fields:
+        fields["title"] = fields["title"].strip()
+        if not fields["title"]:
+            raise HTTPException(status_code=422, detail="Title can't be empty")
+    if "difficulty" in fields:
+        try:
+            Difficulty(fields["difficulty"])
+        except ValueError:
+            raise HTTPException(
+                status_code=422, detail=f"Unknown difficulty: {fields['difficulty']!r}"
+            )
+    return _found(engine.task_queue.update_task(task_id, fields))
+
+
+@router.post("/tasks/{task_id}/complete", response_model=TaskOut)
+def complete_task(task_id: str, engine: UserEngine = Depends(user_engine)):
+    """Mark a task done. It leaves the queue and is kept with when it was done."""
+    return _found(engine.task_queue.complete_task(task_id))
+
+
+@router.post("/tasks/{task_id}/reopen", response_model=TaskOut)
+def reopen_task(task_id: str, engine: UserEngine = Depends(user_engine)):
+    """Put a done task back in the queue (undo)."""
+    return _found(engine.task_queue.reopen_task(task_id))
+
+
 @router.delete("/tasks/{task_id}")
 def remove_task(task_id: str, engine: UserEngine = Depends(user_engine)):
+    """Delete a task for good, open or done."""
     if not engine.task_queue.remove_task(task_id):
         raise HTTPException(status_code=404, detail="Task not found")
     return {"status": "removed"}

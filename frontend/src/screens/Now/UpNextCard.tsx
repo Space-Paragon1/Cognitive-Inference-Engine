@@ -15,7 +15,7 @@ import styles from "./UpNextCard.module.css";
 
 /** The task CLR recommends now, with the reason. */
 export function UpNextCard() {
-  const { tasks, loading, complete, restore } = useTasks();
+  const { tasks, loading, complete, reopen } = useTasks();
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const timer = useTimer();
@@ -26,7 +26,7 @@ export function UpNextCard() {
   const done = (id: string) => {
     const t = complete(id);
     if (!t) return;
-    toast.show({ key: `done-${id}`, title: "Task done", body: t.title, tone: "positive", actions: [{ label: "Undo", onClick: () => restore(t) }] });
+    toast.show({ key: `done-${id}`, title: "Task done", body: t.title, tone: "positive", actions: [{ label: "Undo", onClick: () => reopen(t) }] });
   };
 
   return (

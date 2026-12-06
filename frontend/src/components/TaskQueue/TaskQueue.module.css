@@ -42,6 +42,13 @@
   color: var(--ink-muted);
 }
 
+/* Delete sits under the edit form, apart from Save. */
+.sheetDelete {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chev {
     transition: none;

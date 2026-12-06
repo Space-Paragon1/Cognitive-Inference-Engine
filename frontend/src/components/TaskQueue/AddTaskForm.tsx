@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import type { Task } from "../../types";
+import type { Task, TaskPatch } from "../../types";
 import { useTasks } from "../../live/TasksState";
 import { Button } from "../Button";
 import { SegmentedControl } from "../SegmentedControl";
@@ -25,15 +25,25 @@ interface Props {
   onAdded?: (task: Task) => void;
   /** Hide the submit button (the sheet renders its own in the footer). */
   hideSubmit?: boolean;
+  /** Edit this task instead of adding one: the fields start with its values. */
+  task?: Task;
+  /** Called after an edit is saved (or there was nothing to change). */
+  onSaved?: () => void;
 }
 
-/** Title, difficulty, minutes and tags. Adds instantly; offline adds queue. */
-export const AddTaskForm = forwardRef<AddTaskFormHandle, Props>(function AddTaskForm({ onAdded, hideSubmit }, ref) {
-  const { add } = useTasks();
-  const [title, setTitle] = useState("");
-  const [difficulty, setDifficulty] = useState<Task["difficulty"]>("medium");
-  const [mins, setMins] = useState("30");
-  const [tags, setTags] = useState("");
+const splitTags = (text: string) =>
+  text
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/** Title, difficulty, minutes and tags. Adds or saves instantly; offline edits queue. */
+export const AddTaskForm = forwardRef<AddTaskFormHandle, Props>(function AddTaskForm({ onAdded, hideSubmit, task, onSaved }, ref) {
+  const { add, update } = useTasks();
+  const [title, setTitle] = useState(task?.title ?? "");
+  const [difficulty, setDifficulty] = useState<Task["difficulty"]>(task?.difficulty ?? "medium");
+  const [mins, setMins] = useState(String(task?.estimated_minutes ?? 30));
+  const [tags, setTags] = useState(task?.tags.join(", ") ?? "");
   const [tried, setTried] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -50,20 +60,24 @@ export const AddTaskForm = forwardRef<AddTaskFormHandle, Props>(function AddTask
       focusTitle();
       return;
     }
-    const task = add({
-      title,
-      difficulty,
-      estimated_minutes: n,
-      tags: tags
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-    });
+    if (task) {
+      // Send only what changed.
+      const patch: TaskPatch = {};
+      if (title.trim() !== task.title) patch.title = title.trim();
+      if (difficulty !== task.difficulty) patch.difficulty = difficulty;
+      if (n !== task.estimated_minutes) patch.estimated_minutes = n;
+      const nextTags = splitTags(tags);
+      if (nextTags.join("\u0000") !== task.tags.join("\u0000")) patch.tags = nextTags;
+      if (Object.keys(patch).length) update(task.id, patch);
+      onSaved?.();
+      return;
+    }
+    const added = add({ title, difficulty, estimated_minutes: n, tags: splitTags(tags) });
     setTitle("");
     setTags("");
     setTried(false);
     focusTitle();
-    onAdded?.(task);
+    onAdded?.(added);
   };
 
   useImperativeHandle(ref, () => ({ focus: focusTitle, submit: () => submit() }));
@@ -80,8 +94,8 @@ export const AddTaskForm = forwardRef<AddTaskFormHandle, Props>(function AddTask
         <TextField label="Tags" value={tags} onChange={setTags} placeholder="cs201, math" />
       </div>
       {!hideSubmit && (
-        <Button type="submit" block icon={Plus}>
-          Add task
+        <Button type="submit" block icon={task ? undefined : Plus}>
+          {task ? "Save changes" : "Add task"}
         </Button>
       )}
     </form>

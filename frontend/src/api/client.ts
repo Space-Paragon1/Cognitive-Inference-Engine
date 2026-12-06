@@ -11,6 +11,7 @@ import type {
   Settings,
   SettingsResponse,
   Task,
+  TaskPatch,
   TaskQueue,
   TimelineEntry,
   TokenResponse,
@@ -56,6 +57,16 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json() as Promise<T>;
+}
+
+async function patch_<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
@@ -198,7 +209,15 @@ export const skipPomodoro = () => post<PomodoroState>("/actions/pomodoro/skip");
 export const getTasks = () => get<TaskQueue>("/actions/tasks");
 export const addTask = (task: Omit<Task, "tags"> & { tags?: string[] }) =>
   post<Task>("/actions/tasks", { ...task, tags: task.tags ?? [] });
-export const removeTask = (id: string) => del(`/actions/tasks/${id}`);
+export const removeTask = (id: string) => del(`/actions/tasks/${encodeURIComponent(id)}`);
+/** Mark a task done; the engine keeps it with when it was done. */
+export const completeTask = (id: string) => post<Task>(`/actions/tasks/${encodeURIComponent(id)}/complete`);
+/** Put a done task back in the queue. */
+export const reopenTask = (id: string) => post<Task>(`/actions/tasks/${encodeURIComponent(id)}/reopen`);
+export const updateTask = (id: string, patch: TaskPatch) => patch_<Task>(`/actions/tasks/${encodeURIComponent(id)}`, patch);
+/** Done tasks since a time (epoch seconds), most recent first. */
+export const getCompletedTasks = (since: number) =>
+  get<{ tasks: Task[] }>(`/actions/tasks/completed?since=${Math.floor(since)}&limit=200`);
 
 export const getDirectives = () => get<ActiveActions>("/actions/directives");
 

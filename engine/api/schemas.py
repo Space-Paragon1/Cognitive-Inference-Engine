@@ -88,11 +88,26 @@ class TaskOut(BaseModel):
     difficulty: str
     estimated_minutes: int
     tags: List[str]
+    completed_at: Optional[float] = Field(
+        None, description="When it was marked done (epoch seconds); null while in the queue"
+    )
+
+
+class TaskPatch(BaseModel):
+    """Only the fields sent are changed."""
+    title: Optional[str] = Field(None, min_length=1, max_length=500)
+    difficulty: Optional[str] = Field(None, description="easy | medium | hard | review")
+    estimated_minutes: Optional[int] = Field(None, ge=1, le=480)
+    tags: Optional[List[str]] = None
 
 
 class TaskQueueOut(BaseModel):
     tasks: List[TaskOut]
     recommended_duration_minutes: int
+
+
+class CompletedTasksOut(BaseModel):
+    tasks: List[TaskOut] = Field(..., description="Most recently done first")
 
 
 # ── Timeline ───────────────────────────────────────────────────────────────

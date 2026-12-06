@@ -42,7 +42,12 @@ export interface Task {
   difficulty: "easy" | "medium" | "hard" | "review";
   estimated_minutes: number;
   tags: string[];
+  /** When it was marked done (epoch seconds); null or absent while in the queue. */
+  completed_at?: number | null;
 }
+
+/** The fields of a task that can be edited. */
+export type TaskPatch = Partial<Pick<Task, "title" | "difficulty" | "estimated_minutes" | "tags">>;
 
 export interface TaskQueue {
   tasks: Task[];

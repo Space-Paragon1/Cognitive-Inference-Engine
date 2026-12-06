@@ -8,9 +8,11 @@ the queue lives in memory only.
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING, List, Optional
+import time
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from ..router.scheduler import Task, TaskScheduler
+from ..router.scheduler import Difficulty, Task, TaskScheduler
 from ..settings import SettingsProvider
 
 if TYPE_CHECKING:
@@ -34,6 +36,8 @@ class TaskQueueManager:
             store.list(user_id) if store is not None and user_id is not None else []
         )
         self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+        # Done tasks when there is no store (unit tests); the store keeps them otherwise.
+        self._done: Dict[str, Task] = {}
 
     @property
     def _persistent(self) -> bool:
@@ -44,28 +48,99 @@ class TaskQueueManager:
     # ------------------------------------------------------------------
 
     def add_task(self, task: Task) -> None:
+        task.completed_at = None
         if self._persistent:
             self._store.upsert(self._user_id, task)
         with self._lock:
+            self._done.pop(task.id, None)
             self._tasks = [t for t in self._tasks if t.id != task.id] + [task]
             self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
 
     def remove_task(self, task_id: str) -> bool:
-        if self._persistent:
-            self._store.delete(self._user_id, task_id)
+        """Delete a task, open or done. False if there was no such task."""
         with self._lock:
             before = len(self._tasks)
             self._tasks = [t for t in self._tasks if t.id != task_id]
-            return len(self._tasks) < before
+            found = len(self._tasks) < before or self._done.pop(task_id, None) is not None
+        if self._persistent:
+            found = self._store.delete(self._user_id, task_id) or found
+        return found
+
+    def get_task(self, task_id: str) -> Optional[Task]:
+        if self._persistent:
+            return self._store.get(self._user_id, task_id)
+        with self._lock:
+            return next((t for t in self._tasks if t.id == task_id), None) or self._done.get(
+                task_id
+            )
+
+    def update_task(self, task_id: str, fields: Dict[str, Any]) -> Optional[Task]:
+        """Change a task's title, difficulty, estimate or tags. None if there is no such task."""
+        if self._persistent:
+            updated = self._store.update(self._user_id, task_id, fields)
+        else:
+            current = self.get_task(task_id)
+            updated = replace(current, **fields) if current else None
+            if updated and "difficulty" in fields:
+                updated.difficulty = Difficulty(fields["difficulty"])
+        if updated is None:
+            return None
+        with self._lock:
+            if updated.completed_at is None:
+                self._tasks = [updated if t.id == task_id else t for t in self._tasks]
+                self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+            else:
+                self._done[task_id] = updated
+        return updated
+
+    def complete_task(self, task_id: str, at: Optional[float] = None) -> Optional[Task]:
+        """Mark a task done and take it out of the queue; it is kept as done.
+        Completing a task that is already done keeps its first time."""
+        current = self.get_task(task_id)
+        if current is None:
+            return None
+        if current.completed_at is not None:
+            return current
+        when = at if at is not None else time.time()
+        if self._persistent:
+            done = self._store.set_completed(self._user_id, task_id, when)
+        else:
+            done = replace(current, completed_at=when)
+        with self._lock:
+            self._tasks = [t for t in self._tasks if t.id != task_id]
+            if done is not None and not self._persistent:
+                self._done[task_id] = done
+        return done
+
+    def reopen_task(self, task_id: str) -> Optional[Task]:
+        """Put a done task back in the queue (undo)."""
+        current = self.get_task(task_id)
+        if current is None:
+            return None
+        if self._persistent:
+            opened = self._store.set_completed(self._user_id, task_id, None)
+        else:
+            opened = replace(current, completed_at=None)
+        if opened is None:
+            return None
+        with self._lock:
+            self._done.pop(task_id, None)
+            self._tasks = [t for t in self._tasks if t.id != task_id] + [opened]
+            self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+        return opened
+
+    def completed_tasks(self, since: Optional[float] = None, limit: int = 100) -> List[Task]:
+        """Done tasks, most recently done first."""
+        if self._persistent:
+            return self._store.list_completed(self._user_id, since=since, limit=limit)
+        with self._lock:
+            done = [t for t in self._done.values() if since is None or t.completed_at >= since]
+        return sorted(done, key=lambda t: t.completed_at, reverse=True)[:limit]
 
     def complete_current(self) -> Optional[Task]:
-        with self._lock:
-            if not self._tasks:
-                return None
-            completed = self._tasks.pop(0)
-        if self._persistent:
-            self._store.delete(self._user_id, completed.id)
-        return completed
+        """Mark the task at the top of the queue done."""
+        top = self.peek()
+        return self.complete_task(top.id) if top else None
 
     # ------------------------------------------------------------------
     # Load-aware ordering

@@ -389,7 +389,9 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/focus/start` | POST | Activate focus mode |
 | `/actions/focus/stop` | POST | Deactivate focus mode |
 | `/actions/tasks` | GET/POST | Task queue |
-| `/actions/tasks/{id}` | DELETE | Remove task |
+| `/actions/tasks/{id}` | PATCH, DELETE | Edit or delete a task |
+| `/actions/tasks/{id}/complete`, `/reopen` | POST | Mark done (kept as history) or put back |
+| `/actions/tasks/completed` | GET | Done tasks, most recent first (`?since=`) |
 | `/actions/pomodoro` | GET | Pomodoro state |
 | `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
 | `/actions/pomodoro/stop` | POST | Stop Pomodoro |

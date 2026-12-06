@@ -1,13 +1,19 @@
-/* The task queue, shared by Now (up next), Tasks and the sidebar count.
-   Edits apply at once and queue locally while offline or when a save fails
-   (handoff.md state matrix: "edits queue locally"). */
+/* The task queue and today's done tasks, shared by Now (up next), Tasks and the
+   sidebar count. Edits apply at once and queue locally while offline or when a
+   save fails (handoff.md state matrix: "edits queue locally"). The engine keeps
+   done tasks, so "Done today" is the same on every device. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { addTask, getTasks, removeTask } from "../api/client";
-import type { Task } from "../types";
+import { addTask, completeTask, getCompletedTasks, getTasks, removeTask, reopenTask, updateTask } from "../api/client";
+import type { Task, TaskPatch } from "../types";
 import { useAuth } from "../auth/AuthContext";
 
-type Op = { kind: "add"; task: Task } | { kind: "remove"; id: string };
+export type Op =
+  | { kind: "add"; task: Task }
+  | { kind: "remove"; id: string }
+  | { kind: "complete"; task: Task }
+  | { kind: "reopen"; task: Task }
+  | { kind: "update"; id: string; patch: TaskPatch };
 
 export interface NewTask {
   title: string;
@@ -25,13 +31,17 @@ interface TasksApi {
   queued: number;
   saveError: boolean;
   add: (input: NewTask) => Task;
-  /** Remove a task (complete or delete). Returns it so the caller can offer Undo. */
+  /** Mark a task done. Returns it so the caller can offer Undo. */
   complete: (id: string) => Task | undefined;
-  /** Put a completed task back (Undo). */
+  /** Put a done task back in the queue (Undo, or unticking it in Done today). */
+  reopen: (task: Task) => void;
+  /** Add a deleted task back (Undo after Delete). */
   restore: (task: Task) => void;
-  /** Delete without marking done. */
+  /** Delete for good, without marking done. */
   remove: (id: string) => Task | undefined;
-  /** Tasks completed today on this device (the engine keeps no history). */
+  /** Change a task's title, difficulty, estimate or tags. */
+  update: (id: string, patch: TaskPatch) => void;
+  /** Tasks marked done since midnight here, most recent first, from any device. */
   doneToday: Task[];
   retry: () => void;
   reload: () => void;
@@ -39,18 +49,19 @@ interface TasksApi {
 
 const TasksContext = createContext<TasksApi | null>(null);
 
-// TODO(backend): the API only deletes tasks, so "Done today" is kept on this device.
-const doneKey = () => `clr_done_${new Date().toISOString().slice(0, 10)}`;
-function readDone(): Task[] {
-  try {
-    return JSON.parse(localStorage.getItem(doneKey()) ?? "[]") as Task[];
-  } catch {
-    return [];
-  }
+/** Midnight today on this device, in epoch seconds: "Done today" follows the student's own day. */
+function startOfToday(): number {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime() / 1000;
 }
-function writeDone(tasks: Task[]) {
+
+// Before the engine kept done tasks, "Done today" lived in clr_done_<date> on each device.
+function dropOldDoneLists() {
   try {
-    localStorage.setItem(doneKey(), JSON.stringify(tasks));
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("clr_done_"))
+      .forEach((k) => localStorage.removeItem(k));
   } catch {
     /* storage blocked */
   }
@@ -63,6 +74,7 @@ export const TASKS_CACHE_PREFIX = "clr_tasks_";
 const cacheKey = (user: number | undefined) => `${TASKS_CACHE_PREFIX}${user ?? "anon"}`;
 interface TaskCache {
   tasks: Task[];
+  done?: Task[];
   ops: Op[];
   recommended: number | null;
 }
@@ -87,36 +99,82 @@ function newId() {
     : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
-function applyOps(server: Task[], ops: Op[]): Task[] {
-  let out = server.slice();
+/** The engine's lists with the edits that haven't reached it yet applied on top. */
+export function applyOps(server: Task[], serverDone: Task[], ops: Op[]): { open: Task[]; done: Task[] } {
+  let open = server.slice();
+  let done = serverDone.slice();
+  const without = (list: Task[], id: string) => list.filter((t) => t.id !== id);
   for (const op of ops) {
-    if (op.kind === "add") {
-      if (!out.some((t) => t.id === op.task.id)) out.push(op.task);
-    } else {
-      out = out.filter((t) => t.id !== op.id);
+    switch (op.kind) {
+      case "add":
+        done = without(done, op.task.id);
+        if (!open.some((t) => t.id === op.task.id)) open.push(op.task);
+        break;
+      case "remove":
+        open = without(open, op.id);
+        done = without(done, op.id);
+        break;
+      case "complete":
+        open = without(open, op.task.id);
+        if (!done.some((t) => t.id === op.task.id)) done = [op.task, ...done];
+        break;
+      case "reopen":
+        done = without(done, op.task.id);
+        if (!open.some((t) => t.id === op.task.id)) open.push({ ...op.task, completed_at: null });
+        break;
+      case "update":
+        open = open.map((t) => (t.id === op.id ? { ...t, ...op.patch } : t));
+        done = done.map((t) => (t.id === op.id ? { ...t, ...op.patch } : t));
+        break;
     }
   }
-  return out;
+  return { open, done };
+}
+
+/** Send one edit. A task the engine no longer has needs nothing more, except
+    reopening, which adds it back so Undo always works. */
+async function send(op: Op) {
+  const gone = (e: Error) => {
+    if (!/^404/.test(e.message)) throw e;
+  };
+  switch (op.kind) {
+    case "add":
+      return void (await addTask(op.task));
+    case "remove":
+      return removeTask(op.id).catch(gone);
+    case "complete":
+      return void (await completeTask(op.task.id).catch(gone));
+    case "reopen":
+      return void (await reopenTask(op.task.id).catch(async (e: Error) => {
+        gone(e);
+        await addTask({ ...op.task, completed_at: undefined });
+      }));
+    case "update":
+      return void (await updateTask(op.id, op.patch).catch(gone));
+  }
 }
 
 export function TasksProvider({ children }: { children: ReactNode }) {
   const userId = useAuth().user?.id;
   const [cache] = useState(() => readCache(userId));
   const [server, setServer] = useState<Task[]>(cache?.tasks ?? []);
+  const [serverDone, setServerDone] = useState<Task[]>(cache?.done ?? []);
   const [recommendedMinutes, setRecommended] = useState<number | null>(cache?.recommended ?? null);
   const [loading, setLoading] = useState(cache == null);
   const [loadError, setLoadError] = useState(false);
   const [ops, setOps] = useState<Op[]>(cache?.ops ?? []);
   const [saveError, setSaveError] = useState(false);
-  const [doneToday, setDoneToday] = useState<Task[]>(readDone);
   const opsRef = useRef<Op[]>([]);
   const flushing = useRef(false);
   opsRef.current = ops;
 
+  useEffect(dropOldDoneLists, []);
+
   const reload = useCallback(async () => {
     try {
-      const q = await getTasks();
+      const [q, d] = await Promise.all([getTasks(), getCompletedTasks(startOfToday())]);
       setServer(q.tasks);
+      setServerDone(d.tasks);
       setRecommended(q.recommended_duration_minutes);
       setLoadError(false);
     } catch {
@@ -131,12 +189,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     flushing.current = true;
     try {
       while (opsRef.current.length) {
-        const op = opsRef.current[0];
-        if (op.kind === "add") await addTask(op.task);
-        else await removeTask(op.id).catch((e: Error) => {
-          // Already gone on the engine: nothing left to do.
-          if (!/^404/.test(e.message)) throw e;
-        });
+        await send(opsRef.current[0]);
         opsRef.current = opsRef.current.slice(1);
         setOps(opsRef.current);
       }
@@ -173,10 +226,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (!loading) writeCache(userId, { tasks: server, ops, recommended: recommendedMinutes });
-  }, [userId, server, ops, recommendedMinutes, loading]);
+    if (!loading) writeCache(userId, { tasks: server, done: serverDone, ops, recommended: recommendedMinutes });
+  }, [userId, server, serverDone, ops, recommendedMinutes, loading]);
 
-  const tasks = useMemo(() => applyOps(server, ops), [server, ops]);
+  const { open: tasks, done: doneToday } = useMemo(() => applyOps(server, serverDone, ops), [server, serverDone, ops]);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
 
@@ -200,31 +253,19 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
   const complete = useCallback(
     (id: string) => {
-      const task = remove(id);
-      if (task)
-        setDoneToday((d) => {
-          const next = [task, ...d.filter((x) => x.id !== id)];
-          writeDone(next);
-          return next;
-        });
+      const task = tasksRef.current.find((t) => t.id === id);
+      if (task) push({ kind: "complete", task: { ...task, completed_at: Date.now() / 1000 } });
       return task;
-    },
-    [remove]
-  );
-
-  // The engine keeps insertion order, so a restored task goes back on the end;
-  // the screen's order rule puts it where it belongs.
-  const restore = useCallback(
-    (task: Task) => {
-      push({ kind: "add", task });
-      setDoneToday((d) => {
-        const next = d.filter((x) => x.id !== task.id);
-        writeDone(next);
-        return next;
-      });
     },
     [push]
   );
+
+  const reopen = useCallback((task: Task) => push({ kind: "reopen", task }), [push]);
+
+  // The engine adds a restored task at the end; the screen's order rule puts it where it belongs.
+  const restore = useCallback((task: Task) => push({ kind: "add", task: { ...task, completed_at: null } }), [push]);
+
+  const update = useCallback((id: string, patch: TaskPatch) => push({ kind: "update", id, patch }), [push]);
 
   const api = useMemo<TasksApi>(
     () => ({
@@ -236,13 +277,15 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       saveError,
       add,
       complete,
+      reopen,
       restore,
       remove,
+      update,
       doneToday,
       retry: flush,
       reload,
     }),
-    [tasks, recommendedMinutes, loading, loadError, ops.length, saveError, add, complete, restore, remove, doneToday, flush, reload]
+    [tasks, recommendedMinutes, loading, loadError, ops.length, saveError, add, complete, reopen, restore, remove, update, doneToday, flush, reload]
   );
   return <TasksContext.Provider value={api}>{children}</TasksContext.Provider>;
 }

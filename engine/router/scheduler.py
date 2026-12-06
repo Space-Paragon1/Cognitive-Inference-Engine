@@ -30,6 +30,8 @@ class Task:
     difficulty: Difficulty
     estimated_minutes: int = 25
     tags: List[str] = field(default_factory=list)
+    # When it was marked done (epoch seconds); None while it is in the queue.
+    completed_at: Optional[float] = None
 
 
 class TaskScheduler:

@@ -105,6 +105,8 @@ let tasks: Task[] =
 let focus: FocusState = { active: false, elapsed_minutes: 0, duration_minutes: 50, block_tabs: true, reason: "" };
 let focusStart = 0;
 let mockDnd = false;
+/** Done tasks, most recent first (the engine keeps them). */
+let doneTasks: Task[] = [];
 let pomo: {
   phase: PomodoroState["phase"];
   start: number;
@@ -400,8 +402,13 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "GET /actions/tasks":
       return json({ tasks, recommended_duration_minutes: pomodoroMinutes(current.load_score) });
     case "POST /actions/tasks":
-      tasks = [...tasks.filter((t) => t.id !== body.id), body];
-      return json(body);
+      doneTasks = doneTasks.filter((t) => t.id !== body.id);
+      tasks = [...tasks.filter((t) => t.id !== body.id), { ...body, completed_at: null }];
+      return json({ ...body, completed_at: null });
+    case "GET /actions/tasks/completed": {
+      const since = Number(url.searchParams.get("since") ?? 0);
+      return json({ tasks: doneTasks.filter((t) => (t.completed_at ?? 0) >= since) });
+    }
     case "GET /actions/directives":
       return json({
         directives: scenario === "empty" || scenario === "nodata" ? [] : RULES[current.context] ?? [],
@@ -424,10 +431,37 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "GET /devices":
       return json(devices);
   }
-  if (method === "DELETE" && path.startsWith("/actions/tasks/")) {
-    const id = decodeURIComponent(path.split("/").pop() ?? "");
-    tasks = tasks.filter((t) => t.id !== id);
-    return json({ status: "removed" });
+  const taskAction = path.match(/^\/actions\/tasks\/([^/]+)(?:\/(complete|reopen))?$/);
+  if (taskAction) {
+    const id = decodeURIComponent(taskAction[1]);
+    const open = tasks.find((t) => t.id === id);
+    const done = doneTasks.find((t) => t.id === id);
+    const found = open ?? done;
+    if (!found) return json({ detail: "Task not found" }, 404);
+    if (method === "DELETE") {
+      tasks = tasks.filter((t) => t.id !== id);
+      doneTasks = doneTasks.filter((t) => t.id !== id);
+      return json({ status: "removed" });
+    }
+    if (method === "PATCH") {
+      const edited = { ...found, ...body };
+      tasks = tasks.map((t) => (t.id === id ? edited : t));
+      doneTasks = doneTasks.map((t) => (t.id === id ? edited : t));
+      return json(edited);
+    }
+    if (method === "POST" && taskAction[2] === "complete") {
+      if (done) return json(done);
+      const finished = { ...found, completed_at: now() };
+      tasks = tasks.filter((t) => t.id !== id);
+      doneTasks = [finished, ...doneTasks];
+      return json(finished);
+    }
+    if (method === "POST" && taskAction[2] === "reopen") {
+      const reopened = { ...found, completed_at: null };
+      doneTasks = doneTasks.filter((t) => t.id !== id);
+      tasks = [...tasks.filter((t) => t.id !== id), reopened];
+      return json(reopened);
+    }
   }
   if (method === "DELETE" && path.startsWith("/devices/")) {
     const id = Number(path.split("/").pop());

@@ -18,6 +18,8 @@ import { EmptyState } from "../EmptyState";
 import { SegmentedControl } from "../SegmentedControl";
 import { SkeletonRegion, SkeletonRow } from "../Skeleton";
 import { useToast } from "../Toast";
+import { AddTaskForm } from "./AddTaskForm";
+import type { AddTaskFormHandle } from "./AddTaskForm";
 import { TaskRow } from "./TaskRow";
 import { useThrottledOrder } from "./useThrottledOrder";
 import styles from "./TaskQueue.module.css";
@@ -42,7 +44,7 @@ interface Props {
 
 /** The queue, reordered for the current load (throttled, FLIP-animated), with done today. */
 export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
-  const { tasks, loading, loadError, reload, complete, restore, remove, doneToday } = useTasks();
+  const { tasks, loading, loadError, reload, complete, reopen, restore, remove, doneToday } = useTasks();
   const offline = useLive((s) => s.status === "offline");
   const g = useGaugeState();
   const { thresholds } = useSettings();
@@ -51,6 +53,7 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
   const [mode, setModeState] = useState<Mode>(readMode);
   const [menuFor, setMenuFor] = useState<Task | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const editRef = useRef<AddTaskFormHandle>(null);
 
   const noData = g.load == null;
   const rough = !noData && g.confidence < 0.5;
@@ -73,7 +76,7 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
 
   const done = (id: string) => {
     const t = complete(id);
-    if (t) toast.show({ key: `done-${id}`, title: "Task done", body: t.title, tone: "positive", actions: [{ label: "Undo", onClick: () => restore(t) }] });
+    if (t) toast.show({ key: `done-${id}`, title: "Task done", body: t.title, tone: "positive", actions: [{ label: "Undo", onClick: () => reopen(t) }] });
   };
   const start = async () => {
     if (!timer.pomodoro || timer.pomodoro.phase === "idle") await timer.startPomodoro().catch(() => {});
@@ -211,39 +214,40 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
       <ul className={styles.tasks}>
         {doneToday.map((t) => (
           <li key={t.id}>
-            <TaskRow id={t.id} title={t.title} difficulty={t.difficulty} minutes={t.estimated_minutes} tags={t.tags} done onToggleDone={() => restore(t)} />
+            <TaskRow id={t.id} title={t.title} difficulty={t.difficulty} minutes={t.estimated_minutes} tags={t.tags} done onToggleDone={() => reopen(t)} />
           </li>
         ))}
       </ul>
     </details>
   );
 
+  const deleteTask = () => {
+    if (!menuFor) return;
+    const t = remove(menuFor.id);
+    setMenuFor(null);
+    if (t) toast.show({ key: `del-${t.id}`, title: "Task deleted", body: t.title, actions: [{ label: "Undo", onClick: () => restore(t) }] });
+  };
+
   const menu = (
     <BottomSheet
       open={menuFor != null}
-      title={menuFor?.title ?? "Task"}
+      title="Edit task"
       onClose={() => setMenuFor(null)}
       actions={
         <>
           <Button variant="secondary" onClick={() => setMenuFor(null)}>
             Cancel
           </Button>
-          <Button
-            variant="danger"
-            icon={Trash2}
-            onClick={() => {
-              if (!menuFor) return;
-              const t = remove(menuFor.id);
-              setMenuFor(null);
-              if (t) toast.show({ key: `del-${t.id}`, title: "Task deleted", body: t.title, actions: [{ label: "Undo", onClick: () => restore(t) }] });
-            }}
-          >
-            Delete task
-          </Button>
+          <Button onClick={() => editRef.current?.submit()}>Save changes</Button>
         </>
       }
     >
-      <p className={styles.sheetText}>Delete this task from your queue? You can undo straight after.</p>
+      {menuFor && <AddTaskForm key={menuFor.id} ref={editRef} task={menuFor} hideSubmit onSaved={() => setMenuFor(null)} />}
+      <div className={styles.sheetDelete}>
+        <Button variant="danger-ghost" size="sm" icon={Trash2} onClick={deleteTask}>
+          Delete task
+        </Button>
+      </div>
     </BottomSheet>
   );
 
