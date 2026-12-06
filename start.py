@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import threading
@@ -23,10 +24,18 @@ def start_engine() -> subprocess.Popen:
     )
 
 
+LOCAL_ENGINE_URL = "http://127.0.0.1:8765"
+
+
 def start_desktop_agent() -> threading.Thread:
-    """Run the desktop agent in-process on a daemon thread."""
-    from engine.telemetry.desktop_agent import DesktopAgent
-    agent = DesktopAgent()
+    """Run the desktop agent in-process on a daemon thread. It reports to the engine
+    started here unless CLR_ENGINE_URL or an earlier pairing names another."""
+    from engine.telemetry.desktop_agent import DesktopAgent, load_saved_config
+    url = (
+        os.environ.get("CLR_ENGINE_URL") or load_saved_config().get("engine_url")
+        or LOCAL_ENGINE_URL
+    )
+    agent = DesktopAgent(engine_url=url)
     agent.start()
     return agent
 
@@ -45,7 +54,7 @@ def main() -> None:
         start_desktop_agent()
         print("Desktop agent running.")
 
-    print("\nEngine → http://127.0.0.1:8765")
+    print(f"\nEngine → {LOCAL_ENGINE_URL}")
     print("Dashboard → http://localhost:5173  (run: cd frontend && npm run dev)")
     print("Press Ctrl+C to stop.\n")
 

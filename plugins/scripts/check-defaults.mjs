@@ -1,5 +1,5 @@
-// Checks that every extension ships the same default engine and web app
-// addresses, that the LMS connector's clr-client.js is still a copy of the
+// Checks that every extension (and the desktop agent) ships the same default
+// engine and web app addresses, that the LMS connector's clr-client.js is still a copy of the
 // browser extension's, and that the browser extension's fallback blocked-sites
 // list is the engine's starter list. Run from the repo root:
 // node plugins/scripts/check-defaults.mjs
@@ -40,9 +40,11 @@ const pkg = JSON.parse(read("plugins/vscode-extension/package.json"));
 const props = pkg.contributes.configuration.properties;
 const ts = "plugins/vscode-extension/src/extension.ts";
 const content = "plugins/browser-extension/content.js";
+const agent = "engine/telemetry/desktop_agent.py";
 
 const expect = [
   [content, pick(content, /const DEFAULT_ENGINE = "([^"]+)"/, "DEFAULT_ENGINE"), engine],
+  [agent, pick(agent, /^DEFAULT_ENGINE_URL = "([^"]+)"/m, "DEFAULT_ENGINE_URL"), engine],
   [content, pick(content, /const DEFAULT_DASHBOARD = "([^"]+)"/, "DEFAULT_DASHBOARD"), web],
   [ts, pick(ts, /const DEFAULT_ENGINE_URL = "([^"]+)"/, "DEFAULT_ENGINE_URL"), engine],
   [ts, pick(ts, /const DEFAULT_DASHBOARD_URL = "([^"]+)"/, "DEFAULT_DASHBOARD_URL"), web],

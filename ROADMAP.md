@@ -62,12 +62,12 @@ Done on `roadmap/phase-1-quality-gates`; the first CI run on GitHub passed all t
 
 The web app is the same code as the Android app.
 
-Status: the web app is live at https://pretty-grace-production-e75e9439.up.railway.app, and the extensions point at it and at the engine. Left: the engine's two variables (then sign-in from the web app is checked live), the Railway dashboard settings, and the domain.
+Status: the web app is live at https://pretty-grace-production-e75e9439.up.railway.app, and the extensions point at it and at the engine. Signing in from the web app works. Left: the Railway dashboard settings and the domain.
 
 - [x] Host the built web app: a second Railway service from this repo (`frontend/Dockerfile`, Caddy serving the build), with CI building and checking the same container
-- [ ] Production engine address built in; engine CORS allows the web app's address and reset emails link to it. The address is built in; **You:** add the web app's address to `CLR_ALLOWED_ORIGINS` and set `APP_URL` on the engine service.
+- [x] Production engine address built in; engine CORS allows the web app's address and reset emails link to it. `CLR_ALLOWED_ORIGINS` and `APP_URL` are set on the engine service, and signing in from the web app works (checked 6 December 2026).
 - [x] Installable web app: manifest, icons from the design system's mark, theme colour that follows the app's theme, offline app shell (service worker)
-- [x] Extensions default to the hosted engine and web app, so students don't type addresses. CI checks that the extensions' addresses agree.
+- [x] Extensions default to the hosted engine and web app, so students don't type addresses. CI checks that the extensions' addresses agree. The desktop agent defaults to the hosted engine too (it was missed at first), and CI checks it with the others.
 - [ ] **By 1 December 2026:** the engine's Railway settings (watch paths, health check, restart policy) entered in its dashboard, then the root `railway.json` removed. Railway stops reading config files that day; the web app never could use one, so `frontend/railway.json` is gone and the README's Deployment section lists every setting. **You:** enter the engine's settings from that table.
 - [ ] Engine and web app redeploy only when their own files change. The engine does today through `railway.json`. **You:** the Watch Paths from the README's Deployment section, on both services.
 - [ ] "Wait for CI" on for both services, so Railway deploys only commits that passed CI. **You:** one switch per service.

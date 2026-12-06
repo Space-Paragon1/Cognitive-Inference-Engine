@@ -2,8 +2,12 @@
 Desktop Agent — background thread that polls the active window and the
 OS input-idle time, and POSTs events to the CLR engine with a device token.
 
-Pair once (get the code from the dashboard → Settings → Connect a device):
-    python -m engine.telemetry.desktop_agent --url https://your-engine.example --pair K7QM-9TXR
+Pair once (get the code from the CLR app: Settings → Connected sources →
+Desktop agent → Connect):
+    python -m engine.telemetry.desktop_agent --pair K7QM-9TXR
+
+It talks to the hosted engine unless told otherwise (--url, or CLR_ENGINE_URL);
+for an engine on this computer add --url http://127.0.0.1:8765.
 
 Then just run it; the engine URL and token are remembered:
     python -m engine.telemetry.desktop_agent
@@ -156,7 +160,9 @@ def _input_idle_seconds() -> Optional[float]:
 # Saved pairing (engine URL + device token)
 # ---------------------------------------------------------------------------
 
-DEFAULT_ENGINE_URL = "http://127.0.0.1:8765"
+# The hosted engine, like the browser and VS Code extensions. Keep in step with
+# them: plugins/scripts/check-defaults.mjs checks it in CI.
+DEFAULT_ENGINE_URL = "https://cognitive-inference-engine-production.up.railway.app"
 
 
 def config_path() -> Path:
@@ -254,7 +260,7 @@ class DesktopAgent(threading.Thread):
         if not self.device_token:
             print(
                 "[CLR desktop agent] Not paired, so no data will be sent. Pair with:\n"
-                "  python -m engine.telemetry.desktop_agent --url <engine url> --pair <code>"
+                "  python -m engine.telemetry.desktop_agent --pair <code>"
             )
         super().start()
 

@@ -82,38 +82,48 @@ Or toggle via command palette: **CLR: Toggle Telemetry**
 
 ## Desktop Agent
 
-The desktop agent monitors the active window at the OS level — no browser or IDE dependency.
+The desktop agent reports which app is in front and when you're idle, at the OS level: no browser or IDE needed. It's a Python program in this repository (no extra packages) that runs in a terminal.
 
-### Run
+### Pair and run
+
+Get a code in the CLR app (Settings → Connected sources → Desktop agent → Connect), then, from the repository:
 
 ```bash
-# Standalone
-python -m engine.telemetry.desktop_agent
-
-# Via start.py
-python start.py --agent
+python -m engine.telemetry.desktop_agent --pair XXXX-XXXX
 ```
+
+It reports to the hosted engine, like the extensions (CI checks the address matches theirs). For an engine on this computer add `--url http://127.0.0.1:8765`, or set `CLR_ENGINE_URL`. The address and device token are saved in `~/.config/clr/desktop-agent.json` (`%APPDATA%\clr\` on Windows), so afterwards it's just:
+
+```bash
+python -m engine.telemetry.desktop_agent
+```
+
+It reports while it runs; Ctrl+C stops it. `python start.py --agent` starts a local engine and the agent together, and the agent then reports to that local engine unless it was paired with another.
+
+On macOS, the first run asks to let your terminal control **System Events** (that's how it reads the front app's name). Without it, the agent sends idle time only.
 
 ### What it collects
 
-| Signal | Platform API | Internal event |
+| Signal | Platform API | Event |
 |---|---|---|
-| Active window app name | Win32 `GetForegroundWindow` / `QueryFullProcessImageName` | `WINDOW_FOCUS` |
-| Mouse/keyboard idle (30s threshold) | Window-change heuristic | `MOUSE_IDLE` / `MOUSE_ACTIVE` |
+| The front app's name | Win32 `GetForegroundWindow` / macOS `osascript` | `WINDOW_FOCUS` |
+| No keyboard or mouse input for 60 s, and back | Win32 `GetLastInputInfo` / macOS `ioreg` (`HIDIdleTime`) / Linux `xprintidle` | `MOUSE_IDLE` / `MOUSE_ACTIVE` |
 
 ### Platform support
 
-| Platform | Status | Implementation |
-|---|---|---|
-| Windows | ✅ Full | `ctypes` + Win32 API (zero deps) |
-| macOS | ⚠️ Partial | `osascript` — app name only |
-| Linux | 🔲 Stub | Returns `None` (needs `xdotool` or `wnck`) |
+| Platform | Status |
+|---|---|
+| Windows | App name, window title and idle time (`ctypes`, no extra packages) |
+| macOS | App name and idle time |
+| Linux | Idle time only, with `xprintidle` installed; no app names yet |
 
-### Configuration
+### Options
 
 ```bash
 python -m engine.telemetry.desktop_agent --url http://127.0.0.1:8765 --interval 1.0
 ```
+
+`--interval` is how often it checks, in seconds (default 1).
 
 ---
 
