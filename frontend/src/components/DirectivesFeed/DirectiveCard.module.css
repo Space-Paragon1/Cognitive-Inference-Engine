@@ -49,6 +49,15 @@
   display: grid;
   place-items: center;
 }
+/* Paused by the student: the icon loses its colour, the card stays readable. */
+.paused {
+  background: transparent;
+  border-style: dashed;
+}
+.paused .icon {
+  background: var(--surface-sunken);
+  color: var(--ink-subtle);
+}
 .title {
   font-size: 15px;
   line-height: 22px;

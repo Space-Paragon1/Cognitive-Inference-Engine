@@ -4,7 +4,7 @@
    its params and the live state. */
 import type { ActionDirective, CognitiveContext, Task } from "../types";
 import type { DirectiveCardProps } from "../types/ui";
-import { isDirectiveType } from "./domain";
+import { DIRECTIVES, isDirectiveType } from "./domain";
 import { clock, pct } from "./format";
 import { siteCount } from "./sites";
 
@@ -85,6 +85,32 @@ export interface TrackedDirective {
   since: number;
   /** Arrived after the first load, so it gets the new-item highlight. */
   fresh: boolean;
+}
+
+/** What a paused directive's card says, and its action. */
+const PAUSED_COPY: Partial<Record<string, { label: string; reason: string; action: string }>> = {
+  suppress_notifications: { label: "Silencing paused", reason: "Messages can come through for now.", action: "Resume" },
+  delay_hard_tasks: { label: "Hard tasks in place", reason: "You undid the deferral, so hard tasks keep their usual place.", action: "Defer again" },
+};
+
+/** Cards for directives the student paused: what that means, until when, and a way back. */
+export function pausedCards(paused: ActionDirective[], onResume: (type: string) => void): DirectiveCardProps[] {
+  return paused
+    .filter((d) => isDirectiveType(d.action_type))
+    .slice()
+    .sort((a, b) => a.priority - b.priority)
+    .map((d) => {
+      const type = d.action_type as DirectiveCardProps["type"];
+      const copy = PAUSED_COPY[type] ?? { label: `${DIRECTIVES[type].label}, paused`, reason: "Paused for now.", action: "Resume" };
+      return {
+        type,
+        label: copy.label,
+        reason: copy.reason,
+        meta: d.paused_until ? `Until ${clock(d.paused_until * 1000)}` : undefined,
+        action: { label: copy.action, onClick: () => onResume(d.action_type) },
+        paused: true,
+      };
+    });
 }
 
 /** Map engine directives to card props, sorted by priority (1 first). Unknown types are skipped. */

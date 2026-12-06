@@ -16,12 +16,13 @@ export function DirectiveCard({
   action,
   isNew,
   leaving,
+  paused,
 }: DirectiveCardProps & { leaving?: boolean }) {
   const d = DIRECTIVES[type];
   const Icon = d.icon;
   return (
     <div
-      className={[styles.card, isNew && styles.isNew, leaving && styles.leaving].filter(Boolean).join(" ")}
+      className={[styles.card, isNew && styles.isNew, leaving && styles.leaving, paused && styles.paused].filter(Boolean).join(" ")}
       {...toneAttrs(d.tone)}
     >
       <span className={styles.icon} aria-hidden="true">
@@ -35,7 +36,7 @@ export function DirectiveCard({
         </p>
       </div>
       {action && (
-        <Button variant="ghost" size="sm" onClick={action.onClick}>
+        <Button variant="ghost" size="sm" onClick={action.onClick} aria-label={`${action.label}: ${label ?? d.label}`}>
           {action.label}
         </Button>
       )}
@@ -77,7 +78,8 @@ export function DirectivesFeed({ directives, bare = false, limit = 4, onViewAll 
   }, [directives]);
 
   const visible = items.slice(0, limit + items.filter((i) => i.leaving).length);
-  const active = directives.length;
+  // Paused directives are listed after the rest but aren't counted as active.
+  const active = directives.filter((d) => !d.paused).length;
   useFlip(list, visible.map((v) => v.type).join("|"));
 
   const body =
@@ -99,9 +101,9 @@ export function DirectivesFeed({ directives, bare = false, limit = 4, onViewAll 
             </li>
           ))}
         </ul>
-        {active > limit && onViewAll && (
+        {directives.length > limit && onViewAll && (
           <Button variant="ghost" size="sm" className={styles.more} onClick={onViewAll}>
-            View all {active}
+            View all {directives.length}
           </Button>
         )}
       </>

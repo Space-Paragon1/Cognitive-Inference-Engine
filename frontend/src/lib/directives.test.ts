@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDirective, Task } from "../types";
-import { breakMinutes, directiveReason, toCards } from "./directives";
+import { breakMinutes, directiveReason, pausedCards, toCards } from "./directives";
 import type { DirectiveContext } from "./directives";
 import { clock } from "./format";
 import { countSending, sendingSources, sourcesLine } from "./sources";
@@ -57,6 +57,28 @@ describe("toCards", () => {
     const edit = { label: "Edit", onClick: () => {} };
     const [card] = toCards(tracked("block_distracting_tabs"), ctx(), { block_distracting_tabs: edit });
     expect(card.action).toBe(edit);
+  });
+});
+
+describe("pausedCards", () => {
+  const until = new Date(2026, 11, 6, 15, 40).getTime() / 1000;
+  const paused = (type: string, priority = 1): ActionDirective => ({ ...d(type), priority, paused_until: until });
+
+  it("says what a pause means, until when, and offers a way back", () => {
+    const resumed: string[] = [];
+    const [notes, hard] = pausedCards([paused("delay_hard_tasks", 2), paused("suppress_notifications")], (t) => resumed.push(t));
+    expect(notes).toMatchObject({ type: "suppress_notifications", label: "Silencing paused", reason: "Messages can come through for now.", paused: true });
+    expect(notes.meta).toBe(`Until ${clock(until * 1000)}`);
+    expect(notes.action?.label).toBe("Resume");
+    expect(hard).toMatchObject({ label: "Hard tasks in place", reason: "You undid the deferral, so hard tasks keep their usual place." });
+    hard.action?.onClick();
+    expect(hard.action?.label).toBe("Defer again");
+    expect(resumed).toEqual(["delay_hard_tasks"]);
+  });
+  it("words other pauses plainly and skips unknown types", () => {
+    const cards = pausedCards([paused("recommend_break"), paused("something_new")], () => {});
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ label: "Take a break, paused", reason: "Paused for now.", action: { label: "Resume" } });
   });
 });
 

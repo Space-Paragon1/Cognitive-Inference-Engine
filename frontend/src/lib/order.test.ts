@@ -14,6 +14,10 @@ describe("orderRule", () => {
     expect(orderRule(0.39, HIGH)).toBe("low");
     expect(orderRule(0.4, HIGH)).toBe("normal");
   });
+  it("keeps the normal rule at high load once the deferral is undone", () => {
+    expect(orderRule(0.9, HIGH, false)).toBe("normal");
+    expect(orderRule(0.2, HIGH, false)).toBe("low");
+  });
 });
 
 describe("orderTasks", () => {
@@ -27,6 +31,10 @@ describe("orderTasks", () => {
   });
   it("puts medium first with hard close behind otherwise", () => {
     expect(orderTasks(tasks, 0.5, HIGH).map((x) => x.id)).toEqual(["m", "h", "r", "e"]);
+  });
+  it("keeps hard tasks in place under high load once the deferral is undone", () => {
+    // The engine's test_undo_a_task_deferral gives the same order.
+    expect(orderTasks(tasks, 0.9, HIGH, false).map((x) => x.id)).toEqual(["m", "h", "r", "e"]);
   });
   it("keeps the student's order within a difficulty", () => {
     const same = [t("a", "hard"), t("b", "hard"), t("c", "hard")];
@@ -69,6 +77,10 @@ describe("upNextWhy", () => {
   });
   it("works without sources", () => {
     expect(upNextWhy(null, HIGH)).toMatch(/without sources/);
+  });
+  it("says when the student kept hard tasks in place", () => {
+    expect(upNextWhy(0.8, HIGH, 1, false)).toBe("Load is high (80%), but you kept hard tasks in their usual place, so medium work leads.");
+    expect(upNextWhy(0.5, HIGH, 1, false)).toMatch(/^Medium work suits a steady 50%/);
   });
 });
 

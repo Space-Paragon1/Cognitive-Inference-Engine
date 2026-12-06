@@ -125,6 +125,17 @@ tasks_table = Table(
     Index("idx_tasks_user_completed", "user_id", "completed_at"),
 )
 
+# Directives a student paused ("Pause" on Notifications silenced, "Undo" on Hard
+# tasks deferred), with when each pause ends.
+directive_pauses_table = Table(
+    "directive_pauses", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False),
+    Column("action_type", String(48), nullable=False),
+    Column("until", Float, nullable=False),
+    UniqueConstraint("user_id", "action_type", name="uq_directive_pauses_user_type"),
+)
+
 # Focus-mode and Pomodoro sessions, for Today's sessions and so a running focus
 # session (and its passes) survives an engine restart.
 timer_sessions_table = Table(

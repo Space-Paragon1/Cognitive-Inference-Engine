@@ -149,6 +149,12 @@ function timerSessions(since: number): TimerSession[] {
   return [...mine, ...earlier.reverse()];
 }
 let mockDnd = false;
+/** Paused directives: action type -> until (s), as the engine keeps them. */
+let mockPauses: Record<string, number> = {};
+function activePauses(): Record<string, number> {
+  mockPauses = Object.fromEntries(Object.entries(mockPauses).filter(([, until]) => until > now()));
+  return mockPauses;
+}
 /** Done tasks, most recent first (the engine keeps them). */
 let doneTasks: Task[] = [];
 let pomo: {
@@ -525,12 +531,24 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const since = Number(url.searchParams.get("since") ?? 0);
       return json({ tasks: doneTasks.filter((t) => (t.completed_at ?? 0) >= since) });
     }
-    case "GET /actions/directives":
+    case "GET /actions/directives": {
+      const all = scenario === "empty" || scenario === "nodata" ? [] : RULES[current.context] ?? [];
+      const pauses = activePauses();
+      // Every pause is listed, issued now or not, as the engine does.
+      const rules = Object.values(RULES).flatMap((ds) => ds ?? []);
+      const directive = (type: string) => all.find((d) => d.action_type === type) ?? rules.find((d) => d.action_type === type);
       return json({
-        directives: scenario === "empty" || scenario === "nodata" ? [] : RULES[current.context] ?? [],
+        directives: all.filter((d) => !pauses[d.action_type]),
+        paused: Object.entries(pauses)
+          .sort(([, a], [, b]) => a - b)
+          .flatMap(([type, until]) => {
+            const d = directive(type);
+            return d ? [{ ...d, paused_until: until }] : [];
+          }),
         load_score: current.load_score,
         context: current.context,
       });
+    }
     case "GET /actions/dnd":
       return json({ enabled: mockDnd });
     case "POST /actions/dnd":
@@ -584,6 +602,21 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       tasks = [...tasks.filter((t) => t.id !== id), reopened];
       return json(reopened);
     }
+  }
+  const pauseAction = path.match(/^\/actions\/directives\/([^/]+)\/pause$/);
+  if (pauseAction && (method === "POST" || method === "DELETE")) {
+    const type = decodeURIComponent(pauseAction[1]);
+    const known = new Set(Object.values(RULES).flatMap((ds) => (ds ?? []).map((d) => d.action_type)));
+    if (!known.has(type)) return json({ detail: "No such directive" }, 404);
+    if (method === "DELETE") {
+      const { [type]: _ended, ...rest } = activePauses();
+      mockPauses = rest;
+      return json({ action_type: type, paused_until: null });
+    }
+    const minutes = body?.minutes ?? 60;
+    if (!(Number.isInteger(minutes) && minutes >= 5 && minutes <= 480)) return json({ detail: "minutes must be 5-480" }, 422);
+    mockPauses = { ...activePauses(), [type]: now() + minutes * 60 };
+    return json({ action_type: type, paused_until: mockPauses[type] });
   }
   if (method === "DELETE" && path.startsWith("/actions/focus/passes/")) {
     const site = normalizeSite(decodeURIComponent(path.split("/").pop() ?? ""));

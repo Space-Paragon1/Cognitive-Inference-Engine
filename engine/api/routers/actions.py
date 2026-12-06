@@ -10,6 +10,7 @@ takes passes.
 from __future__ import annotations
 
 import time
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
@@ -19,6 +20,8 @@ from ...api.schemas import (
     ActiveActionsOut,
     BreakRequest,
     CompletedTasksOut,
+    DirectivePauseIn,
+    DirectivePauseOut,
     DnDOut,
     DnDRequest,
     DnDStateOut,
@@ -37,6 +40,7 @@ from ...api.schemas import (
 from ...auth.service import get_current_user
 from ...config import config
 from ...db.users import UserRecord
+from ...router.pauses import KNOWN_ACTIONS, paused_directive
 from ...router.scheduler import Difficulty, Task
 from ...runtime import UserEngine
 from ...settings import normalize_site
@@ -81,28 +85,68 @@ def _pomodoro_out(state) -> PomodoroStateOut:
 
 # ── Directives ──────────────────────────────────────────────────────────────
 
+def _directive_out(d, paused_until=None) -> ActionDirectiveOut:
+    return ActionDirectiveOut(
+        action_type=d.action_type,
+        params=d.params,
+        priority=d.priority,
+        reason=d.reason,
+        paused_until=paused_until,
+    )
+
+
 @router.get("/directives", response_model=ActiveActionsOut)
 def get_directives(engine: UserEngine = Depends(user_engine)):
-    """Return the routing engine's current action directives."""
+    """Return the routing engine's current action directives. Every directive
+    the student paused is listed under ``paused`` instead, with when the pause
+    ends, whether or not it would be issued now (its effect stays off, so the
+    app shows the same task order as the engine)."""
     agg = engine.aggregator
     state = agg.current_state()
     estimate = agg.latest_estimate
     directives = (
         engine.policy.evaluate(estimate, agg.latest_context) if estimate and state["active"] else []
     )
+    paused = engine.pauses.active()
+    issued = {d.action_type: d for d in directives}
     return ActiveActionsOut(
-        directives=[
-            ActionDirectiveOut(
-                action_type=d.action_type,
-                params=d.params,
-                priority=d.priority,
-                reason=d.reason,
-            )
-            for d in directives
+        directives=[_directive_out(d) for d in directives if d.action_type not in paused],
+        paused=[
+            _directive_out(paused_directive(t, issued), until)
+            for t, until in sorted(paused.items(), key=lambda p: p[1])
+            if t in KNOWN_ACTIONS                    # not one since dropped from the rules
         ],
         load_score=state["load_score"],
         context=state["context"],
     )
+
+
+def _known(action_type: str) -> str:
+    if action_type not in KNOWN_ACTIONS:
+        raise HTTPException(status_code=404, detail=f"No such directive: {action_type!r}")
+    return action_type
+
+
+@router.post("/directives/{action_type}/pause", response_model=DirectivePauseOut)
+def pause_directive(
+    action_type: str,
+    body: Optional[DirectivePauseIn] = None,
+    engine: UserEngine = Depends(user_engine),
+):
+    """Pause one directive (default an hour): it isn't issued, and its effect
+    stops, until the pause ends. Pausing delay_hard_tasks ("Undo" on Hard tasks
+    deferred) keeps hard tasks in their usual place. Pausing again restarts it."""
+    until = engine.pauses.pause(_known(action_type), (body or DirectivePauseIn()).minutes)
+    engine.task_queue.refresh_order()
+    return DirectivePauseOut(action_type=action_type, paused_until=until)
+
+
+@router.delete("/directives/{action_type}/pause", response_model=DirectivePauseOut)
+def resume_directive(action_type: str, engine: UserEngine = Depends(user_engine)):
+    """End a pause now ("Resume")."""
+    engine.pauses.resume(_known(action_type))
+    engine.task_queue.refresh_order()
+    return DirectivePauseOut(action_type=action_type, paused_until=None)
 
 
 # ── Focus Mode ──────────────────────────────────────────────────────────────

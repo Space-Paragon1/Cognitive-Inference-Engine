@@ -21,6 +21,7 @@ from ..auth.ratelimit import default_limiters
 from ..config import config
 from ..db.connection import get_engine, init_db, reset_engine
 from ..db.devices import DevicesDB
+from ..db.pauses import DirectivePauseStore
 from ..db.sessions import TimerSessionStore
 from ..db.tasks import TaskStore
 from ..db.users import UsersDB
@@ -86,6 +87,7 @@ async def lifespan(app: FastAPI):
     app.state.settings_store = SettingsStore(engine)
     app.state.task_store = TaskStore(engine)
     app.state.session_store = TimerSessionStore(engine)
+    app.state.pause_store = DirectivePauseStore(engine)
     app.state.rate_limiters = default_limiters()
     app.state.engines = EngineRegistry(
         timeline=app.state.timeline,
@@ -95,6 +97,7 @@ async def lifespan(app: FastAPI):
         # Toggling OS Do Not Disturb only makes sense on the student's own machine.
         control_os_notifications=not config.is_production,
         session_store=app.state.session_store,
+        pause_store=app.state.pause_store,
     )
 
     task = asyncio.create_task(_background_loop(app, config.inference_interval_ms))

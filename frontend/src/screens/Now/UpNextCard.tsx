@@ -1,5 +1,6 @@
 import { ListPlus } from "lucide-react";
 import { useGaugeState } from "../../live/LiveState";
+import { useHardTasksDeferred } from "../../live/DirectivesState";
 import { useSettings } from "../../live/SettingsState";
 import { useTasks } from "../../live/TasksState";
 import { useTimer } from "../../live/TimerState";
@@ -20,7 +21,8 @@ export function UpNextCard() {
   const { thresholds } = useSettings();
   const timer = useTimer();
   const toast = useToast();
-  const ordered = g.load == null ? tasks : orderTasks(tasks, g.load, thresholds.high);
+  const deferHard = useHardTasksDeferred();
+  const ordered = g.load == null ? tasks : orderTasks(tasks, g.load, thresholds.high, deferHard);
   const next = ordered[0];
 
   const done = (id: string) => {
@@ -55,7 +57,7 @@ export function UpNextCard() {
                 navigate("focus");
               }}
             />
-            <p className={styles.why}>{upNextWhy(g.load, thresholds.high, g.confidence)}</p>
+            <p className={styles.why}>{upNextWhy(g.load, thresholds.high, g.confidence, deferHard)}</p>
           </>
         ) : (
           <EmptyState

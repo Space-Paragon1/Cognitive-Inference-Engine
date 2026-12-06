@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowUpDown, ChevronRight, CircleDashed, ListChecks, Mountain, Plus, RefreshCw, Trash2, WifiOff } from "lucide-react";
 import type { Task } from "../../types";
 import { useGaugeState } from "../../live/LiveState";
+import { useHardTasksDeferred } from "../../live/DirectivesState";
 import { useSettings } from "../../live/SettingsState";
 import { useLive } from "../../live/LiveState";
 import { useTasks } from "../../live/TasksState";
@@ -59,7 +60,8 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
   const rough = !noData && g.confidence < 0.5;
   const stale = g.status !== "live";
   const effective: Mode = noData ? "mine" : mode;
-  const target = effective === "auto" && g.load != null ? orderTasks(tasks, g.load, thresholds.high) : tasks;
+  const deferHard = useHardTasksDeferred();
+  const target = effective === "auto" && g.load != null ? orderTasks(tasks, g.load, thresholds.high, deferHard) : tasks;
   // Low confidence or a stale connection pauses reordering (state matrix).
   const { ordered, moved, applyNow } = useThrottledOrder(target, listRef, rough || stale);
   useFlip(listRef, ordered.map((t) => t.id).join("|"));
@@ -84,7 +86,9 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
   };
 
   const total = tasks.reduce((a, t) => a + t.estimated_minutes, 0);
-  const rule = g.load == null ? null : orderRule(g.load, thresholds.high);
+  const rule = g.load == null ? null : orderRule(g.load, thresholds.high, deferHard);
+  // High load, but the student undid "Hard tasks deferred".
+  const kept = g.load != null && g.load >= thresholds.high && !deferHard;
   const hard = tasks.find((t) => t.difficulty === "hard");
   // The banner's number changes only when the rule does, so it isn't re-announced every tick.
   const shown = useRef<{ rule: typeof rule; load: number }>({ rule: null, load: 0 });
@@ -95,6 +99,15 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
   if (effective === "auto" && g.load != null && tasks.length > 1) {
     if (rough) {
       banner = <Banner context="unknown" icon={CircleDashed} title="Reordering is paused." body="CLR is still learning how you work today, so your order stays put for now." />;
+    } else if (kept) {
+      banner = (
+        <Banner
+          icon={ArrowUpDown}
+          title={`Load is high (${shownPct}), but hard tasks keep their place.`}
+          body="You undid the deferral, so medium tasks lead with hard work close behind."
+          action={onWhy ? { label: "Why?", onClick: onWhy } : undefined}
+        />
+      );
     } else if (rule === "high") {
       banner = (
         <Banner

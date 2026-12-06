@@ -154,10 +154,14 @@ export interface ActionDirective {
   params: Record<string, unknown>;
   priority: number;
   reason: string;
+  /** Set when the student paused it: when the pause ends (epoch s). */
+  paused_until?: number | null;
 }
 
 export interface ActiveActions {
   directives: ActionDirective[];
+  /** Directives that apply now but the student paused (older engines leave it out). */
+  paused?: ActionDirective[];
   load_score: number;
   context: string;
 }

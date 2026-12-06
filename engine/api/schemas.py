@@ -48,12 +48,27 @@ class ActionDirectiveOut(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
     priority: int
     reason: str
+    paused_until: Optional[float] = Field(
+        None, description="Set when the student paused it: when the pause ends (epoch s)"
+    )
 
 
 class ActiveActionsOut(BaseModel):
     directives: List[ActionDirectiveOut]
+    paused: List[ActionDirectiveOut] = Field(
+        default_factory=list, description="Directives that apply now but the student paused"
+    )
     load_score: float
     context: str
+
+
+class DirectivePauseIn(BaseModel):
+    minutes: int = Field(60, ge=5, le=480, description="How long to pause it")
+
+
+class DirectivePauseOut(BaseModel):
+    action_type: str
+    paused_until: Optional[float] = Field(None, description="None once it is resumed")
 
 
 # ── Focus Mode ─────────────────────────────────────────────────────────────

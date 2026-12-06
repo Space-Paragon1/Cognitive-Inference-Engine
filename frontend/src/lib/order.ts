@@ -6,8 +6,10 @@ import type { Difficulty } from "../types/ui";
 
 export type OrderRule = "high" | "normal" | "low";
 
-export function orderRule(load: number, high: number): OrderRule {
-  if (load >= high) return "high";
+/** ``deferHard`` is false while the student has undone "Hard tasks deferred":
+ * high load then keeps the normal order, as the engine does. */
+export function orderRule(load: number, high: number, deferHard = true): OrderRule {
+  if (load >= high) return deferHard ? "high" : "normal";
   if (load < 0.4) return "low";
   return "normal";
 }
@@ -19,8 +21,8 @@ const RANK: Record<OrderRule, Record<Difficulty, number>> = {
 };
 
 /** Stable sort by the rule for this load. */
-export function orderTasks<T extends Pick<Task, "difficulty">>(tasks: T[], load: number, high: number): T[] {
-  const rank = RANK[orderRule(load, high)];
+export function orderTasks<T extends Pick<Task, "difficulty">>(tasks: T[], load: number, high: number, deferHard = true): T[] {
+  const rank = RANK[orderRule(load, high, deferHard)];
   return tasks
     .map((t, i) => ({ t, i }))
     .sort((a, b) => rank[a.t.difficulty] - rank[b.t.difficulty] || a.i - b.i)
@@ -53,10 +55,11 @@ export function whyLine(minutes: number, load: number | null, high: number, fati
 }
 
 /** The line under Up next: why this task comes first right now. */
-export function upNextWhy(load: number | null, high: number, confidence = 1): string {
+export function upNextWhy(load: number | null, high: number, confidence = 1, deferHard = true): string {
   if (load == null) return "Tasks still work without sources. They reorder once CLR can read your load.";
   const v = `${Math.round(load * 100)}%`;
   const rough = confidence < 0.5 ? " The order may shift as CLR learns how you work today." : "";
+  if (load >= high && !deferHard) return `Load is high (${v}), but you kept hard tasks in their usual place, so medium work leads.${rough}`;
   switch (orderRule(load, high)) {
     case "high":
       return `Easy and review work suits a high ${v}. Hard tasks wait until your load settles.${rough}`;

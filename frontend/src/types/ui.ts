@@ -138,6 +138,8 @@ export interface DirectiveCardProps {
   action?: { label: string; onClick: () => void };
   /** Arrived in the last tick: fades in and gets a 4s soft highlight. */
   isNew?: boolean;
+  /** The student paused it: drawn quieter and not counted as active. */
+  paused?: boolean;
 }
 
 export interface DirectivesFeedProps {

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useGaugeState } from "../../live/LiveState";
+import { useHardTasksDeferred } from "../../live/DirectivesState";
 import { useSettings } from "../../live/SettingsState";
 import { useTasks } from "../../live/TasksState";
 import { orderRule } from "../../lib/order";
@@ -22,7 +23,9 @@ export function TasksScreen() {
   const sheetFormRef = useRef<AddTaskFormHandle>(null);
   const [sheet, setSheet] = useState(false);
   const [why, setWhy] = useState(false);
-  const rule = g.load == null ? null : orderRule(g.load, thresholds.high);
+  const deferHard = useHardTasksDeferred();
+  const rule = g.load == null ? null : orderRule(g.load, thresholds.high, deferHard);
+  const kept = g.load != null && g.load >= thresholds.high && !deferHard;
 
   const openAdd = () => (mobile ? setSheet(true) : formRef.current?.focus());
 
@@ -58,7 +61,7 @@ export function TasksScreen() {
             <Card title="Add a task" titleId="add-task-title">
               <AddTaskForm ref={formRef} />
             </Card>
-            <HowOrderWorks current={rule} />
+            <HowOrderWorks current={rule} kept={kept} />
           </Cell>
         </Grid>
       )}
@@ -78,7 +81,7 @@ export function TasksScreen() {
         <AddTaskForm ref={sheetFormRef} hideSubmit onAdded={() => setSheet(false)} />
       </BottomSheet>
       <BottomSheet open={why} title="How the order works" onClose={() => setWhy(false)}>
-        <HowOrderWorks current={rule} bare />
+        <HowOrderWorks current={rule} kept={kept} bare />
       </BottomSheet>
     </Page>
   );

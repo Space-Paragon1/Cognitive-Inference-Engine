@@ -46,7 +46,11 @@ class TaskScheduler:
     def __init__(self, settings: Optional[SettingsProvider] = None):
         self._settings = settings or defaults_provider
 
-    def reorder(self, tasks: List[Task], load_score: float) -> List[Task]:
+    def reorder(
+        self, tasks: List[Task], load_score: float, defer_hard: bool = True
+    ) -> List[Task]:
+        """``defer_hard=False`` (the student undid "Hard tasks deferred") keeps
+        the normal order at high load instead of moving hard tasks down."""
         if not tasks:
             return []
 
@@ -55,7 +59,7 @@ class TaskScheduler:
 
         priority_order: List[Difficulty]
 
-        if load_score >= high_threshold:
+        if load_score >= high_threshold and defer_hard:
             # High load: easy → review → medium → hard
             priority_order = [Difficulty.EASY, Difficulty.REVIEW,
                               Difficulty.MEDIUM, Difficulty.HARD]

@@ -10,7 +10,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 from ..router.scheduler import Difficulty, Task, TaskScheduler
 from ..settings import SettingsProvider
@@ -26,8 +26,12 @@ class TaskQueueManager:
         settings: Optional[SettingsProvider] = None,
         store: Optional["TaskStore"] = None,
         user_id: Optional[int] = None,
+        defer_hard: Optional[Callable[[], bool]] = None,
     ):
         self._scheduler = TaskScheduler(settings)
+        # Whether high load moves hard tasks down (False while the student has
+        # undone "Hard tasks deferred").
+        self._defer_hard = defer_hard or (lambda: True)
         self._store = store
         self._user_id = user_id
         self._lock = threading.Lock()
@@ -35,7 +39,7 @@ class TaskQueueManager:
         self._tasks: List[Task] = (
             store.list(user_id) if store is not None and user_id is not None else []
         )
-        self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+        self._tasks = self._reorder()
         # Done tasks when there is no store (unit tests); the store keeps them otherwise.
         self._done: Dict[str, Task] = {}
 
@@ -54,7 +58,7 @@ class TaskQueueManager:
         with self._lock:
             self._done.pop(task.id, None)
             self._tasks = [t for t in self._tasks if t.id != task.id] + [task]
-            self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+            self._tasks = self._reorder()
 
     def remove_task(self, task_id: str) -> bool:
         """Delete a task, open or done. False if there was no such task."""
@@ -88,7 +92,7 @@ class TaskQueueManager:
         with self._lock:
             if updated.completed_at is None:
                 self._tasks = [updated if t.id == task_id else t for t in self._tasks]
-                self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+                self._tasks = self._reorder()
             else:
                 self._done[task_id] = updated
         return updated
@@ -126,7 +130,7 @@ class TaskQueueManager:
         with self._lock:
             self._done.pop(task_id, None)
             self._tasks = [t for t in self._tasks if t.id != task_id] + [opened]
-            self._tasks = self._scheduler.reorder(self._tasks, self._current_load)
+            self._tasks = self._reorder()
         return opened
 
     def completed_tasks(self, since: Optional[float] = None, limit: int = 100) -> List[Task]:
@@ -149,7 +153,15 @@ class TaskQueueManager:
     def update_load(self, load_score: float) -> None:
         with self._lock:
             self._current_load = load_score
-            self._tasks = self._scheduler.reorder(self._tasks, load_score)
+            self._tasks = self._reorder()
+
+    def _reorder(self) -> List[Task]:
+        return self._scheduler.reorder(self._tasks, self._current_load, self._defer_hard())
+
+    def refresh_order(self) -> None:
+        """Re-sort now (after hard-task deferral is undone or comes back)."""
+        with self._lock:
+            self._tasks = self._reorder()
 
     def peek(self) -> Optional[Task]:
         with self._lock:

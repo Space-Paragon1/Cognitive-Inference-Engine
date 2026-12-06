@@ -142,29 +142,51 @@ Ingest multiple events at once (preferred for plugins that buffer).
 
 ### `GET /actions/directives`
 
-Returns the routing engine's current recommended actions.
+Returns the routing engine's current recommended actions. Directives the
+student paused are listed under `paused` instead, with `paused_until` (epoch
+seconds). Every running pause is listed there, whether or not its directive
+would be issued right now, because its effect stays off either way.
 
 **Response**
 ```json
 {
   "directives": [
     {
-      "action_type": "suppress_notifications",
-      "params": {},
-      "priority": 1,
-      "reason": "Student is stuck — eliminate interruptions"
-    },
-    {
       "action_type": "suggest_task",
       "params": { "type": "review", "difficulty": "easy" },
       "priority": 2,
-      "reason": "Surface prerequisite material"
+      "reason": "Surface prerequisite material",
+      "paused_until": null
+    }
+  ],
+  "paused": [
+    {
+      "action_type": "suppress_notifications",
+      "params": {},
+      "priority": 1,
+      "reason": "Student is stuck — eliminate interruptions",
+      "paused_until": 1796598600.0
     }
   ],
   "load_score": 0.78,
   "context": "stuck"
 }
 ```
+
+### Pausing a directive
+
+| Endpoint | Method | Body | Description |
+|---|---|---|---|
+| `/actions/directives/{action_type}/pause` | POST | `{"minutes": 60}` (optional, 5 to 480; default 60) | Pause one directive. It isn't issued until the pause ends, and its effect stops too. Pausing again restarts the pause. Returns `{"action_type", "paused_until"}` |
+| `/actions/directives/{action_type}/pause` | DELETE | — | End the pause now. Returns `paused_until: null` |
+
+Pauses are stored per student, so they hold on every device and across
+restarts. An `action_type` the rules can't issue gives 404. Signed-in students
+only (not device tokens).
+
+Pausing `delay_hard_tasks` is "Undo" on the app's Hard tasks deferred card:
+while it's paused, the task queue keeps its normal order at high load
+(medium, then hard, then review, then easy) instead of moving hard tasks down.
 
 ### Focus Mode
 

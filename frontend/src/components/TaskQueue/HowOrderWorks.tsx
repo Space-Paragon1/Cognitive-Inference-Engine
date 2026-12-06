@@ -11,8 +11,9 @@ const ROWS: { rule: OrderRule; ctx: CognitiveContext; title: string }[] = [
   { rule: "low", ctx: "recovering", title: "Low load" },
 ];
 
-/** The three ordering rules, with the one in force marked. */
-export function HowOrderWorks({ current, bare = false }: { current: OrderRule | null; bare?: boolean }) {
+/** The three ordering rules, with the one in force marked. ``kept``: load is
+ * high but the student undid "Hard tasks deferred", so the normal rule holds. */
+export function HowOrderWorks({ current, kept = false, bare = false }: { current: OrderRule | null; kept?: boolean; bare?: boolean }) {
   const list = (
     <ul className={styles.list}>
       {ROWS.map((r) => {
@@ -25,7 +26,7 @@ export function HowOrderWorks({ current, bare = false }: { current: OrderRule | 
             </span>
             <span>
               <b>{r.title}</b>
-              {on && <span className={styles.now}> · now</span>}
+              {on && <span className={styles.now}> · {kept && r.rule === "normal" ? "now, deferral undone" : "now"}</span>}
               <br />
               <span className={styles.muted}>{RULE_COPY[r.rule]}</span>
             </span>

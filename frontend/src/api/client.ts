@@ -233,6 +233,11 @@ export const getCompletedTasks = (since: number) =>
   get<{ tasks: Task[] }>(`/actions/tasks/completed?since=${Math.floor(since)}&limit=200`);
 
 export const getDirectives = () => get<ActiveActions>("/actions/directives");
+/** Pause one directive (default an hour). Pausing delay_hard_tasks undoes the deferral. */
+export const pauseDirective = (type: string, minutes?: number) =>
+  post<{ action_type: string; paused_until: number }>(`/actions/directives/${encodeURIComponent(type)}/pause`, minutes ? { minutes } : {});
+/** End a pause now. */
+export const resumeDirective = (type: string) => del(`/actions/directives/${encodeURIComponent(type)}/pause`);
 
 // ── Settings ────────────────────────────────────────────────────────────────
 

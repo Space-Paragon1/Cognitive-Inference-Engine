@@ -5,8 +5,8 @@ Each signed-in user gets their own UserEngine (aggregator, focus mode,
 Pomodoro, task queue, policy engine). Engines are created on first use and
 dropped from memory after ``idle_ttl_s`` with no telemetry or API calls,
 unless a focus session or Pomodoro is still running. Nothing is lost on
-eviction: the timeline, tasks, settings and timer sessions live in the
-database, and a focus session that was running is picked up again.
+eviction: the timeline, tasks, settings, timer sessions and directive pauses
+live in the database, and a focus session that was running is picked up again.
 """
 
 from __future__ import annotations
@@ -19,8 +19,10 @@ from typing import Dict, List, Optional
 from .actions.focus_mode import FocusModeController
 from .actions.pomodoro import AdaptivePomodoro
 from .actions.task_queue import TaskQueueManager
+from .db.pauses import DirectivePauseStore
 from .db.sessions import TimerSessionStore
 from .db.tasks import TaskStore
+from .router.pauses import DirectivePauses
 from .router.policy_engine import PolicyEngine
 from .settings import SettingsStore
 from .telemetry.aggregator import TelemetryAggregator
@@ -35,6 +37,7 @@ class UserEngine:
     pomodoro: AdaptivePomodoro
     task_queue: TaskQueueManager
     policy: PolicyEngine
+    pauses: DirectivePauses = field(default_factory=DirectivePauses)
     last_used: float = field(default_factory=time.time)
 
     def touch(self) -> None:
@@ -54,9 +57,11 @@ class EngineRegistry:
         idle_ttl_s: float = 1800,
         control_os_notifications: bool = False,
         session_store: Optional[TimerSessionStore] = None,
+        pause_store: Optional[DirectivePauseStore] = None,
     ):
         self._timeline = timeline
         self._sessions = session_store
+        self._pauses = pause_store
         self._settings = settings_store
         self._tasks = task_store
         self._idle_ttl_s = idle_ttl_s
@@ -85,7 +90,11 @@ class EngineRegistry:
             control_os_notifications=self._control_os, store=self._sessions, user_id=user_id
         )
         pomodoro = AdaptivePomodoro(settings, store=self._sessions, user_id=user_id)
-        task_queue = TaskQueueManager(settings, store=self._tasks, user_id=user_id)
+        pauses = DirectivePauses(self._pauses, user_id)
+        task_queue = TaskQueueManager(
+            settings, store=self._tasks, user_id=user_id,
+            defer_hard=lambda: not pauses.is_paused("delay_hard_tasks"),
+        )
 
         def _on_tick(estimate, context):
             task_queue.update_load(estimate.score)
@@ -100,6 +109,7 @@ class EngineRegistry:
             pomodoro=pomodoro,
             task_queue=task_queue,
             policy=PolicyEngine(),
+            pauses=pauses,
         )
 
     def engines(self) -> List[UserEngine]:
