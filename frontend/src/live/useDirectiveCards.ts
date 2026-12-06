@@ -1,7 +1,7 @@
 /* Directive cards for the feed: engine directives + live state -> card props. */
 import { useMemo } from "react";
 import type { DirectiveCardProps } from "../types/ui";
-import { toCards } from "../lib/directives";
+import { breakMinutes, toCards } from "../lib/directives";
 import { orderTasks } from "../lib/order";
 import { navigate } from "../lib/router";
 import { asContext } from "../lib/domain";
@@ -10,9 +10,9 @@ import { useLive, shallowEqual } from "./LiveState";
 import { useSettings } from "./SettingsState";
 import { useTasks } from "./TasksState";
 import { useTimer } from "./TimerState";
+import { useToast } from "../components/Toast";
 
 const ACTIONS: Partial<Record<string, DirectiveCardProps["action"]>> = {
-  recommend_break: { label: "Start break", onClick: () => navigate("focus") },
   suggest_task: { label: "Open", onClick: () => navigate("tasks") },
   schedule_hard_task: { label: "Start", onClick: () => navigate("focus") },
   block_distracting_tabs: { label: "Edit", onClick: () => navigate("settings", "blocked") },
@@ -39,14 +39,35 @@ export function useDirectiveCards(): { cards: DirectiveCardProps[]; loading: boo
     shallowEqual
   );
 
+  // "Start break" starts the break the engine recommends (in place of a running
+  // focus phase) and opens Focus, which turns into the break screen.
+  const toast = useToast();
+  const { takeBreak } = timer;
+  const recommended = items.find((i) => i.directive.action_type === "recommend_break");
+  const minutes = recommended ? breakMinutes(recommended.directive.params) : 5;
+  const actions = useMemo<typeof ACTIONS>(
+    () => ({
+      ...ACTIONS,
+      recommend_break: {
+        label: "Start break",
+        onClick: () => {
+          takeBreak({ minutes })
+            .then(() => navigate("focus"))
+            .catch(() => toast.show({ key: "break", title: "Couldn't start the break", body: "Check your connection and try again.", tone: "critical" }));
+        },
+      },
+    }),
+    [takeBreak, minutes, toast]
+  );
+
   const cards = useMemo(() => {
     const ordered = live.load == null ? tasks : orderTasks(tasks, live.load, thresholds.high);
     return toCards(
       items,
       { load: live.load, context: live.context, fatigue: thresholds.fatigue, tasks: ordered, inSession, minutesAboveFatigue: live.minutesAboveFatigue, blockedSites },
-      ACTIONS
+      actions
     );
-  }, [items, live, tasks, thresholds, inSession, blockedSites]);
+  }, [items, live, tasks, thresholds, inSession, blockedSites, actions]);
 
   return { cards, loading, error };
 }

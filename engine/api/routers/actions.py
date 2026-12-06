@@ -17,6 +17,7 @@ from ...actions.focus_mode import FocusError, FocusState
 from ...api.schemas import (
     ActionDirectiveOut,
     ActiveActionsOut,
+    BreakRequest,
     CompletedTasksOut,
     DnDOut,
     DnDRequest,
@@ -74,6 +75,7 @@ def _pomodoro_out(state) -> PomodoroStateOut:
         sessions_completed=state.sessions_completed,
         duration_seconds=state.duration_seconds,
         paused=state.paused,
+        standalone=state.standalone,
     )
 
 
@@ -312,6 +314,17 @@ def stop_pomodoro(engine: UserEngine = Depends(user_engine)):
 def start_pomodoro(engine: UserEngine = Depends(user_engine)):
     load = engine.aggregator.current_state()["load_score"]
     return _pomodoro_out(engine.pomodoro.start_work(load))
+
+
+@router.post("/pomodoro/break", response_model=PomodoroStateOut)
+def take_break(body: BreakRequest, engine: UserEngine = Depends(user_engine)):
+    """Take a break now, with a chosen length. During a focus phase it replaces
+    that phase (which doesn't count as finished) and the next focus follows; on
+    a break it changes the break's length; with the timer idle it is a
+    standalone break, after which the timer goes back to idle."""
+    load = engine.aggregator.current_state()["load_score"]
+    engine.pomodoro.take_break(body.minutes, body.long)
+    return _pomodoro_out(engine.pomodoro.tick(load))
 
 
 def _running(engine: UserEngine) -> None:

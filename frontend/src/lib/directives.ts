@@ -28,6 +28,11 @@ function num(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
 
+/** The break a recommend_break directive asks for, in whole minutes the engine accepts (1–60). */
+export function breakMinutes(params: Record<string, unknown>): number {
+  return Math.min(60, Math.max(1, Math.round(num(params.duration_min) ?? 5)));
+}
+
 export function directiveReason(d: ActionDirective, x: DirectiveContext): string {
   const load = x.load ?? 0;
   switch (d.action_type) {

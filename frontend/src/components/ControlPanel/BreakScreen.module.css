@@ -86,6 +86,30 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+.switch {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--rest-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.switch:hover {
+  text-decoration-thickness: 2px;
+}
+.switch:focus-visible {
+  outline: 2px solid var(--rest-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.mobile .switch {
+  justify-self: center;
+}
 
 /* Phone: one centred column, full bleed. */
 .mobile {

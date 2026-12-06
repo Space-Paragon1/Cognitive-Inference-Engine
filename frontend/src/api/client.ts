@@ -213,6 +213,11 @@ export const pausePomodoro = () => post<PomodoroState>("/actions/pomodoro/pause"
 export const resumePomodoro = () => post<PomodoroState>("/actions/pomodoro/resume");
 /** End the current phase now: focus goes to its break, a break to the next focus. */
 export const skipPomodoro = () => post<PomodoroState>("/actions/pomodoro/skip");
+/** A break now. With no Pomodoro running it is a standalone break; during focus it
+ * replaces that phase; on a break it changes the length. Left out, the length is the
+ * student's short (or, with long, long) break. */
+export const takeBreak = (opts: { minutes?: number; long?: boolean } = {}) =>
+  post<PomodoroState>("/actions/pomodoro/break", opts);
 
 export const getTasks = () => get<TaskQueue>("/actions/tasks");
 export const addTask = (task: Omit<Task, "tags"> & { tags?: string[] }) =>

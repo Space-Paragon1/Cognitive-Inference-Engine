@@ -107,6 +107,8 @@ export interface PomodoroState {
   duration_seconds: number;
   /** The phase is paused; remaining_seconds holds still until it resumes. */
   paused: boolean;
+  /** A break taken with no Pomodoro running: the timer goes idle when it ends. */
+  standalone?: boolean;
 }
 
 export interface SessionSummary {

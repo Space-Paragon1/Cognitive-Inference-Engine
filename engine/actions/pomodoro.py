@@ -3,6 +3,10 @@ Adaptive Pomodoro Timer — adjusts interval length based on cognitive load.
 
 With a store, each run (from start to stop) is saved as a timer session, with
 how many focus phases it finished, for Today's sessions.
+
+A break can also be taken on demand, with a chosen length: during a Pomodoro
+it replaces the current phase and the next focus follows; with the timer idle
+it is a standalone break, and the timer goes back to idle when it ends.
 """
 
 from __future__ import annotations
@@ -33,6 +37,12 @@ class PomodoroState:
     # Set while paused. Time spent paused doesn't count toward the phase.
     paused_at: Optional[float] = None
     paused_seconds: float = 0.0
+    # A break taken with no Pomodoro running: when it ends the timer goes idle.
+    standalone: bool = False
+
+    @property
+    def is_break(self) -> bool:
+        return self.phase in (PomodoroPhase.SHORT_BREAK, PomodoroPhase.LONG_BREAK)
 
     @property
     def paused(self) -> bool:
@@ -90,6 +100,41 @@ class AdaptivePomodoro:
         )
         return self.state
 
+    def take_break(
+        self, minutes: Optional[int] = None, long: Optional[bool] = None
+    ) -> PomodoroState:
+        """A break now, ``minutes`` long (or the student's short or long break).
+
+        It is a long break when ``long`` says so, or, with ``long`` left out,
+        when ``minutes`` reaches the long-break length. During a focus phase the
+        break replaces it (that phase doesn't count as finished) and the next
+        focus follows. On a break, the break changes length and keeps its start.
+        With the timer idle it is a standalone break: no Pomodoro run is
+        recorded, and the timer goes idle again when it ends.
+        """
+        s = self._settings()
+        if long is None:
+            long = minutes is not None and minutes * 60 >= s["long_break_seconds"]
+        duration_s = minutes * 60 if minutes else (
+            s["long_break_seconds"] if long else s["short_break_seconds"]
+        )
+        phase = PomodoroPhase.LONG_BREAK if long else PomodoroPhase.SHORT_BREAK
+        if self.state.is_break:
+            self.state.phase = phase
+            self.state.duration_seconds = duration_s
+            return self.state
+        standalone = self.state.phase == PomodoroPhase.IDLE
+        if not standalone:
+            self._ensure_run()
+        self.state = PomodoroState(
+            phase=phase,
+            started_at=time.time(),
+            duration_seconds=duration_s,
+            sessions_completed=self.state.sessions_completed,
+            standalone=standalone,
+        )
+        return self.state
+
     def reset(self) -> PomodoroState:
         """Return to idle without incrementing session count. Ends the run."""
         if self.run:
@@ -135,6 +180,8 @@ class AdaptivePomodoro:
                 self.run.pomodoros += 1
             long_break = self.state.sessions_completed % 4 == 0
             self.start_break(long=long_break)
+        elif self.state.standalone:
+            self.state = PomodoroState(sessions_completed=self.state.sessions_completed)
         else:
             self.start_work(load_score)
 

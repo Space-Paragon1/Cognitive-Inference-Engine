@@ -205,6 +205,18 @@ class PomodoroStateOut(BaseModel):
     sessions_completed: int
     duration_seconds: int
     paused: bool = False
+    standalone: bool = Field(
+        False, description="A break taken with no Pomodoro running; the timer goes idle after it"
+    )
+
+
+class BreakRequest(BaseModel):
+    minutes: Optional[int] = Field(
+        None, ge=1, le=60, description="Its length; the student's short or long break if left out"
+    )
+    long: Optional[bool] = Field(
+        None, description="A long break. Left out: long when minutes reaches the long-break length"
+    )
 
 # ── Devices ────────────────────────────────────────────────────────────────
 

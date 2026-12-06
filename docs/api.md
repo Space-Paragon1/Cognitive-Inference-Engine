@@ -247,12 +247,19 @@ The apps show "Done today" by asking for `/actions/tasks/completed?since=` with 
 |---|---|---|
 | `/actions/pomodoro` | GET | Get timer state |
 | `/actions/pomodoro/start` | POST | Start a work session (duration set by load score) |
-| `/actions/pomodoro/stop` | POST | Stop and return to idle (the finished-session count is kept) |
+| `/actions/pomodoro/stop` | POST | Stop and return to idle. The next start begins a new run, counting to 4 from zero |
 | `/actions/pomodoro/pause` | POST | Freeze the current phase; time paused doesn't count. 409 when idle |
 | `/actions/pomodoro/resume` | POST | Continue a paused phase. 409 when idle |
-| `/actions/pomodoro/skip` | POST | End the current phase now: focus goes to its break and counts as finished, a break goes to the next focus. 409 when idle |
+| `/actions/pomodoro/skip` | POST | End the current phase now: focus goes to its break and counts as finished, a break goes to the next focus (or, for a standalone break, back to idle). 409 when idle |
+| `/actions/pomodoro/break` | POST | Take a break now, with a chosen length. Body `{"minutes": 10}` (1 to 60), `{"long": true}`, both, or `{}` |
 
 Pausing or resuming twice changes nothing. Skipping a paused phase starts the next one running.
+
+**Breaks on demand.** With no `minutes`, the break is the student's short break, or their long break with `"long": true` (both from [Settings](#settings)). With `minutes` and no `long`, it counts as a long break when it reaches the long-break length. What happens depends on the timer:
+
+- Idle: a standalone break (`"standalone": true`). No Pomodoro run is recorded, and the timer goes back to idle when it ends or is skipped.
+- Focus: the break replaces the focus phase, which doesn't count as finished, and the next focus follows it.
+- On a break: the break changes length and keeps its start, so "make it a long break" adds time rather than starting over.
 
 **Pomodoro state response**
 ```json
@@ -262,11 +269,12 @@ Pausing or resuming twice changes nothing. Skipping a paused phase starts the ne
   "remaining_seconds": 1076.9,
   "sessions_completed": 2,
   "duration_seconds": 1500,
-  "paused": false
+  "paused": false,
+  "standalone": false
 }
 ```
 
-`phase` values: `work` `short_break` `long_break` `idle`
+`phase` values: `work` `short_break` `long_break` `idle`. `standalone` is true for a break taken with no Pomodoro running.
 
 ### Timer sessions
 

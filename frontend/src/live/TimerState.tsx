@@ -15,6 +15,7 @@ import {
   startPomodoro as apiStartPomodoro,
   stopFocus as apiStopFocus,
   stopPomodoro as apiStopPomodoro,
+  takeBreak as apiTakeBreak,
   updateFocus,
 } from "../api/client";
 import type { FocusState, PomodoroState } from "../types";
@@ -39,6 +40,11 @@ export interface PhaseChange {
   from: PomodoroPhase;
   to: PomodoroPhase;
   sessionsCompleted: number;
+  /** A focus phase ran its course (or was skipped) and counts as done; false
+   * when the student took a break in its place. */
+  finished: boolean;
+  /** The phase that ended was a standalone break (taken with no Pomodoro running). */
+  standalone: boolean;
 }
 
 interface TimerApi {
@@ -68,29 +74,17 @@ interface TimerApi {
   /** Turn tab blocking on or off for the running session. */
   setFocusBlocking: (on: boolean) => Promise<void>;
   onPhaseChange: (fn: (c: PhaseChange) => void) => () => void;
-  /** A short rest outside the Pomodoro ("Take 5 minutes" on the overload alert). */
-  rest: { until: number; total: number } | null;
-  restRemaining: number;
-  startRest: (minutes: number) => void;
-  endRest: () => void;
+  /** A break now, on the engine: standalone with no Pomodoro running ("Take 5
+   * minutes"), in place of a focus phase, or a new length for the current break. */
+  takeBreak: (opts?: { minutes?: number; long?: boolean }) => Promise<void>;
 }
 
 const TimerContext = createContext<TimerApi | null>(null);
 const POLL_MS = 2000;
 const FOCUS_MIN_KEY = "clr_focus_minutes";
 const BLOCK_KEY = "clr_block_tabs";
-// TODO(backend): there is no endpoint to start a break outside a Pomodoro, so
-// "Take 5 minutes" runs a rest on this device only (it survives a reload).
-const REST_KEY = "clr_rest";
 
-function readRest(): { until: number; total: number } | null {
-  try {
-    const r = JSON.parse(sessionStorage.getItem(REST_KEY) ?? "null") as { until: number; total: number } | null;
-    return r && r.until > Date.now() ? r : null;
-  } catch {
-    return null;
-  }
-}
+const isBreakPhase = (p: PomodoroPhase) => p === "short_break" || p === "long_break";
 
 /** The last focus length and block-tabs choice (Start focus reuses them; default 50 min, blocking on). */
 export function lastFocusChoice(): { minutes: number; blockTabs: boolean } {
@@ -118,12 +112,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState<FocusState | null>(null);
   const [polledAt, setPolledAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
-  const [rest, setRest] = useState(readRest);
   const [loadAtStart, setLoadAtStart] = useState<number | null>(null);
   const [confidenceAtStart, setConfidenceAtStart] = useState(1);
   const [error, setError] = useState(false);
   const listeners = useRef(new Set<(c: PhaseChange) => void>());
   const prevPhase = useRef<PomodoroPhase | null>(null);
+  const prevCompleted = useRef(0);
+  const prevStandalone = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -150,16 +145,26 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   // Phase changes: record the load at phase start and tell listeners (alerts, haptics).
   useEffect(() => {
     const phase = (pomodoro?.phase ?? "idle") as PomodoroPhase;
+    const completed = pomodoro?.sessions_completed ?? 0;
     const prev = prevPhase.current;
+    // A focus phase counts as done when the count goes up; a break taken in its place doesn't.
+    const finished = prev === "work" && completed > prevCompleted.current;
+    const wasStandalone = prevStandalone.current;
     prevPhase.current = phase;
+    prevCompleted.current = completed;
+    prevStandalone.current = pomodoro?.standalone ?? false;
     if (prev === phase) return;
-    const s = live.get().state;
-    setLoadAtStart(s ? s.load_score : null);
-    setConfidenceAtStart(s?.confidence ?? 0);
+    // A break that only changed length keeps the load it started with.
+    if (!(prev && isBreakPhase(prev) && isBreakPhase(phase))) {
+      const s = live.get().state;
+      setLoadAtStart(s ? s.load_score : null);
+      setConfidenceAtStart(s?.confidence ?? 0);
+    }
     if (prev === null) return;
-    if (prev === "work" && phase !== "idle") haptic("medium");
-    listeners.current.forEach((l) => l({ from: prev, to: phase, sessionsCompleted: pomodoro?.sessions_completed ?? 0 }));
-  }, [pomodoro?.phase, pomodoro?.sessions_completed, live]);
+    // The timer ending: a focus phase done, or a standalone break over.
+    if (finished || (wasStandalone && phase === "idle")) haptic("medium");
+    listeners.current.forEach((l) => l({ from: prev, to: phase, sessionsCompleted: completed, finished, standalone: wasStandalone }));
+  }, [pomodoro?.phase, pomodoro?.sessions_completed, pomodoro?.standalone, live]);
 
   const elapsed = Math.max(0, (now - polledAt) / 1000);
   const paused = pomodoro?.paused ?? false;
@@ -246,34 +251,14 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const startRest = useCallback((minutes: number) => {
-    haptic("light");
-    const r = { until: Date.now() + minutes * 60_000, total: minutes * 60 };
-    try {
-      sessionStorage.setItem(REST_KEY, JSON.stringify(r));
-    } catch {
-      /* storage blocked: the rest lasts while the app stays open */
-    }
-    setNow(Date.now());
-    setRest(r);
-  }, []);
-
-  const endRest = useCallback(() => {
-    try {
-      sessionStorage.removeItem(REST_KEY);
-    } catch {
-      /* storage blocked */
-    }
-    setRest(null);
-  }, []);
-
-  const restRemaining = rest ? Math.max(0, (rest.until - now) / 1000) : 0;
-  useEffect(() => {
-    if (rest && now >= rest.until) {
-      haptic("medium");
-      endRest();
-    }
-  }, [rest, now, endRest]);
+  const takeBreak = useCallback(
+    async (opts: { minutes?: number; long?: boolean } = {}) => {
+      haptic("light");
+      setPomodoro(await apiTakeBreak(opts));
+      setPolledAt(Date.now());
+    },
+    []
+  );
 
   const api = useMemo<TimerApi>(
     () => ({
@@ -297,12 +282,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       addFocusMinutes,
       setFocusBlocking,
       onPhaseChange,
-      rest,
-      restRemaining,
-      startRest,
-      endRest,
+      takeBreak,
     }),
-    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, onPhaseChange, rest, restRemaining, startRest, endRest]
+    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, onPhaseChange, takeBreak]
   );
   return <TimerContext.Provider value={api}>{children}</TimerContext.Provider>;
 }

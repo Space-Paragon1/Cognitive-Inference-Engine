@@ -159,14 +159,16 @@ let pomo: {
   /** When it was paused (s), and the seconds spent paused before that. */
   pausedAt: number | null;
   pausedFor: number;
-} = { phase: "idle", start: 0, duration: 0, done: 0, pausedAt: null, pausedFor: 0 };
+  /** A break taken with no Pomodoro running: idle again when it ends. */
+  standalone: boolean;
+} = { phase: "idle", start: 0, duration: 0, done: 0, pausedAt: null, pausedFor: 0, standalone: false };
 
 function pomoElapsed() {
   return pomo.phase === "idle" ? 0 : Math.max(0, (pomo.pausedAt ?? now()) - pomo.start - pomo.pausedFor);
 }
 
-function startPhase(phase: PomodoroState["phase"], duration: number) {
-  pomo = { ...pomo, phase, start: now(), duration, pausedAt: null, pausedFor: 0 };
+function startPhase(phase: PomodoroState["phase"], duration: number, standalone = false) {
+  pomo = { ...pomo, phase, start: now(), duration, pausedAt: null, pausedFor: 0, standalone };
 }
 
 /** End the current phase, as when its time runs out or the student skips it. */
@@ -176,6 +178,8 @@ function advancePhase() {
     if (pomoRun) pomoRun.pomodoros += 1;
     const long = pomo.done % 4 === 0;
     startPhase(long ? "long_break" : "short_break", long ? settings.long_break_seconds : settings.short_break_seconds);
+  } else if (pomo.standalone) {
+    pomo = { ...pomo, phase: "idle", start: 0, duration: 0, pausedAt: null, pausedFor: 0, standalone: false };
   } else {
     startPhase("work", pomodoroMinutes(current.load_score) * 60);
   }
@@ -198,6 +202,7 @@ function pomodoroState(): PomodoroState {
     sessions_completed: pomo.done,
     duration_seconds: pomo.duration,
     paused: pomo.pausedAt != null,
+    standalone: pomo.standalone,
   };
 }
 
@@ -484,8 +489,21 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "POST /actions/pomodoro/stop":
       endRun(pomoRun);
       pomoRun = null;
-      pomo = { phase: "idle", start: 0, duration: 0, done: pomo.done, pausedAt: null, pausedFor: 0 };
+      pomo = { phase: "idle", start: 0, duration: 0, done: 0, pausedAt: null, pausedFor: 0, standalone: false };
       return json(pomodoroState());
+    case "POST /actions/pomodoro/break": {
+      const minutes = body?.minutes == null ? null : Number(body.minutes);
+      if (minutes != null && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= 60)) return json({ detail: "minutes must be 1-60" }, 422);
+      const long = body?.long ?? (minutes != null && minutes * 60 >= settings.long_break_seconds);
+      const duration = minutes ? minutes * 60 : long ? settings.long_break_seconds : settings.short_break_seconds;
+      const phase = long ? "long_break" : "short_break";
+      if (pomo.phase === "short_break" || pomo.phase === "long_break") pomo = { ...pomo, phase, duration };
+      else {
+        if (pomo.phase === "idle") pomoRun = null;
+        startPhase(phase, duration, pomo.phase === "idle");
+      }
+      return json(pomodoroState());
+    }
     case "POST /actions/pomodoro/pause":
     case "POST /actions/pomodoro/resume":
     case "POST /actions/pomodoro/skip":

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDirective, Task } from "../types";
-import { directiveReason, toCards } from "./directives";
+import { breakMinutes, directiveReason, toCards } from "./directives";
 import type { DirectiveContext } from "./directives";
 import { clock } from "./format";
 import { countSending, sendingSources, sourcesLine } from "./sources";
@@ -71,5 +71,19 @@ describe("sources", () => {
     expect(sourcesLine(0)).toBe("No sources sending");
     expect(sourcesLine(1)).toBe("1 source");
     expect(sourcesLine(3)).toBe("3 sources");
+  });
+});
+
+describe("breakMinutes", () => {
+  it("takes the directive's length", () => {
+    expect(breakMinutes({ duration_min: 15 })).toBe(15);
+  });
+
+  it("falls back to 5 minutes and stays within 1 to 60", () => {
+    expect(breakMinutes({})).toBe(5);
+    expect(breakMinutes({ duration_min: "15" })).toBe(5);
+    expect(breakMinutes({ duration_min: 0.2 })).toBe(1);
+    expect(breakMinutes({ duration_min: 90 })).toBe(60);
+    expect(breakMinutes({ duration_min: 7.6 })).toBe(8);
   });
 });

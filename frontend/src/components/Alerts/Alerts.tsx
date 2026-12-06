@@ -71,7 +71,7 @@ export function Alerts() {
   useLiveTicks((s: CognitiveState) => {
     const { toast, timer, thresholds, prefs } = now.current;
     const muted = prefs.dnd;
-    const resting = timer.rest != null || timer.pomodoro?.phase === "short_break" || timer.pomodoro?.phase === "long_break";
+    const resting = timer.pomodoro?.phase === "short_break" || timer.pomodoro?.phase === "long_break";
     const sure = s.confidence >= MIN_CONFIDENCE;
 
     /* Context changes */
@@ -129,8 +129,11 @@ export function Alerts() {
             primary: true,
             onClick: () => {
               toast.dismiss(id);
-              timer.startRest(REST_MINUTES);
-              navigate("focus");
+              // A break on the engine: in place of the focus phase if a Pomodoro runs.
+              timer
+                .takeBreak({ minutes: REST_MINUTES, long: false })
+                .then(() => navigate("focus"))
+                .catch(() => toast.show({ key: "break", title: "Couldn't start the break", body: "Check your connection and try again.", tone: "critical" }));
             },
           },
           { label: "Not now", onClick: () => toast.dismiss(id) },
@@ -147,7 +150,8 @@ export function Alerts() {
         const { toast, timer, prefs, route, mobile } = now.current;
         if (!prefs.alerts.breaks) return;
         const brk = ch.to === "short_break" || ch.to === "long_break";
-        if (ch.from === "work" && brk) {
+        // Only a focus phase that ran its course; a break the student took in its place needs no prompt.
+        if (ch.from === "work" && brk && ch.finished) {
           const breakMinutes = Math.round((timer.pomodoro?.duration_seconds ?? 300) / 60);
           const session = ch.sessionsCompleted;
           if (hidden()) {
@@ -185,6 +189,10 @@ export function Alerts() {
               },
             ],
           });
+        } else if (ch.standalone && ch.to === "idle") {
+          // A break taken outside a Pomodoro is over.
+          if (hidden()) void postNotification({ title: "Break is over", body: "Pick up where you left off when you're ready.", tag: "phase" });
+          else if (route !== "focus") toast.show({ key: "phase", tone: "accent", title: "Break is over", body: "Pick up where you left off when you're ready." });
         } else if (brk === false && (ch.from === "short_break" || ch.from === "long_break") && ch.to === "work") {
           const focusMinutes = Math.round((timer.pomodoro?.duration_seconds ?? 1500) / 60);
           setPrompt(null);

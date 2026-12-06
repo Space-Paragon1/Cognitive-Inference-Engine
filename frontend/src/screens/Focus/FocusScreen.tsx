@@ -17,7 +17,7 @@ export function FocusScreen() {
   const { dnd } = usePrefs();
   const offline = useLive((s) => s.status === "offline");
 
-  if ((t.pomodoro && isBreak(t.pomodoro.phase)) || t.rest) return <BreakScreen mobile={mobile} />;
+  if (t.pomodoro && isBreak(t.pomodoro.phase)) return <BreakScreen mobile={mobile} />;
 
   const running = t.pomodoro != null && t.pomodoro.phase !== "idle";
   const banner = (
