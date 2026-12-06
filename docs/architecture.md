@@ -112,10 +112,15 @@ Runs on a configurable tick (default: every 2 seconds).
 
 `engine/telemetry/timeline.py`
 
-Append-only SQLite store. Every inference tick writes a row:
+Append-only store (SQLite locally, Postgres when hosted). Every inference tick
+writes a row, and so does each discrete source event, for the event log:
 ```
 (timestamp, source, event_type, load_score, context, metadata_json)
 ```
+
+A source event keeps only its type and a site (host) or app name
+(`telemetry/event_log.py`); typing and scrolling aren't stored. A retention job
+thins ticks after 7 days and deletes source events after 30.
 
 The dashboard queries this for:
 - Rolling load score charts

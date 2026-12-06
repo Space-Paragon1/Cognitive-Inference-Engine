@@ -347,7 +347,9 @@ The POST answers `{"enabled": true, "ok": false}`. `ok` is true only when the en
 
 ### `GET /timeline`
 
-Query the cognitive activity log.
+Query the cognitive activity log: the engine's own `inference_tick` rows
+(source `engine`, every 2 s while the student is observed), and the source
+events kept for the event log.
 
 **Query parameters**
 
@@ -355,7 +357,7 @@ Query the cognitive activity log.
 |---|---|---|
 | `since` | float | Unix timestamp lower bound |
 | `until` | float | Unix timestamp upper bound |
-| `source` | string | Filter: `browser` `ide` `desktop` `engine` |
+| `source` | string | Filter: `browser` `ide` `desktop` `lms` `engine` |
 | `limit` | int | Max results (default 200, max 1000) |
 
 **Entry shape**
@@ -370,6 +372,24 @@ Query the cognitive activity log.
   "metadata_json": "{\"intrinsic\": 0.45, \"extraneous\": 0.81}"
 }
 ```
+
+**Source events.** Each discrete event a plugin sends is kept as a row with
+its source, its type (`tab_switch`, `navigation`, `window_change`,
+`idle_start`, `idle_end`, `compile_error`, `compile_success`, `file_save`,
+`debug_start`, `debug_stop`, `terminal_cmd`), the load and context at the time,
+and at most one name in `metadata_json`:
+
+| Kept | When |
+|---|---|
+| `{"site": "youtube.com"}` | The event had a web address: only its host, without `www.` |
+| `{"app": "Slack"}` | A desktop app switch: the app's name, never the window title |
+| `{"app": "canvas"}` | An LMS event without an address: the platform |
+| `{}` | Everything else, VS Code included: no file names, commands, code or course names |
+
+Typing and scrolling aren't kept (they're continuous, and their effect shows in
+the load). A student's log takes at most 120 events a minute. Source events are
+deleted after 30 days (`source_events_keep_days`; 0 keeps them); inference
+ticks older than 7 days are thinned to one a minute.
 
 ### `GET /timeline/load-history`
 

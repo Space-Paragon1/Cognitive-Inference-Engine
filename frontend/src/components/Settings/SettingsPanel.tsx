@@ -424,7 +424,7 @@ export function PrivacySection({ variant }: { variant: Variant }) {
     <Section id="privacy" variant={variant} plain title="Privacy">
       <div className={styles.privacy}>
         <div className={styles.privacyCard}>
-          <p className={styles.small}>Download everything CLR has stored about you as JSON and CSV.</p>
+          <p className={styles.small}>Download everything CLR has stored about you as JSON and CSV. Your event log keeps the sites and apps you switched to (never the page) for 30 days.</p>
           <Button variant="secondary" icon={Download} block={variant === "group"} loading={busy} loadingLabel="Preparing…" onClick={doExport}>
             Export my data
           </Button>

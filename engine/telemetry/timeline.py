@@ -83,6 +83,27 @@ class CognitiveTimeline:
             )
             return result.inserted_primary_key[0]
 
+    def append_many(self, entries: List[TimelineEntry]) -> None:
+        """Insert several rows in one transaction (a batch of source events)."""
+        if not entries:
+            return
+        with self._engine.begin() as conn:
+            conn.execute(
+                timeline_table.insert(),
+                [
+                    {
+                        "timestamp": e.timestamp,
+                        "source": e.source,
+                        "event_type": e.event_type,
+                        "load_score": e.load_score,
+                        "context": e.context,
+                        "metadata_json": e.metadata_json,
+                        "user_id": e.user_id,
+                    }
+                    for e in entries
+                ],
+            )
+
     # ------------------------------------------------------------------
     # Read — raw entries
     # ------------------------------------------------------------------
@@ -167,6 +188,16 @@ class CognitiveTimeline:
         keep = select(func.min(t.c.id)).where(old_ticks).group_by(t.c.user_id, bucket)
         with self._engine.begin() as conn:
             result = conn.execute(t.delete().where(and_(old_ticks, t.c.id.not_in(keep))))
+        return result.rowcount or 0
+
+    def delete_source_events_before(self, cutoff_ts: float) -> int:
+        """Delete source events (every row not written by the engine itself)
+        older than ``cutoff_ts``. Returns the number of rows deleted."""
+        t = timeline_table
+        with self._engine.begin() as conn:
+            result = conn.execute(
+                t.delete().where(and_(t.c.source != "engine", t.c.timestamp < cutoff_ts))
+            )
         return result.rowcount or 0
 
     # ------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TimelineEntry } from "../types";
-import { contextsIn, dayLabel, downsample, isRunning, tickAt, toTicks } from "./history";
+import { buildLog, contextsIn, dayLabel, downsample, eventText, isRunning, tickAt, toTicks } from "./history";
 import type { ReplayTick } from "./history";
 
 function entry(over: Partial<TimelineEntry>): TimelineEntry {
@@ -91,5 +91,38 @@ describe("contextsIn", () => {
     const order = contextsIn([{ context: "stuck" }, { context: "deep_focus" }, { context: "stuck" }]);
     expect(order.indexOf("deep_focus")).toBeLessThan(order.indexOf("stuck"));
     expect(order).toHaveLength(2);
+  });
+});
+
+describe("eventText", () => {
+  const ev = (source: string, event_type: string, m: Record<string, string> = {}) =>
+    entry({ source, event_type, metadata_json: JSON.stringify(m) });
+
+  it("names the site or app the engine kept", () => {
+    expect(eventText(ev("browser", "tab_switch", { site: "youtube.com" }))).toBe("Switched tab: youtube.com");
+    expect(eventText(ev("browser", "navigation", { site: "arxiv.org" }))).toBe("Opened arxiv.org");
+    expect(eventText(ev("desktop", "window_change", { app: "Slack" }))).toBe("Switched to Slack");
+    expect(eventText(ev("lms", "window_change", { app: "canvas" }))).toBe("Opened a page in Canvas");
+  });
+  it("words events without a name plainly", () => {
+    expect(eventText(ev("browser", "tab_switch"))).toBe("Switched tab");
+    expect(eventText(ev("browser", "window_change"))).toBe("Switched window");
+    expect(eventText(ev("ide", "window_change", { app: "ignored" }))).toBe("Switched file");
+    expect(eventText(ev("desktop", "idle_start"))).toBe("Went idle");
+    expect(eventText(ev("ide", "compile_error"))).toBe("Compile error");
+  });
+});
+
+describe("buildLog", () => {
+  const th = { high: 0.75, fatigue: 0.85 };
+  const ev = (t: number, m: Record<string, string>) =>
+    entry({ timestamp: t, source: "browser", event_type: "tab_switch", metadata_json: JSON.stringify(m) });
+
+  it("folds repeats of one event within a minute", () => {
+    const rows = buildLog([ev(100, { site: "x.com" }), ev(120, { site: "x.com" }), ev(130, { site: "y.com" })], [], th, true);
+    expect(rows.map((r) => [r.source, r.text])).toEqual([
+      ["Browser", "Switched tab: x.com (×2 in 20 s)"],
+      ["Browser", "Switched tab: y.com"],
+    ]);
   });
 });

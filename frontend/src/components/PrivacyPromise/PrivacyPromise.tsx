@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import styles from "./PrivacyPromise.module.css";
 
 export const READS = [
-  "Tab and window switches (counts, not page content)",
+  "Tab and window switches, with the site or app name (never the page)",
   "Typing rhythm and pauses",
   "Compile errors and their frequency",
   "Idle time and scrolling",

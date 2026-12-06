@@ -67,10 +67,7 @@ async def ingest_batch(
     engine: UserEngine = Depends(principal_engine),
 ):
     """Accept a batch of events (used by plugins that buffer locally)."""
-    accepted = 0
-    for event in events:
-        parsed = _parse_event(event.source, _to_payload(event))
-        if parsed:
-            await engine.aggregator.push_event_async(parsed)
-            accepted += 1
-    return {"accepted": accepted, "total": len(events)}
+    parsed = [p for p in (_parse_event(e.source, _to_payload(e)) for e in events) if p]
+    if parsed:
+        await engine.aggregator.push_events_async(parsed)
+    return {"accepted": len(parsed), "total": len(events)}

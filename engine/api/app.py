@@ -42,6 +42,20 @@ _RETENTION_EVERY_S = 3600.0
 # Background loop: inference ticks, idle-engine eviction, timeline retention
 # ---------------------------------------------------------------------------
 
+def apply_retention(timeline: CognitiveTimeline, now: float) -> None:
+    """Thin old inference ticks and delete old source events (see config)."""
+    days = config.timeline_downsample_after_days
+    if days > 0:
+        thinned = timeline.downsample_before(now - days * 86400)
+        if thinned:
+            log.info("Timeline retention: thinned %d old inference ticks", thinned)
+    keep = config.source_events_keep_days
+    if keep > 0:
+        deleted = timeline.delete_source_events_before(now - keep * 86400)
+        if deleted:
+            log.info("Timeline retention: deleted %d old source events", deleted)
+
+
 async def _background_loop(app: FastAPI, interval_ms: int) -> None:
     registry: EngineRegistry = app.state.engines
     timeline: CognitiveTimeline = app.state.timeline
@@ -57,13 +71,9 @@ async def _background_loop(app: FastAPI, interval_ms: int) -> None:
                 last_evict = now
                 registry.evict_idle(now)
 
-            days = config.timeline_downsample_after_days
-            if days > 0 and now - last_retention >= _RETENTION_EVERY_S:
+            if now - last_retention >= _RETENTION_EVERY_S:
                 last_retention = now
-                cutoff = now - days * 86400
-                deleted = await loop.run_in_executor(None, timeline.downsample_before, cutoff)
-                if deleted:
-                    log.info("Timeline retention: thinned %d old inference ticks", deleted)
+                await loop.run_in_executor(None, apply_retention, timeline, now)
         except Exception:
             import traceback
             traceback.print_exc()

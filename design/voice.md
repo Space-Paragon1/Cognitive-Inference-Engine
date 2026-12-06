@@ -98,7 +98,7 @@ CLR talks like a calm coach sitting next to the student: short, plain, second pe
 ## Onboarding and privacy
 
 - "Study with your brain, not against it" / "CLR estimates how mentally loaded you are, every 2 seconds, from how you work. Then it adjusts:"
-- What CLR reads: tab and window switches (counts, not page content), typing rhythm and pauses, compile errors and their frequency, idle time and scrolling, LMS page visits.
+- What CLR reads: tab and window switches, with the site or app name (never the page), typing rhythm and pauses, compile errors and their frequency, idle time and scrolling, LMS page visits.
 - What it never reads: what you type, page text, grades, messages or passwords, your camera or microphone.
 - Sources: "Tab switches and scrolling. Never page text." · "Compile errors and typing rhythm. Never what you type." · "Window changes and idle time." · "Canvas, Moodle or Blackboard activity."
 - "1 source connected." / "Enough to start. Load estimates get steadier with 2 or more."

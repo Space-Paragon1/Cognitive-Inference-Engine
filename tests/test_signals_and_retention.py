@@ -108,7 +108,9 @@ class TestTickPersistence:
         agg.push_event(_evt("tab_switch"))
         agg.tick()
         rows = tl.query(user_id=5)
-        assert len(rows) == 1 and rows[0].user_id == 5
+        # The tick, and the tab switch itself (kept for the event log).
+        assert sorted(r.event_type for r in rows) == ["inference_tick", "tab_switch"]
+        assert all(r.user_id == 5 for r in rows)
         assert tl.query(user_id=6) == []
 
 

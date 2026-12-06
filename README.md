@@ -442,6 +442,9 @@ Final score = weighted combination with exponential smoothing.
 
 Copy `config.json.example` → `config.json` and adjust values.
 All fields can also be set via `CLR_*` environment variables (e.g. `CLR_API_PORT=9000`).
+Retention: `CLR_TIMELINE_DOWNSAMPLE_AFTER_DAYS` (default 7) thins old inference
+ticks, and `CLR_SOURCE_EVENTS_KEEP_DAYS` (default 30) deletes old source events
+from the event log. 0 turns either off.
 
 ---
 

@@ -320,13 +320,14 @@ function timeline(since?: number, until?: number, source?: string | null, limit 
   const end = until ?? now();
   const start = since ?? end - 3600;
   const events: [string, string, Record<string, unknown>][] = [
-    ["browser", "tab_switch", { to_url: "https://stackoverflow.com/questions/1" }],
+    // As the engine keeps them: the type and at most a site or app name.
+    ["browser", "tab_switch", { site: "stackoverflow.com" }],
     ["ide", "compile_error", {}],
     ["ide", "compile_error", {}],
-    ["browser", "navigation", { url: "https://docs.python.org/3/" }],
+    ["browser", "navigation", { site: "docs.python.org" }],
     ["ide", "file_save", {}],
-    ["desktop", "window_change", {}],
-    ["browser", "tab_switch", { to_url: "https://www.youtube.com/watch" }],
+    ["desktop", "window_change", { app: "Slack" }],
+    ["browser", "tab_switch", { site: "youtube.com" }],
     ["desktop", "idle_start", {}],
     ["desktop", "idle_end", {}],
   ];

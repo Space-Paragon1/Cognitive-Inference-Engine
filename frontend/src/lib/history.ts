@@ -126,31 +126,31 @@ const SOURCE_LABEL: Record<string, string> = {
   lms: "LMS",
 };
 
-function host(url: unknown): string | null {
-  if (typeof url !== "string" || !url) return null;
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+/** LMS platforms by the name the connector sends. */
+const LMS_NAME: Record<string, string> = { canvas: "Canvas", blackboard: "Blackboard", moodle: "Moodle" };
+
+/** The one name the engine keeps with a source event: a site (host only) or an app. */
+function nameIn(m: Record<string, unknown>, key: "site" | "app"): string | null {
+  const v = m[key];
+  return typeof v === "string" && v ? v : null;
 }
 
-/** Plain-language name for a raw source event. Only the site name is shown, never the page. */
-function eventText(e: TimelineEntry): string {
+/** Plain-language name for a raw source event. The engine keeps only the site or app name, never the page. */
+export function eventText(e: TimelineEntry): string {
   const m = meta(e.metadata_json);
+  const site = nameIn(m, "site");
+  const app = nameIn(m, "app");
   switch (e.event_type) {
-    case "tab_switch": {
-      const h = host(m.to_url);
-      return h ? `Switched tab: ${h}` : "Switched tab";
-    }
-    case "navigation": {
-      const h = host(m.url);
-      return h ? `Opened ${h}` : "Opened a page";
-    }
+    case "tab_switch":
+      return site ? `Switched tab: ${site}` : "Switched tab";
+    case "navigation":
+      return site ? `Opened ${site}` : "Opened a page";
     case "scroll":
       return "Scrolled";
     case "window_change":
-      return e.source === "ide" ? "Switched file" : "Switched window";
+      if (e.source === "ide") return "Switched file";
+      if (e.source === "lms") return app ? `Opened a page in ${LMS_NAME[app] ?? app}` : "Opened an LMS page";
+      return app ? `Switched to ${app}` : "Switched window";
     case "idle_start":
       return "Went idle";
     case "idle_end":

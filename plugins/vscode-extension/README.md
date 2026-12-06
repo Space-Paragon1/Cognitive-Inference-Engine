@@ -18,7 +18,7 @@ The status bar item shows your load once the engine has a few seconds of activit
 - The number of compile errors in a file
 - Debugging starting and stopping, tests passing or failing, task names
 
-It never sends your code. The engine uses these events for five minutes to estimate your load and keeps only the score.
+It never sends your code. The engine uses these events to estimate your load. For your event log in History it keeps when you saved, switched file, hit compile errors or debugged, without file names, for 30 days. Typing isn't kept.
 
 Turn sending off at any time with **CLR: Toggle Telemetry**, or remove this editor with **CLR: Disconnect**.
 

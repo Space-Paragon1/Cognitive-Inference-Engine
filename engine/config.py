@@ -59,6 +59,10 @@ class Config:
     # to one per minute. 0 disables the job.
     timeline_downsample_after_days: int = 7
 
+    # Source events in the timeline (the event log) older than this many days
+    # are deleted. 0 keeps them.
+    source_events_keep_days: int = 30
+
     # Action thresholds
     high_load_threshold: float = 0.75
     fatigue_threshold: float = 0.85

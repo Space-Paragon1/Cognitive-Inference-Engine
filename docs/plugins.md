@@ -126,6 +126,10 @@ On macOS, the first run asks to let your terminal control **System Events** (tha
 | macOS | App name and idle time |
 | Linux | Idle time only, with `xprintidle` installed; no app names yet |
 
+The engine keeps each app switch and idle spell in your event log with the
+app's name only. The Windows window title helps with the load estimate and
+isn't stored.
+
 ### Options
 
 ```bash

@@ -1,16 +1,18 @@
 """
 Telemetry Aggregator — receives one user's events from all sources, pushes
 them to the SignalProcessor, and writes enriched entries to the
-CognitiveTimeline.
+CognitiveTimeline: its own inference ticks, and the source events the event
+log keeps (see event_log.py).
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import threading
 import time
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 
 from ..config import config
 from ..inference.context_classifier import CognitiveContext, ContextClassifier
@@ -18,7 +20,10 @@ from ..inference.load_estimator import LoadEstimate
 from ..inference.ml_estimator import MLLoadEstimator
 from ..inference.signal_processor import SignalFeatures, SignalProcessor, TelemetryEvent
 from ..settings import SettingsProvider, defaults_provider
+from .event_log import EventLog
 from .timeline import CognitiveTimeline, TimelineEntry
+
+log = logging.getLogger(__name__)
 
 # Confidence also depends on how much was observed: fewer than this many
 # events in the window scales confidence down proportionally.
@@ -55,6 +60,7 @@ class TelemetryAggregator:
         self._active = False
         self._listeners: list[Callable] = []
         self._lock = threading.Lock()
+        self._event_log = EventLog(user_id)
 
     @property
     def using_ml_model(self) -> bool:
@@ -65,13 +71,32 @@ class TelemetryAggregator:
     # ------------------------------------------------------------------
 
     def push_event(self, event: TelemetryEvent) -> None:
+        self.push_events([event])
+
+    def push_events(self, events: Sequence[TelemetryEvent]) -> None:
+        """Feed events to inference and keep the discrete ones in the event log,
+        in one write, with the load and context at the time."""
         with self._lock:
-            self._processor.push(event)
+            for event in events:
+                self._processor.push(event)
+            est = self._latest_estimate
+            load = est.score if est is not None and self._active else 0.0
+            entries = self._event_log.entries(events, load, self._latest_context.value)
+        if not entries:
+            return
+        try:
+            self._timeline.append_many(entries)
+        except Exception:
+            # The log is a record, not an input: inference carries on without it.
+            log.warning("Couldn't store %d source events", len(entries), exc_info=True)
 
     async def push_event_async(self, event: TelemetryEvent) -> None:
         """Non-blocking ingestion from async contexts."""
+        await self.push_events_async([event])
+
+    async def push_events_async(self, events: Sequence[TelemetryEvent]) -> None:
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, self.push_event, event)
+        await loop.run_in_executor(None, self.push_events, list(events))
 
     # ------------------------------------------------------------------
     # Inference tick (called by the main loop)
