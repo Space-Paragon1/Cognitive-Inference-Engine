@@ -157,18 +157,21 @@ def get_daily_stats(
         default=None,
         description="Session gap threshold (minutes); defaults to user setting",
     ),
+    tz: str = Query(default="UTC", max_length=64, description="IANA time zone for the days"),
     user: UserRecord = Depends(get_current_user),
     timeline=Depends(_get_timeline),
 ):
     """
     Return per-day productivity statistics: session count, avg/peak load,
-    focus minutes, and context distribution. Defaults to the last 7 days.
+    focus minutes, and context distribution. Days are calendar days in ``tz``
+    (a session counts on the day it started). Defaults to the last 7 days.
     """
     stats = timeline.get_daily_stats(
         since=since,
         until=until,
         gap_minutes=_session_gap(request, user, gap_minutes),
         user_id=user.id,
+        tz=_zone(tz),
     )
     return [
         DailyStatsOut(

@@ -32,6 +32,14 @@ class TimelineEntry:
 
 
 @dataclass
+class Tick:
+    """The parts of an inference tick the analytics use."""
+    timestamp: float
+    load_score: float
+    context: str
+
+
+@dataclass
 class SessionSummary:
     """A detected work session (contiguous inference ticks without a long gap)."""
     session_index: int
@@ -47,7 +55,7 @@ class SessionSummary:
 
 @dataclass
 class DailyStats:
-    """Aggregate statistics for a single calendar day (UTC)."""
+    """Aggregate statistics for a single calendar day, in the time zone asked for."""
     date: str
     tick_count: int
     session_count: int
@@ -162,15 +170,33 @@ class CognitiveTimeline:
             for row in rows
         ]
 
+    def _ticks(
+        self, since: Optional[float], until: Optional[float], user_id: Optional[int]
+    ) -> List[Tick]:
+        """Every inference tick in the range, oldest first. No row limit: a busy
+        week runs past 100,000 ticks, and analytics need all of them."""
+        t = timeline_table
+        filters = [t.c.source == "engine", t.c.event_type == "inference_tick"]
+        if since is not None:
+            filters.append(t.c.timestamp >= since)
+        if until is not None:
+            filters.append(t.c.timestamp <= until)
+        if user_id is not None:
+            filters.append(t.c.user_id == user_id)
+        stmt = (
+            select(t.c.timestamp, t.c.load_score, t.c.context)
+            .where(and_(*filters))
+            .order_by(t.c.timestamp)
+        )
+        with self._engine.connect() as conn:
+            return [Tick(r.timestamp, r.load_score, r.context) for r in conn.execute(stmt)]
+
     def load_during(
         self, since: float, until: float, user_id: Optional[int] = None
     ) -> Optional[Tuple[float, str]]:
         """Average load and the most common state over a stretch of time (a focus
         session, say), from the engine's ticks. None when there were none."""
-        entries = self.query(
-            since=since, until=until, source="engine", limit=10_000, user_id=user_id
-        )
-        ticks = [e for e in entries if e.event_type == "inference_tick"]
+        ticks = self._ticks(since, until, user_id)
         if not ticks:
             return None
         counts: Dict[str, int] = {}
@@ -235,23 +261,7 @@ class CognitiveTimeline:
         and the tick before it counts like the ticks around it (``tick_s`` when
         there are none).
         """
-        t = timeline_table
-        filters = [
-            t.c.source == "engine",
-            t.c.event_type == "inference_tick",
-            t.c.timestamp >= since,
-            t.c.timestamp <= until,
-        ]
-        if user_id is not None:
-            filters.append(t.c.user_id == user_id)
-        stmt = (
-            select(t.c.timestamp, t.c.load_score, t.c.context)
-            .where(and_(*filters))
-            .order_by(t.c.timestamp)
-        )
-        with self._engine.connect() as conn:
-            rows = conn.execute(stmt).fetchall()
-
+        rows = self._ticks(since, until, user_id)
         buckets: Dict[Tuple[str, int], List[float]] = {}
         step = tick_s
         for i, row in enumerate(rows):
@@ -289,26 +299,7 @@ class CognitiveTimeline:
         gap_minutes: float = 10.0,
         user_id: Optional[int] = None,
     ) -> List[SessionSummary]:
-        entries = self.query(
-            since=since, until=until, source="engine", limit=10_000, user_id=user_id
-        )
-        ticks = [e for e in reversed(entries) if e.event_type == "inference_tick"]
-        if not ticks:
-            return []
-
-        gap_s = gap_minutes * 60.0
-        raw_sessions: list[list[TimelineEntry]] = []
-        current: list[TimelineEntry] = [ticks[0]]
-
-        for tick in ticks[1:]:
-            if tick.timestamp - current[-1].timestamp > gap_s:
-                raw_sessions.append(current)
-                current = [tick]
-            else:
-                current.append(tick)
-        raw_sessions.append(current)
-
-        return [_build_session(idx, s) for idx, s in enumerate(raw_sessions)]
+        return _sessions(self._ticks(since, until, user_id), gap_minutes)
 
     def get_daily_stats(
         self,
@@ -316,31 +307,32 @@ class CognitiveTimeline:
         until: Optional[float] = None,
         gap_minutes: float = 10.0,
         user_id: Optional[int] = None,
+        tz: tzinfo = timezone.utc,
     ) -> List[DailyStats]:
+        """
+        One row per calendar day in ``tz`` with ticks. Ticks count on the day
+        they fall on; a session counts on the day it started (so one that runs
+        past midnight stays whole).
+        """
         if since is None:
             since = time.time() - 7 * 24 * 3600
         if until is None:
             until = time.time()
 
-        entries = self.query(
-            since=since, until=until, source="engine", limit=50_000, user_id=user_id
-        )
-        ticks = [e for e in reversed(entries) if e.event_type == "inference_tick"]
+        ticks = self._ticks(since, until, user_id)
         if not ticks:
             return []
 
-        by_date: Dict[str, List[TimelineEntry]] = {}
-        for t in ticks:
-            day = datetime.fromtimestamp(t.timestamp, tz=timezone.utc).strftime("%Y-%m-%d")
-            by_date.setdefault(day, []).append(t)
+        def day_of(ts: float) -> str:
+            return datetime.fromtimestamp(ts, tz).date().isoformat()
 
-        sessions = self.get_sessions(
-            since=since, until=until, gap_minutes=gap_minutes, user_id=user_id
-        )
+        by_date: Dict[str, List[Tick]] = {}
+        for t in ticks:
+            by_date.setdefault(day_of(t.timestamp), []).append(t)
+
         session_by_date: Dict[str, List[SessionSummary]] = {}
-        for s in sessions:
-            day = datetime.fromtimestamp(s.start_ts, tz=timezone.utc).strftime("%Y-%m-%d")
-            session_by_date.setdefault(day, []).append(s)
+        for s in _sessions(ticks, gap_minutes):
+            session_by_date.setdefault(day_of(s.start_ts), []).append(s)
 
         result = []
         for day in sorted(by_date.keys()):
@@ -373,7 +365,24 @@ class CognitiveTimeline:
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _build_session(idx: int, ticks: List[TimelineEntry]) -> SessionSummary:
+def _sessions(ticks: List[Tick], gap_minutes: float) -> List[SessionSummary]:
+    """Split ticks (oldest first) into sessions wherever the gap exceeds ``gap_minutes``."""
+    if not ticks:
+        return []
+    gap_s = gap_minutes * 60.0
+    raw: List[List[Tick]] = []
+    current: List[Tick] = [ticks[0]]
+    for tick in ticks[1:]:
+        if tick.timestamp - current[-1].timestamp > gap_s:
+            raw.append(current)
+            current = [tick]
+        else:
+            current.append(tick)
+    raw.append(current)
+    return [_build_session(idx, s) for idx, s in enumerate(raw)]
+
+
+def _build_session(idx: int, ticks: List[Tick]) -> SessionSummary:
     scores = [t.load_score for t in ticks]
     ctx_counts: Dict[str, int] = {}
     for t in ticks:

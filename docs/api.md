@@ -432,6 +432,31 @@ Each of the engine's ticks counts for the time until the next one, so ticks
 thinned to one a minute after 7 days still add up; a wait over 90 seconds is a
 gap, not observed time. Signed-in students only.
 
+### `GET /timeline/stats/daily`
+
+One row per calendar day with activity: ticks, sessions, average and peak
+load, session minutes, focus minutes (session minutes times the day's
+deep-focus share) and the context mix.
+
+**Query parameters**: `since`, `until` (Unix timestamps; default the last 7
+days), `gap_minutes` (the session gap; default the student's setting), and
+`tz`, an IANA time zone for the days (default `UTC`; an unknown zone gives
+422). Ticks count on the local day they fall on; a session counts on the day it
+started, so one that runs past midnight stays whole.
+
+```json
+[
+  {
+    "date": "2026-12-07", "tick_count": 1800, "session_count": 2,
+    "avg_load_score": 0.54, "peak_load_score": 0.88,
+    "total_session_minutes": 61.5, "focus_minutes": 37.2,
+    "context_distribution": { "deep_focus": 0.6, "shallow_work": 0.4 }
+  }
+]
+```
+
+Sessions and daily stats read every tick in the range, however many there are.
+
 ---
 
 ## Settings

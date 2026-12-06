@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getDailyStats, getSessions } from "../api/client";
 import type { CognitiveContext, SessionSummary } from "../types";
+import { dateKey, localZone } from "../lib/insights";
 
 export interface Today {
   focusMinutes: number;
@@ -40,9 +41,9 @@ export function useToday(refreshMs = 60000) {
   const load = useCallback(async () => {
     const since = Math.floor(startOfToday() / 1000);
     try {
-      const [days, sessions] = await Promise.all([getDailyStats({ since }), getSessions({ since })]);
-      const key = new Date().toISOString().slice(0, 10);
-      const day = days.find((d) => d.date === key) ?? days[days.length - 1];
+      const [days, sessions] = await Promise.all([getDailyStats({ since, tz: localZone() }), getSessions({ since })]);
+      // Days come back in the student's time zone, so today is today's local date.
+      const day = days.find((d) => d.date === dateKey(new Date()));
       const mins = sessions.reduce((a, s) => a + s.duration_minutes, 0);
       setToday({
         focusMinutes: day?.focus_minutes ?? 0,

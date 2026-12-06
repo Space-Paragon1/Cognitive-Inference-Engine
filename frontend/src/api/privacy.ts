@@ -4,6 +4,7 @@
    nothing and says so. Both live in this one file so the real calls drop in here. */
 import { getDailyStats, getSessions, getSettings, getTasks, getTimeline, listDevices } from "./client";
 import type { AuthUser, TimelineEntry } from "../types";
+import { localZone } from "../lib/insights";
 
 const DAY = 86400;
 /** How far back the timeline export reaches until a server export exists. */
@@ -34,7 +35,7 @@ export async function exportMyData(user: AuthUser | null): Promise<DataExport> {
     getTasks(),
     listDevices(),
     getSessions({ since: 1 }),
-    getDailyStats({ since: 1 }),
+    getDailyStats({ since: 1, tz: localZone() }),
     timelineSince(now - TIMELINE_DAYS * DAY),
   ]);
   const json = JSON.stringify(

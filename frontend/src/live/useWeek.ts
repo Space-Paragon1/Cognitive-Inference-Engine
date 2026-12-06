@@ -34,8 +34,8 @@ export function useWeek(offset: number) {
     const prevSince = addDays(new Date(key), -7).getTime() / 1000;
     try {
       const [stats, prev, sessions, hours] = await Promise.all([
-        getDailyStats({ since, until }),
-        getDailyStats({ since: prevSince, until: since - 1 }),
+        getDailyStats({ since, until, tz: localZone() }),
+        getDailyStats({ since: prevSince, until: since - 1, tz: localZone() }),
         getSessions({ since, until }),
         getHourlyStats({ since, until, tz: localZone() }).catch(() => null),
       ]);

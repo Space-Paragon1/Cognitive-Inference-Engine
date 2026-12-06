@@ -166,10 +166,12 @@ export const getSessions = (params?: {
   return get<SessionSummary[]>(`/timeline/sessions${qs}`);
 };
 
-export const getDailyStats = (params?: { since?: number; until?: number }) => {
+/** Per-day stats. Pass the student's time zone (`localZone()`) so days are their own calendar days. */
+export const getDailyStats = (params?: { since?: number; until?: number; tz?: string }) => {
   const q = new URLSearchParams();
   if (params?.since) q.set("since", String(params.since));
   if (params?.until) q.set("until", String(params.until));
+  if (params?.tz) q.set("tz", params.tz);
   const qs = q.toString() ? `?${q.toString()}` : "";
   return get<DailyStats[]>(`/timeline/stats/daily${qs}`);
 };

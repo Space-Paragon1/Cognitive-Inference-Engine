@@ -290,10 +290,13 @@ function sessions(): SessionSummary[] {
   return out;
 }
 
+/* Like the engine with ?tz= set to the browser's zone: days are local, and a session
+   counts on the day it started. */
 function daily(): DailyStats[] {
   const byDay = new Map<string, SessionSummary[]>();
   for (const s of sessions()) {
-    const key = new Date(s.start_ts * 1000).toISOString().slice(0, 10);
+    const d = new Date(s.start_ts * 1000);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     byDay.set(key, [...(byDay.get(key) ?? []), s]);
   }
   return [...byDay.entries()].map(([date, ss]) => {
