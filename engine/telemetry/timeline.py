@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, tzinfo
 from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import Integer, and_, cast, func, select
@@ -56,6 +56,21 @@ class DailyStats:
     total_session_minutes: float
     focus_minutes: float
     context_distribution: Dict[str, float]
+
+
+@dataclass
+class HourlyStats:
+    """Observed time in one local clock hour of one local date."""
+    date: str               # YYYY-MM-DD in the requested time zone
+    hour: int               # 0-23 in the requested time zone
+    minutes: float          # observed (ticks were written)
+    focus_minutes: float    # of which the context was deep focus
+    avg_load_score: float   # time-weighted
+
+
+# A tick stands for the time until the next one, up to this long; a longer
+# wait is a gap in observation, not time observed.
+_MAX_TICK_STEP_S = 90.0
 
 
 class CognitiveTimeline:
@@ -199,6 +214,69 @@ class CognitiveTimeline:
                 t.delete().where(and_(t.c.source != "engine", t.c.timestamp < cutoff_ts))
             )
         return result.rowcount or 0
+
+    # ------------------------------------------------------------------
+    # Read — hourly analytics
+    # ------------------------------------------------------------------
+
+    def get_hourly_stats(
+        self,
+        since: float,
+        until: float,
+        tz: tzinfo = timezone.utc,
+        user_id: Optional[int] = None,
+        tick_s: float = 2.0,
+    ) -> List[HourlyStats]:
+        """
+        Observed and deep-focus minutes, and the average load, for each local
+        hour between ``since`` and ``until`` that has any. Each tick counts for
+        the time until the next one, so ticks thinned by retention (one a
+        minute) still add up; a wait longer than ``_MAX_TICK_STEP_S`` is a gap,
+        and the tick before it counts like the ticks around it (``tick_s`` when
+        there are none).
+        """
+        t = timeline_table
+        filters = [
+            t.c.source == "engine",
+            t.c.event_type == "inference_tick",
+            t.c.timestamp >= since,
+            t.c.timestamp <= until,
+        ]
+        if user_id is not None:
+            filters.append(t.c.user_id == user_id)
+        stmt = (
+            select(t.c.timestamp, t.c.load_score, t.c.context)
+            .where(and_(*filters))
+            .order_by(t.c.timestamp)
+        )
+        with self._engine.connect() as conn:
+            rows = conn.execute(stmt).fetchall()
+
+        buckets: Dict[Tuple[str, int], List[float]] = {}
+        step = tick_s
+        for i, row in enumerate(rows):
+            if i + 1 < len(rows):
+                gap = rows[i + 1].timestamp - row.timestamp
+                if gap <= _MAX_TICK_STEP_S:
+                    step = gap
+            local = datetime.fromtimestamp(row.timestamp, tz)
+            b = buckets.setdefault((local.date().isoformat(), local.hour), [0.0, 0.0, 0.0])
+            b[0] += step
+            if row.context == "deep_focus":
+                b[1] += step
+            b[2] += row.load_score * step
+
+        return [
+            HourlyStats(
+                date=date,
+                hour=hour,
+                minutes=round(s / 60, 2),
+                focus_minutes=round(f / 60, 2),
+                avg_load_score=round(load / s, 4),
+            )
+            for (date, hour), (s, f, load) in sorted(buckets.items())
+            if s > 0
+        ]
 
     # ------------------------------------------------------------------
     # Read — session analytics

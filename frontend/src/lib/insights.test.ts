@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DailyStats, SessionSummary } from "../types";
-import { addDays, bestWindow, dateKey, dayRows, heatGrid, hourRange, kpis, reflection, weekLabel, weekStart } from "./insights";
+import type { DailyStats, HourlyStats, SessionSummary } from "../types";
+import { addDays, bestWindow, dateKey, dayRows, heatGrid, heatGridFromHours, hourRange, kpis, reflection, weekLabel, weekStart } from "./insights";
 
 // Monday 23 November 2026, local time.
 const MONDAY = new Date(2026, 10, 23);
@@ -98,6 +98,32 @@ describe("heatGrid", () => {
   it("widens the hour range for early focus", () => {
     const g = heatGrid([session(at(0, 5), at(0, 6))], MONDAY);
     expect(hourRange(g)).toEqual([5, 23]);
+  });
+});
+
+describe("heatGridFromHours", () => {
+  const hour = (date: string, h: number, focus: number): HourlyStats => ({ date, hour: h, minutes: 60, focus_minutes: focus, avg_load_score: 0.5 });
+
+  it("puts each local hour's deep focus on its weekday", () => {
+    const g = heatGridFromHours([hour("2026-11-23", 9, 30), hour("2026-11-25", 14, 50), hour("2026-11-29", 22, 10)], MONDAY);
+    expect(g.minutes[0][9]).toBe(30);
+    expect(g.minutes[2][14]).toBe(50);
+    expect(g.minutes[6][22]).toBe(10);
+    expect(g.peak).toEqual({ day: 2, hour: 14 });
+    expect(g.level[2][14]).toBe(4);
+    expect(g.estimated).toBe(false);
+  });
+  it("ignores hours outside the week", () => {
+    const g = heatGridFromHours([hour("2026-11-22", 9, 30), hour("2026-11-30", 9, 30)], MONDAY);
+    expect(g.max).toBe(0);
+    expect(g.peak).toBeNull();
+  });
+  it("counts observed hours without focus as none", () => {
+    const g = heatGridFromHours([hour("2026-11-23", 9, 0)], MONDAY);
+    expect(g.level[0][9]).toBe(0);
+  });
+  it("is marked estimated only when built from sessions", () => {
+    expect(heatGrid([session(at(0, 9), at(0, 10))], MONDAY).estimated).toBe(true);
   });
 });
 

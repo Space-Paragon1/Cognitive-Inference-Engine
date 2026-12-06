@@ -407,6 +407,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/timeline/load-history` | GET | Rolling load score array |
 | `/timeline/sessions` | GET | Detected work sessions |
 | `/timeline/stats/daily` | GET | Per-day productivity stats |
+| `/timeline/stats/hourly` | GET | Focus by local hour, in the student's time zone (`?tz=`) |
 | `/settings` | GET | Read current user settings + defaults |
 | `/settings` | PUT | Update one or more settings (partial patch), including the blocked-sites list |
 

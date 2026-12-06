@@ -1,5 +1,5 @@
 /* Pure helpers for Insights: weeks, KPIs, the best-hours grid and the reflection. */
-import type { CognitiveContext, DailyStats, SessionSummary } from "../types";
+import type { CognitiveContext, DailyStats, HourlyStats, SessionSummary } from "../types";
 import { CTX, CTX_ORDER, asContext } from "./domain";
 import { pct } from "./format";
 
@@ -113,12 +113,34 @@ export interface HeatGrid {
   level: number[][];
   max: number;
   peak: { day: number; hour: number } | null;
+  /** Spread from whole sessions, because the engine's hourly data couldn't be read. */
+  estimated: boolean;
+}
+
+/** The student's time zone, for the engine's local hours. */
+export function localZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Deep-focus minutes by weekday and hour, from the engine's hourly data in the student's time zone. */
+export function heatGridFromHours(rows: HourlyStats[], start: Date): HeatGrid {
+  const minutes = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+  const day = new Map(Array.from({ length: 7 }, (_, i) => [dateKey(addDays(start, i)), i]));
+  for (const r of rows) {
+    const d = day.get(r.date);
+    if (d != null && r.hour >= 0 && r.hour < 24) minutes[d][r.hour] += r.focus_minutes;
+  }
+  return finishGrid(minutes, false);
 }
 
 /**
  * Focus minutes by weekday and hour, estimated from sessions: each session's minutes
- * in each hour it covers, weighted by its deep-focus share. TODO(backend): an hourly
- * endpoint would make this exact; the card is marked "Preview" until then.
+ * in each hour it covers, weighted by its deep-focus share. Used only when the
+ * engine's hourly data can't be read; the card is then marked "Preview".
  */
 export function heatGrid(sessions: SessionSummary[], start: Date): HeatGrid {
   const minutes = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
@@ -136,6 +158,10 @@ export function heatGrid(sessions: SessionSummary[], start: Date): HeatGrid {
       t = until;
     }
   }
+  return finishGrid(minutes, true);
+}
+
+function finishGrid(minutes: number[][], estimated: boolean): HeatGrid {
   let max = 0;
   let peak: HeatGrid["peak"] = null;
   minutes.forEach((row, day) =>
@@ -147,7 +173,7 @@ export function heatGrid(sessions: SessionSummary[], start: Date): HeatGrid {
     })
   );
   const level = minutes.map((row) => row.map((v) => (v <= 0.5 || !max ? 0 : Math.max(1, Math.ceil((v / max) * 4)))));
-  return { minutes, level, max, peak };
+  return { minutes, level, max, peak, estimated };
 }
 
 /** "9 am", "12 pm" */

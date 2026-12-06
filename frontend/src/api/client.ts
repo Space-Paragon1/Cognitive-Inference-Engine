@@ -1,23 +1,4 @@
-import type {
-  ActiveActions,
-  AuthUser,
-  CognitiveState,
-  DailyStats,
-  Device,
-  FocusPatch,
-  FocusState,
-  PairingCode,
-  PomodoroState,
-  SessionSummary,
-  Settings,
-  SettingsResponse,
-  Task,
-  TaskPatch,
-  TaskQueue,
-  TimelineEntry,
-  TimerSession,
-  TokenResponse,
-} from "../types";
+import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -191,6 +172,12 @@ export const getDailyStats = (params?: { since?: number; until?: number }) => {
   if (params?.until) q.set("until", String(params.until));
   const qs = q.toString() ? `?${q.toString()}` : "";
   return get<DailyStats[]>(`/timeline/stats/daily${qs}`);
+};
+
+/** Focus by local hour ("Your best hours"), in the student's time zone. */
+export const getHourlyStats = (params: { since: number; until: number; tz: string }) => {
+  const q = new URLSearchParams({ since: String(params.since), until: String(params.until), tz: params.tz });
+  return get<HourlyStats[]>(`/timeline/stats/hourly?${q.toString()}`);
 };
 
 // ── Actions ────────────────────────────────────────────────────────────────

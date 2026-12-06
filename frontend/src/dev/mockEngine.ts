@@ -431,6 +431,29 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const until = Number(url.searchParams.get("until")) || Infinity;
       return json(sessions().filter((s) => s.start_ts >= since && s.start_ts < until));
     }
+    case "GET /timeline/stats/hourly": {
+      // Like the engine, by local hour; the mock runs in the browser's own time zone.
+      const since = Number(url.searchParams.get("since")) || now() - 7 * 86400;
+      const until = Number(url.searchParams.get("until")) || now();
+      const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}|${d.getHours()}`;
+      const rows = new Map<string, { minutes: number; focus: number; load: number }>();
+      for (const s of sessions()) {
+        const deep = s.context_distribution.deep_focus ?? 0;
+        for (let t = Math.max(s.start_ts, since); t < Math.min(s.end_ts, until); t += 60) {
+          const r = rows.get(key(new Date(t * 1000))) ?? { minutes: 0, focus: 0, load: 0 };
+          r.minutes += 1;
+          r.focus += deep;
+          r.load += s.avg_load_score;
+          rows.set(key(new Date(t * 1000)), r);
+        }
+      }
+      return json(
+        [...rows.entries()].sort().map(([k, r]) => {
+          const [date, hour] = k.split("|");
+          return { date, hour: Number(hour), minutes: r.minutes, focus_minutes: Math.round(r.focus * 100) / 100, avg_load_score: r.load / r.minutes };
+        })
+      );
+    }
     case "GET /timeline/stats/daily": {
       const since = Number(url.searchParams.get("since")) || 0;
       return json(daily().filter((d) => new Date(d.date).getTime() / 1000 >= since - 86400));

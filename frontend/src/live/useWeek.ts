@@ -1,11 +1,11 @@
-/* One week of Insights data: daily stats, last week's focus for the comparison, and
-   the week's sessions (for the best-hours grid). Weeks run Monday to Sunday. Each
-   week is kept in memory for the visit, so going back and forth is instant and the
-   numbers stay up offline. */
+/* One week of Insights data: daily stats, last week's focus for the comparison, the
+   week's sessions and its focus by local hour (for the best-hours grid). Weeks run
+   Monday to Sunday. Each week is kept in memory for the visit, so going back and
+   forth is instant and the numbers stay up offline. */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDailyStats, getSessions } from "../api/client";
-import type { DailyStats, SessionSummary } from "../types";
-import { addDays, weekStart } from "../lib/insights";
+import { getDailyStats, getHourlyStats, getSessions } from "../api/client";
+import type { DailyStats, HourlyStats, SessionSummary } from "../types";
+import { addDays, localZone, weekStart } from "../lib/insights";
 import { onAccountReset } from "../lib/accountReset";
 
 export interface WeekData {
@@ -13,6 +13,8 @@ export interface WeekData {
   /** The week before, for the comparison under total focus time. */
   lastWeek: DailyStats[];
   sessions: SessionSummary[];
+  /** Focus by local hour, or null if it couldn't be read (the grid is then estimated from sessions). */
+  hours: HourlyStats[] | null;
 }
 
 const cache = new Map<number, WeekData>();
@@ -31,12 +33,13 @@ export function useWeek(offset: number) {
     const until = addDays(new Date(key), 7).getTime() / 1000 - 1;
     const prevSince = addDays(new Date(key), -7).getTime() / 1000;
     try {
-      const [stats, prev, sessions] = await Promise.all([
+      const [stats, prev, sessions, hours] = await Promise.all([
         getDailyStats({ since, until }),
         getDailyStats({ since: prevSince, until: since - 1 }),
         getSessions({ since, until }),
+        getHourlyStats({ since, until, tz: localZone() }).catch(() => null),
       ]);
-      const next: WeekData = { stats, lastWeek: prev, sessions };
+      const next: WeekData = { stats, lastWeek: prev, sessions, hours };
       cache.set(key, next);
       setData(next);
       setError(false);

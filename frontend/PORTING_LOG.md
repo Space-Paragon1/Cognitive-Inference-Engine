@@ -141,7 +141,7 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **Insights weeks** run Monday to Sunday. The week switcher sits in the top bar on desktop and in a row under the Week | History switch on phones; "Next week" is disabled on the current week. Each week is kept in memory for the visit.
 - **Total focus time** on the current week is compared with the same days of last week ("2.7 h more than this time last week"), not the whole of it.
 - **Daily bars** follow the ChartStyle README (non-best days in accent at 55%) rather than the preview's `--heat-2`.
-- **Best hours** are estimated from sessions: each session's minutes in each hour it covers, weighted by its deep-focus share. The card keeps the "Preview" badge and says "Estimated from your sessions." Hours run 7 am to 11 pm (8 am on phones), widened when focus happened outside them.
+- **Best hours** are deep-focus minutes by weekday and hour from `GET /timeline/stats/hourly`, asked for in the device's time zone (`Intl…resolvedOptions().timeZone`), so they need no Preview badge. If that request fails, the card falls back to an estimate from sessions (each session's minutes in each hour it covers, weighted by its deep-focus share), with the "Preview" badge and "Estimated from your sessions." Hours run 7 am to 11 pm (8 am on phones), widened when focus happened outside them.
 - **Weekly reflection** is written from the week's numbers by rules (best two-hour window, strongest day, the day with the most "stuck" time or the highest load) and keeps the "Preview" badge. "Plan next week" opens Tasks; "Not helpful" hides it for that week, with Undo.
 - **Badge** primitive added (`components/Badge`) for "Preview", "Best" and similar labels, ported from `.clr-badge`.
 - **StatTile values** with no digits ("Wed") render at full size; only letters next to numbers are treated as units.
@@ -218,7 +218,6 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 ## Needs backend
 
 - **User-facing directive reasons.** The engine's `reason` strings are written for developers ("Student is stuck — eliminate interruptions"). The UI writes its own reasons from `action_type`, `params` and the live state, in the voice.md wording (`src/lib/directives.ts`). The engine could send these strings itself.
-- **Hourly focus data** for "Your best hours". It is estimated from sessions (`heatGrid` in `src/lib/insights.ts`, `// TODO(backend)`) and marked Preview.
 - **Weekly reflection.** The design calls for an AI-written reflection plus feedback ("Not helpful"). Both need endpoints; the card is written from rules and marked Preview, and the feedback only hides the card on this device (`// TODO(backend)` in `components/Analytics/WeeklyReflection.tsx`).
 - **Daily stats time zone.** `GET /timeline/stats/daily` keys days by date; the app matches them to the student's local Monday-to-Sunday week. If the engine buckets days in UTC, sessions near midnight can land on the neighbouring day.
 - **Export my data.** No export endpoint; the app stitches one together from what it can read, and the timeline part is limited to the last 30 days (`src/api/privacy.ts`, `// TODO(backend)`).

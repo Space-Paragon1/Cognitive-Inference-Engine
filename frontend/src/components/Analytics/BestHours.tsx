@@ -1,6 +1,7 @@
-/* "Your best hours": focus by weekday and hour from --heat-0 to --heat-4, with the
-   peak cell ringed and a Less → More scale. Marked Preview: the grid is estimated
-   from sessions until the engine sends hourly data. */
+/* "Your best hours": deep-focus minutes by weekday and hour, from --heat-0 to
+   --heat-4, with the peak cell ringed and a Less → More scale. The engine sends
+   them by local hour; if that can't be read, the grid is estimated from sessions
+   and marked Preview. */
 import { useState } from "react";
 import { DAY_SHORT, hourLabel, hourRange } from "../../lib/insights";
 import type { HeatGrid } from "../../lib/insights";
@@ -20,8 +21,9 @@ export function BestHours({ grid, compact = false }: { grid: HeatGrid; compact?:
   const [from, to] = hourRange(grid, compact ? 8 : 7, 23);
   const hrs = Array.from({ length: to - from }, (_, i) => from + i);
   const peak = grid.peak;
+  const estimate = grid.estimated ? ", estimated from your sessions" : "";
   const summary = peak
-    ? `Focus by day and hour, estimated from your sessions. Most focus on ${DAY_LONG[peak.day]} around ${hourLabel(peak.hour)}.`
+    ? `Focus by day and hour${estimate}. Most focus on ${DAY_LONG[peak.day]} around ${hourLabel(peak.hour)}.`
     : "Focus by day and hour. No focus time tracked this week.";
   const rows = DAY_SHORT.map((d, i) => {
     const row = grid.minutes[i];
@@ -30,10 +32,10 @@ export function BestHours({ grid, compact = false }: { grid: HeatGrid; compact?:
   });
 
   return (
-    <Card title="Your best hours" titleId="best-hours-title" meta={<Badge>Preview</Badge>}>
+    <Card title="Your best hours" titleId="best-hours-title" meta={grid.estimated ? <Badge>Preview</Badge> : undefined}>
       {asTable ? (
         <DataTable
-          caption="Focus by day, estimated from your sessions"
+          caption={grid.estimated ? "Focus by day, estimated from your sessions" : "Deep focus by day"}
           rowKey={(r) => r.key}
           rows={rows}
           columns={[
@@ -71,7 +73,7 @@ export function BestHours({ grid, compact = false }: { grid: HeatGrid; compact?:
           {asTable ? "View as chart" : "View as table"}
         </button>
       </div>
-      <p className={styles.note}>Estimated from your sessions.</p>
+      {grid.estimated && <p className={styles.note}>Estimated from your sessions.</p>}
     </Card>
   );
 }

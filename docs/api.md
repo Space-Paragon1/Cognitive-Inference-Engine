@@ -406,6 +406,32 @@ Returns an array of recent load scores for charting.
 }
 ```
 
+### `GET /timeline/stats/hourly`
+
+Minutes observed and minutes in deep focus for each hour of the student's day,
+with the average load: the data behind "Your best hours". Hours and dates are
+local to `tz`, so a week of rows maps straight onto weekday and hour,
+daylight-saving changes included. Only hours with observed time are listed.
+
+**Query parameters**
+
+| Param | Type | Description |
+|---|---|---|
+| `since` | float | Unix timestamp lower bound (default: 7 days before `until`) |
+| `until` | float | Unix timestamp upper bound (default: now) |
+| `tz` | string | IANA time zone, such as `Europe/London` (default `UTC`). An unknown zone gives 422 |
+
+**Response**
+```json
+[
+  { "date": "2026-12-07", "hour": 9, "minutes": 52.4, "focus_minutes": 38.0, "avg_load_score": 0.57 }
+]
+```
+
+Each of the engine's ticks counts for the time until the next one, so ticks
+thinned to one a minute after 7 days still add up; a wait over 90 seconds is a
+gap, not observed time. Signed-in students only.
+
 ---
 
 ## Settings

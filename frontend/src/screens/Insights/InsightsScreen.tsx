@@ -7,7 +7,7 @@ import { hasData, useLive } from "../../live/LiveState";
 import { useSettings } from "../../live/SettingsState";
 import { useWeek } from "../../live/useWeek";
 import { pct, pctNum } from "../../lib/format";
-import { addDays, bestWindow, dateKey, dayRows, heatGrid, hours, kpis, reflection, weekLabel } from "../../lib/insights";
+import { addDays, bestWindow, dateKey, dayRows, heatGrid, heatGridFromHours, hours, kpis, reflection, weekLabel } from "../../lib/insights";
 import type { DayRow, Kpis } from "../../lib/insights";
 import { navigate } from "../../lib/router";
 import type { StatTileProps } from "../../types/ui";
@@ -79,7 +79,7 @@ export function InsightsScreen() {
     const last = week.data.lastWeek.filter((d) => d.date <= upTo);
     const lastFocus = week.data.lastWeek.length ? last.reduce((a, d) => a + d.focus_minutes, 0) : null;
     const k = kpis(days, lastFocus);
-    const grid = heatGrid(week.data.sessions, week.start);
+    const grid = week.data.hours ? heatGridFromHours(week.data.hours, week.start) : heatGrid(week.data.sessions, week.start);
     const bestHours = k.best ? bestWindow(grid.minutes[k.best.index]) : null;
     return { days, k, grid, bestHours, reflection: reflection(days, grid, thresholds.high) };
   }, [week.data, week.start, offset, thresholds.high]);

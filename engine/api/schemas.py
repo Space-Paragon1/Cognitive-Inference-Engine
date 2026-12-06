@@ -211,6 +211,14 @@ class DailyStatsOut(BaseModel):
     context_distribution: Dict[str, float]
 
 
+class HourlyStatsOut(BaseModel):
+    date: str = Field(description="Local date, YYYY-MM-DD, in the requested time zone")
+    hour: int = Field(description="Local hour, 0-23")
+    minutes: float = Field(description="Minutes observed in this hour")
+    focus_minutes: float = Field(description="Of those, minutes in deep focus")
+    avg_load_score: float
+
+
 # ── Pomodoro ───────────────────────────────────────────────────────────────
 
 class PomodoroStateOut(BaseModel):

@@ -5,12 +5,16 @@ Every query is scoped to the signed-in user.
 
 from __future__ import annotations
 
+import time
+from datetime import tzinfo
 from typing import List, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from ...api.schemas import DailyStatsOut, SessionSummaryOut, TimelineEntryOut
+from ...api.schemas import DailyStatsOut, HourlyStatsOut, SessionSummaryOut, TimelineEntryOut
 from ...auth.service import get_current_user
+from ...config import config
 from ...db.users import UserRecord
 
 router = APIRouter(prefix="/timeline", tags=["timeline"])
@@ -97,6 +101,50 @@ def get_sessions(
             dominant_context=s.dominant_context,
         )
         for s in sessions
+    ]
+
+
+def _zone(name: str) -> tzinfo:
+    """An IANA time zone ("Europe/London"), or 422."""
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail=f"Unknown time zone: {name!r}")
+
+
+@router.get("/stats/hourly", response_model=List[HourlyStatsOut])
+def get_hourly_stats(
+    since: Optional[float] = Query(default=None, description="Unix timestamp lower bound"),
+    until: Optional[float] = Query(default=None, description="Unix timestamp upper bound"),
+    tz: str = Query(default="UTC", max_length=64, description="IANA time zone for dates and hours"),
+    user: UserRecord = Depends(get_current_user),
+    timeline=Depends(_get_timeline),
+):
+    """
+    Minutes observed and minutes in deep focus for each hour of the student's
+    day ("Your best hours"), with the average load. Hours are local to ``tz``,
+    so a week of rows maps straight onto weekday and hour. Only hours with
+    observed time are listed. Defaults to the last 7 days.
+    """
+    zone = _zone(tz)
+    until = time.time() if until is None else until
+    since = until - 7 * 86400 if since is None else since
+    stats = timeline.get_hourly_stats(
+        since=since,
+        until=until,
+        tz=zone,
+        user_id=user.id,
+        tick_s=config.inference_interval_ms / 1000,
+    )
+    return [
+        HourlyStatsOut(
+            date=h.date,
+            hour=h.hour,
+            minutes=h.minutes,
+            focus_minutes=h.focus_minutes,
+            avg_load_score=h.avg_load_score,
+        )
+        for h in stats
     ]
 
 

@@ -149,6 +149,17 @@ export interface DailyStats {
   context_distribution: Record<string, number>;
 }
 
+/** One local hour of one local date, from GET /timeline/stats/hourly. */
+export interface HourlyStats {
+  /** YYYY-MM-DD in the time zone asked for. */
+  date: string;
+  /** 0–23 in that time zone. */
+  hour: number;
+  minutes: number;
+  focus_minutes: number;
+  avg_load_score: number;
+}
+
 export interface ActionDirective {
   action_type: string;
   params: Record<string, unknown>;

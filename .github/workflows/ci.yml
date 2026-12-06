@@ -38,6 +38,13 @@ jobs:
       - name: Tests
         run: pytest -q
 
+      - name: The engine image has time zones
+        # Hourly stats are local to the student's time zone (zoneinfo reads the
+        # image's tz database), so check the Dockerfile's base image has one.
+        run: |
+          base=$(grep -m1 '^FROM' Dockerfile | cut -d' ' -f2)
+          docker run --rm "$base" python -c "from zoneinfo import ZoneInfo as Z; Z('America/New_York'); Z('Asia/Kolkata'); print('ok')"
+
   app:
     name: App (types, lint, tests, build)
     runs-on: ubuntu-latest
