@@ -63,6 +63,8 @@ export interface PomodoroState {
   remaining_seconds: number;
   sessions_completed: number;
   duration_seconds: number;
+  /** The phase is paused; remaining_seconds holds still until it resumes. */
+  paused: boolean;
 }
 
 export interface SessionSummary {

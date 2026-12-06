@@ -393,7 +393,8 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/pomodoro` | GET | Pomodoro state |
 | `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
 | `/actions/pomodoro/stop` | POST | Stop Pomodoro |
-| `/actions/dnd` | POST | Toggle Do Not Disturb |
+| `/actions/pomodoro/pause`, `/resume`, `/skip` | POST | Pause or resume the current phase, or end it now |
+| `/actions/dnd` | GET, POST | Read or set Do Not Disturb (stored per student) |
 | `/timeline` | GET | Query cognitive timeline |
 | `/timeline/load-history` | GET | Rolling load score array |
 | `/timeline/sessions` | GET | Detected work sessions |

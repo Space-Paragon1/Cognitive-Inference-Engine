@@ -147,6 +147,7 @@ class PomodoroStateOut(BaseModel):
     remaining_seconds: float
     sessions_completed: int
     duration_seconds: int
+    paused: bool = False
 
 # ── Devices ────────────────────────────────────────────────────────────────
 
@@ -188,4 +189,8 @@ class DnDRequest(BaseModel):
 
 class DnDOut(BaseModel):
     enabled: bool
-    ok: bool
+    ok: bool = Field(..., description="True when the computer's own setting changed too")
+
+
+class DnDStateOut(BaseModel):
+    enabled: bool

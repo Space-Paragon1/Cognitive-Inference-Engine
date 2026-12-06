@@ -9,7 +9,7 @@ import { exitApp, useHardwareBack } from "./lib/backStack";
 import { navigate, parentRoute, useRoute } from "./lib/router";
 import { DirectivesProvider } from "./live/DirectivesState";
 import { LiveStateProvider, useLive } from "./live/LiveState";
-import { PrefsProvider } from "./live/PrefsState";
+import { PrefsProvider, usePrefs } from "./live/PrefsState";
 import { SettingsProvider } from "./live/SettingsState";
 import { TasksProvider } from "./live/TasksState";
 import { TimerProvider } from "./live/TimerState";
@@ -68,6 +68,18 @@ function SignedIn() {
   const { user, logout } = useAuth();
   const authFailed = useLive((s) => s.authFailed);
   const [onboarding, setOnboarding] = useState(() => !!user && onboardingDue(user));
+  const { refreshDnd } = usePrefs();
+
+  // Do Not Disturb follows the account: read it on sign-in and whenever the app
+  // comes back to the front, in case another device changed it.
+  useEffect(() => {
+    refreshDnd();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshDnd();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [refreshDnd]);
 
   // The socket refused our token (4001): the session has ended on the engine.
   useEffect(() => {

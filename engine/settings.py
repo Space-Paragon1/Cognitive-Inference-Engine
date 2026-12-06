@@ -27,6 +27,7 @@ DEFAULTS: Dict[str, Any] = {
     "high_load_threshold": 0.75,     # load >= this → "high"
     "fatigue_threshold":   0.85,     # load >= this → "fatigue / overload"
     "session_gap_minutes": 10,       # idle gap that splits sessions
+    "dnd_enabled":         False,    # Do Not Disturb, set with POST /actions/dnd
 }
 
 SettingsProvider = Callable[[], Dict[str, Any]]
@@ -42,6 +43,10 @@ def coerce(values: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for k, v in values.items():
         if k in DEFAULTS:
+            if isinstance(DEFAULTS[k], bool):
+                if isinstance(v, bool):  # bool("false") would be True
+                    out[k] = v
+                continue
             try:
                 out[k] = type(DEFAULTS[k])(v)
             except (TypeError, ValueError):

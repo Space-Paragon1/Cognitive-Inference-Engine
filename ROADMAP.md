@@ -77,8 +77,10 @@ Status: the web app is live at https://pretty-grace-production-e75e9439.up.railw
 
 The app already has controls for each of these; today they fall back to on-device workarounds.
 
-- [ ] Pomodoro pause, resume and skip
-- [ ] Read the current Do Not Disturb setting
+Status: on `roadmap/phase-3-engine-api`.
+
+- [x] Pomodoro pause, resume and skip: the engine holds the time while paused, so every device shows the same timer, and skipping focus goes to its break
+- [x] Read the current Do Not Disturb setting: stored per student, so every device shows the same value
 - [ ] Complete a task and keep it (completed history); edit a task
 - [ ] Blocked-sites list: read and edit in Settings, served to the browser extension
 - [ ] Focus sessions with an id and start time; extend a session; passes counted on the engine; session type in Today's sessions

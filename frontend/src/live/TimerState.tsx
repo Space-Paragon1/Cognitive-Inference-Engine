@@ -8,6 +8,9 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import {
   getFocusState,
   getPomodoro,
+  pausePomodoro as apiPausePomodoro,
+  resumePomodoro as apiResumePomodoro,
+  skipPomodoro as apiSkipPomodoro,
   startFocus as apiStartFocus,
   startPomodoro as apiStartPomodoro,
   stopFocus as apiStopFocus,
@@ -15,6 +18,7 @@ import {
 } from "../api/client";
 import type { FocusState, PomodoroState } from "../types";
 import type { PomodoroPhase } from "../types/ui";
+import { useToast } from "../components/Toast";
 import { useLiveStore } from "./LiveState";
 
 export type Haptic = "light" | "medium";
@@ -54,8 +58,9 @@ interface TimerApi {
   error: boolean;
   startPomodoro: () => Promise<void>;
   stopPomodoro: () => Promise<void>;
-  pause: () => void;
-  resume: () => void;
+  pause: () => Promise<void>;
+  resume: () => Promise<void>;
+  /** End the current phase now: focus goes to its break, a break to the next focus. */
   skip: () => Promise<void>;
   startFocus: (minutes: number, blockTabs: boolean) => Promise<void>;
   stopFocus: () => Promise<void>;
@@ -114,8 +119,6 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [polledAt, setPolledAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
   const [rest, setRest] = useState(readRest);
-  const [paused, setPaused] = useState(false);
-  const [pausedRemaining, setPausedRemaining] = useState<number | null>(null);
   const [loadAtStart, setLoadAtStart] = useState<number | null>(null);
   const [confidenceAtStart, setConfidenceAtStart] = useState(1);
   const [focusAdded, setFocusAdded] = useState(0);
@@ -162,18 +165,16 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const s = live.get().state;
     setLoadAtStart(s ? s.load_score : null);
     setConfidenceAtStart(s?.confidence ?? 0);
-    setPaused(false);
-    setPausedRemaining(null);
     if (prev === null) return;
     if (prev === "work" && phase !== "idle") haptic("medium");
     listeners.current.forEach((l) => l({ from: prev, to: phase, sessionsCompleted: pomodoro?.sessions_completed ?? 0 }));
   }, [pomodoro?.phase, pomodoro?.sessions_completed, live]);
 
   const elapsed = Math.max(0, (now - polledAt) / 1000);
+  const paused = pomodoro?.paused ?? false;
+  // Count down between polls, except while idle or paused (the engine holds the time still).
   const pomodoroRemaining = pomodoro
-    ? paused && pausedRemaining != null
-      ? pausedRemaining
-      : Math.max(0, pomodoro.remaining_seconds - (pomodoro.phase === "idle" ? 0 : elapsed))
+    ? Math.max(0, pomodoro.remaining_seconds - (pomodoro.phase === "idle" || paused ? 0 : elapsed))
     : 0;
   const focusRemaining = focus?.active
     ? Math.max(0, (focus.duration_minutes - focus.elapsed_minutes) * 60 - elapsed)
@@ -189,34 +190,26 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const stopPomodoro = useCallback(async () => {
     await apiStopPomodoro();
-    setPaused(false);
     await refresh();
   }, [refresh]);
 
-  // TODO(backend): the engine has no pause endpoint. Pause freezes the countdown
-  // on screen only; the engine's own phase timer keeps running.
-  const pause = useCallback(() => {
+  // Pause, resume and skip act on the engine, so every device shows the same timer.
+  const pause = useCallback(async () => {
     haptic("light");
-    setPausedRemaining(pomodoroRemaining);
-    setPaused(true);
-  }, [pomodoroRemaining]);
-
-  const resume = useCallback(() => {
-    haptic("light");
-    setPaused(false);
-    setPausedRemaining(null);
-  }, []);
-
-  // During a break, "start" begins the next focus phase and keeps the count, so
-  // skipping a break is fully backed. TODO(backend): there is no way to end a
-  // focus phase early and go to its break, so skipping focus stops the Pomodoro.
-  const skip = useCallback(async () => {
-    const phase = pomodoro?.phase;
-    if (phase === "short_break" || phase === "long_break") await apiStartPomodoro();
-    else await apiStopPomodoro();
-    setPaused(false);
+    await apiPausePomodoro();
     await refresh();
-  }, [pomodoro?.phase, refresh]);
+  }, [refresh]);
+
+  const resume = useCallback(async () => {
+    haptic("light");
+    await apiResumePomodoro();
+    await refresh();
+  }, [refresh]);
+
+  const skip = useCallback(async () => {
+    await apiSkipPomodoro();
+    await refresh();
+  }, [refresh]);
 
   const startFocus = useCallback(
     async (minutes: number, blockTabs: boolean) => {
@@ -342,13 +335,19 @@ export function useTimer(): TimerApi {
 /** What the mini-player shows: the Pomodoro if it runs, else focus mode, else nothing. */
 export function useRunningTimer() {
   const t = useTimer();
+  const toast = useToast();
   if (t.pomodoro && t.pomodoro.phase !== "idle") {
+    const title = t.paused ? "Couldn't resume" : "Couldn't pause";
     return {
       phase: t.pomodoro.phase as PomodoroPhase,
       remainingSeconds: t.pomodoroRemaining,
       totalSeconds: t.pomodoro.duration_seconds,
       paused: t.paused,
-      toggle: t.paused ? t.resume : t.pause,
+      toggle: () => {
+        (t.paused ? t.resume() : t.pause()).catch(() =>
+          toast.show({ key: "pause", title, body: "Check your connection and try again.", tone: "critical" })
+        );
+      },
     };
   }
   if (t.focus?.active) {

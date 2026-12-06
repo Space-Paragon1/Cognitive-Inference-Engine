@@ -104,12 +104,35 @@ let tasks: Task[] =
 
 let focus: FocusState = { active: false, elapsed_minutes: 0, duration_minutes: 50, block_tabs: true, reason: "" };
 let focusStart = 0;
-let pomo: { phase: PomodoroState["phase"]; start: number; duration: number; done: number } = {
-  phase: "idle",
-  start: 0,
-  duration: 0,
-  done: 0,
-};
+let mockDnd = false;
+let pomo: {
+  phase: PomodoroState["phase"];
+  start: number;
+  duration: number;
+  done: number;
+  /** When it was paused (s), and the seconds spent paused before that. */
+  pausedAt: number | null;
+  pausedFor: number;
+} = { phase: "idle", start: 0, duration: 0, done: 0, pausedAt: null, pausedFor: 0 };
+
+function pomoElapsed() {
+  return pomo.phase === "idle" ? 0 : Math.max(0, (pomo.pausedAt ?? now()) - pomo.start - pomo.pausedFor);
+}
+
+function startPhase(phase: PomodoroState["phase"], duration: number) {
+  pomo = { ...pomo, phase, start: now(), duration, pausedAt: null, pausedFor: 0 };
+}
+
+/** End the current phase, as when its time runs out or the student skips it. */
+function advancePhase() {
+  if (pomo.phase === "work") {
+    pomo.done += 1;
+    const long = pomo.done % 4 === 0;
+    startPhase(long ? "long_break" : "short_break", long ? settings.long_break_seconds : settings.short_break_seconds);
+  } else {
+    startPhase("work", pomodoroMinutes(current.load_score) * 60);
+  }
+}
 
 function pomodoroMinutes(load: number) {
   if (load >= settings.fatigue_threshold) return 10;
@@ -119,25 +142,15 @@ function pomodoroMinutes(load: number) {
 }
 
 function pomodoroState(): PomodoroState {
-  if (pomo.phase !== "idle") {
-    const elapsed = now() - pomo.start;
-    if (elapsed >= pomo.duration) {
-      if (pomo.phase === "work") {
-        pomo.done += 1;
-        const long = pomo.done % 4 === 0;
-        pomo = { ...pomo, phase: long ? "long_break" : "short_break", start: now(), duration: long ? settings.long_break_seconds : settings.short_break_seconds };
-      } else {
-        pomo = { ...pomo, phase: "work", start: now(), duration: pomodoroMinutes(current.load_score) * 60 };
-      }
-    }
-  }
-  const elapsed = pomo.phase === "idle" ? 0 : now() - pomo.start;
+  if (pomo.phase !== "idle" && pomo.pausedAt == null && pomoElapsed() >= pomo.duration) advancePhase();
+  const elapsed = pomoElapsed();
   return {
     phase: pomo.phase,
     elapsed_seconds: Math.round(elapsed),
     remaining_seconds: pomo.phase === "idle" ? 0 : Math.max(0, Math.round(pomo.duration - elapsed)),
     sessions_completed: pomo.done,
     duration_seconds: pomo.duration,
+    paused: pomo.pausedAt != null,
   };
 }
 
@@ -368,10 +381,21 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     case "GET /actions/pomodoro":
       return json(pomodoroState());
     case "POST /actions/pomodoro/start":
-      pomo = { ...pomo, phase: "work", start: now(), duration: pomodoroMinutes(current.load_score) * 60 };
+      startPhase("work", pomodoroMinutes(current.load_score) * 60);
       return json(pomodoroState());
     case "POST /actions/pomodoro/stop":
-      pomo = { phase: "idle", start: 0, duration: 0, done: pomo.done };
+      pomo = { phase: "idle", start: 0, duration: 0, done: pomo.done, pausedAt: null, pausedFor: 0 };
+      return json(pomodoroState());
+    case "POST /actions/pomodoro/pause":
+    case "POST /actions/pomodoro/resume":
+    case "POST /actions/pomodoro/skip":
+      if (pomo.phase === "idle") return json({ detail: "No Pomodoro is running" }, 409);
+      if (path.endsWith("/pause") && pomo.pausedAt == null) pomo.pausedAt = now();
+      if (path.endsWith("/resume") && pomo.pausedAt != null) {
+        pomo.pausedFor += now() - pomo.pausedAt;
+        pomo.pausedAt = null;
+      }
+      if (path.endsWith("/skip")) advancePhase();
       return json(pomodoroState());
     case "GET /actions/tasks":
       return json({ tasks, recommended_duration_minutes: pomodoroMinutes(current.load_score) });
@@ -384,7 +408,10 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         load_score: current.load_score,
         context: current.context,
       });
+    case "GET /actions/dnd":
+      return json({ enabled: mockDnd });
     case "POST /actions/dnd":
+      mockDnd = body.enabled;
       return json({ enabled: body.enabled, ok: false });
     case "GET /settings":
       return json({ settings, defaults });
@@ -455,7 +482,7 @@ console.info(`[mock engine] scenario "${scenario}". Change with ?mock=live|high|
     clrMock.band("stuck") moves the live readings to another band (context toasts). */
 (window as unknown as { clrMock: unknown }).clrMock = {
   finishPhase() {
-    if (pomo.phase !== "idle") pomo = { ...pomo, start: now() - pomo.duration - 1 };
+    if (pomo.phase !== "idle") pomo = { ...pomo, start: now() - pomo.duration - pomo.pausedFor - 1, pausedAt: null };
   },
   band(name: string) {
     band = BAND[name] ?? band;

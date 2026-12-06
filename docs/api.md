@@ -220,6 +220,12 @@ Returns the routing engine's current recommended actions.
 |---|---|---|
 | `/actions/pomodoro` | GET | Get timer state |
 | `/actions/pomodoro/start` | POST | Start a work session (duration set by load score) |
+| `/actions/pomodoro/stop` | POST | Stop and return to idle (the finished-session count is kept) |
+| `/actions/pomodoro/pause` | POST | Freeze the current phase; time paused doesn't count. 409 when idle |
+| `/actions/pomodoro/resume` | POST | Continue a paused phase. 409 when idle |
+| `/actions/pomodoro/skip` | POST | End the current phase now: focus goes to its break and counts as finished, a break goes to the next focus. 409 when idle |
+
+Pausing or resuming twice changes nothing. Skipping a paused phase starts the next one running.
 
 **Pomodoro state response**
 ```json
@@ -228,11 +234,21 @@ Returns the routing engine's current recommended actions.
   "elapsed_seconds": 423.1,
   "remaining_seconds": 1076.9,
   "sessions_completed": 2,
-  "duration_seconds": 1500
+  "duration_seconds": 1500,
+  "paused": false
 }
 ```
 
 `phase` values: `work` `short_break` `long_break` `idle`
+
+### Do Not Disturb
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/actions/dnd` | GET | The student's setting: `{"enabled": false}`. The same on every device |
+| `/actions/dnd` | POST | `{"enabled": true}` turns it on and remembers it |
+
+The POST answers `{"enabled": true, "ok": false}`. `ok` is true only when the engine runs on the student's own computer and changed that computer's setting too; a hosted engine never touches its server's OS. The apps pause CLR's own alerts while it is on either way.
 
 ---
 

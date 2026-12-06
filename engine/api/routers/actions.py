@@ -8,13 +8,14 @@ block tabs and its popup can start/stop a session.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ...api.schemas import (
     ActionDirectiveOut,
     ActiveActionsOut,
     DnDOut,
     DnDRequest,
+    DnDStateOut,
     FocusModeRequest,
     FocusModeStateOut,
     PomodoroStateOut,
@@ -24,6 +25,7 @@ from ...api.schemas import (
 )
 from ...auth.service import get_current_user
 from ...config import config
+from ...db.users import UserRecord
 from ...router.scheduler import Difficulty, Task
 from ...runtime import UserEngine
 from ..deps import principal_engine, user_engine
@@ -48,6 +50,7 @@ def _pomodoro_out(state) -> PomodoroStateOut:
         remaining_seconds=state.remaining_seconds(),
         sessions_completed=state.sessions_completed,
         duration_seconds=state.duration_seconds,
+        paused=state.paused,
     )
 
 
@@ -156,15 +159,51 @@ def start_pomodoro(engine: UserEngine = Depends(user_engine)):
     return _pomodoro_out(engine.pomodoro.start_work(load))
 
 
+def _running(engine: UserEngine) -> None:
+    if not engine.pomodoro.is_busy:
+        raise HTTPException(status_code=409, detail="No Pomodoro is running")
+
+
+@router.post("/pomodoro/pause", response_model=PomodoroStateOut)
+def pause_pomodoro(engine: UserEngine = Depends(user_engine)):
+    """Freeze the current phase; time paused doesn't count toward it."""
+    _running(engine)
+    return _pomodoro_out(engine.pomodoro.pause())
+
+
+@router.post("/pomodoro/resume", response_model=PomodoroStateOut)
+def resume_pomodoro(engine: UserEngine = Depends(user_engine)):
+    _running(engine)
+    return _pomodoro_out(engine.pomodoro.resume())
+
+
+@router.post("/pomodoro/skip", response_model=PomodoroStateOut)
+def skip_pomodoro(engine: UserEngine = Depends(user_engine)):
+    """End the current phase now: focus goes to its break, a break to the next focus."""
+    _running(engine)
+    load = engine.aggregator.current_state()["load_score"]
+    return _pomodoro_out(engine.pomodoro.skip(load))
+
+
 # ── Do Not Disturb ──────────────────────────────────────────────────────────
 
-@router.post("/dnd", response_model=DnDOut, dependencies=[Depends(get_current_user)])
-def set_dnd(body: DnDRequest):
+@router.get("/dnd", response_model=DnDStateOut)
+def get_dnd(request: Request, user: UserRecord = Depends(get_current_user)):
+    """The student's Do Not Disturb setting, the same on every device."""
+    return DnDStateOut(enabled=request.app.state.settings_store.get(user.id)["dnd_enabled"])
+
+
+@router.post("/dnd", response_model=DnDOut)
+def set_dnd(body: DnDRequest, request: Request, user: UserRecord = Depends(get_current_user)):
     """
-    Suppress or restore OS-level Do Not Disturb / Focus Assist.
-    Only meaningful when the engine runs on the student's own machine; a
-    hosted engine reports ok=false instead of touching the server's OS.
+    Turn Do Not Disturb on or off for the student, and remember it.
+
+    The apps pause CLR's own alerts while it's on. When the engine runs on the
+    student's own computer it also changes the computer's setting (Focus
+    Assist, Focus, and so on); a hosted engine reports ok=false instead of
+    touching the server's OS.
     """
+    request.app.state.settings_store.update(user.id, {"dnd_enabled": body.enabled})
     if config.is_production:
         return DnDOut(enabled=body.enabled, ok=False)
     from ...actions.notifications import NotificationController

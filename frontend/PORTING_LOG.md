@@ -118,7 +118,7 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **More on wider screens** redirects to Now: the sidebar already holds everything More lists.
 - **Expired sessions**: a WebSocket close with 4001 signs the student out and flags the sign-in page to say the session ended.
 - **Sources** count as sending when the engine heard from them in the last 2 minutes (`CognitiveState.sources`).
-- **Shared data providers** (`src/live/`): `SettingsState` (400 ms debounced saves, queued offline), `TimerState` (polls focus and Pomodoro every 2 s, counts down locally each second; remembers the last focus length, default 50 min), `TasksState` (polls every 5 s; adds and completions apply at once and queue while offline or after a failed save), `DirectivesState` (polls every 4 s, diffs by `action_type`, keeps each directive's "since" time), `PrefsState` (theme and Do Not Disturb).
+- **Shared data providers** (`src/live/`): `SettingsState` (400 ms debounced saves, queued offline), `TimerState` (polls focus and Pomodoro every 2 s, counts down locally each second; remembers the last focus length, default 50 min), `TasksState` (polls every 5 s; adds and completions apply at once and queue while offline or after a failed save), `DirectivesState` (polls every 4 s, diffs by `action_type`, keeps each directive's "since" time), `PrefsState` (theme, and Do Not Disturb read from the engine on sign-in and when the app returns to the front).
 - **Directive reasons** are written in `src/lib/directives.ts` from voice.md's table, filled with live numbers and task titles ("Next Pomodoro is 15 min because your load is high (78%)").
 - **Skip link** ("Skip to content") added at the top of the shell; after each navigation, focus moves to the new page's `<h1>`.
 
@@ -213,10 +213,8 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 
 ## Needs backend
 
-- **Pomodoro pause, resume and skip.** The API has only `POST /actions/pomodoro/start` and `/stop`. The Timer shows Pause/Resume and Skip as the design asks. Until the engine has endpoints, pause is held locally in the Focus screen (`// TODO(backend)` in `ControlPanel`), and Skip stops the current phase.
 - **Pausing a directive.** The design's directive actions ("Pause" on Notifications silenced, "Edit" on Distracting tabs blocked, "Undo" on Hard tasks deferred) need endpoints to pause one directive, list and edit blocked sites, and override the deferral. Cards show only the actions the API can back: Start break and Open or Start (which open Focus and Tasks).
 - **User-facing directive reasons.** The engine's `reason` strings are written for developers ("Student is stuck — eliminate interruptions"). The UI writes its own reasons from `action_type`, `params` and the live state, in the voice.md wording (`src/lib/directives.ts`). The engine could send these strings itself.
-- **Do Not Disturb state.** There is `POST /actions/dnd` but no way to read the current value, so the app remembers the last value set on this device (`clr_dnd` in localStorage, `// TODO(backend)` in `src/live/PrefsState.tsx`).
 - **Extending a focus session.** "Add 10 min" restarts focus mode with the time left plus 10 minutes (`// TODO(backend)` in `src/live/TimerState.tsx`); an extend endpoint would keep the original start time.
 - **Completing a task.** The API can only delete a task, so "complete" deletes it and Undo adds it back with the same id. Completed tasks aren't kept anywhere, so nothing can report them later.
 - **Raw events in the timeline.** The engine writes only its own `inference_tick` rows to the timeline; source events (tab switches, compile errors, idle) are used for inference and dropped. The event log shows whatever non-tick rows exist (so it fills in as soon as the engine stores them) and, until then, the engine-derived rows (context changes, threshold crossings, start, peak, end).

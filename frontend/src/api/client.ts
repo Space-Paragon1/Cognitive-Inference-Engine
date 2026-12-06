@@ -190,6 +190,10 @@ export const stopFocus = () => post<FocusState>("/actions/focus/stop");
 export const getPomodoro = () => get<PomodoroState>("/actions/pomodoro");
 export const startPomodoro = () => post<PomodoroState>("/actions/pomodoro/start");
 export const stopPomodoro = () => post<PomodoroState>("/actions/pomodoro/stop");
+export const pausePomodoro = () => post<PomodoroState>("/actions/pomodoro/pause");
+export const resumePomodoro = () => post<PomodoroState>("/actions/pomodoro/resume");
+/** End the current phase now: focus goes to its break, a break to the next focus. */
+export const skipPomodoro = () => post<PomodoroState>("/actions/pomodoro/skip");
 
 export const getTasks = () => get<TaskQueue>("/actions/tasks");
 export const addTask = (task: Omit<Task, "tags"> & { tags?: string[] }) =>
@@ -227,5 +231,7 @@ export function engineUrlForPlugins(): string {
 
 // ── Do Not Disturb ──────────────────────────────────────────────────────────
 
+/** The student's Do Not Disturb setting, the same on every device. */
+export const getDnD = () => get<{ enabled: boolean }>("/actions/dnd");
 export const setDnD = (enabled: boolean) =>
   post<{ enabled: boolean; ok: boolean }>("/actions/dnd", { enabled });

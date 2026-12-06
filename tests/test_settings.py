@@ -64,6 +64,7 @@ class TestSettingsDefaults:
             "high_load_threshold",
             "fatigue_threshold",
             "session_gap_minutes",
+            "dnd_enabled",
         }
         assert set(DEFAULTS.keys()) == expected
 

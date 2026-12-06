@@ -1,12 +1,12 @@
-/* Small per-device preferences: the theme, Do Not Disturb, which alerts this device
-   shows, and vibration. Do Not Disturb always pauses CLR's own non-urgent alerts
-   (context toasts and notifications); the engine also silences the OS when it runs
-   on this machine. */
+/* Preferences: the theme, which alerts this device shows and vibration stay on this
+   device; Do Not Disturb follows the account (the engine stores it). Do Not Disturb
+   always pauses CLR's own non-urgent alerts (context toasts and notifications); the
+   engine also silences the OS when it runs on this machine. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
-import { setDnD as apiSetDnD } from "../api/client";
+import { getDnD as apiGetDnD, setDnD as apiSetDnD } from "../api/client";
 
 export type Theme = "light" | "dark";
 export type ThemeChoice = Theme | "system";
@@ -31,6 +31,8 @@ interface PrefsApi {
   /** "os": the engine changed the computer's setting too; "app": only CLR's own alerts
       are paused (a hosted engine can't reach the student's OS); "failed": nothing changed. */
   setDnd: (on: boolean) => Promise<"os" | "app" | "failed">;
+  /** Read Do Not Disturb from the engine (signed in only); keeps the last known value on failure. */
+  refreshDnd: () => Promise<void>;
   alerts: AlertPrefs;
   setAlerts: (patch: Partial<AlertPrefs>) => void;
   vibrate: boolean;
@@ -38,8 +40,7 @@ interface PrefsApi {
 }
 
 const THEME_KEY = "clr_theme";
-// TODO(backend): there is no GET for Do Not Disturb, so the last value the
-// student set is remembered on this device.
+// The engine's value is the truth; this copy shows it before the first read.
 const DND_KEY = "clr_dnd";
 const ALERTS_KEY = "clr_alerts";
 export const VIBRATE_KEY = "clr_vibrate";
@@ -161,6 +162,16 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const refreshDnd = useCallback(async () => {
+    try {
+      const { enabled } = await apiGetDnD();
+      write(DND_KEY, enabled ? "1" : "0");
+      setDndState(enabled);
+    } catch {
+      /* offline or signed out: keep the last known value */
+    }
+  }, []);
+
   const setAlerts = useCallback((patch: Partial<AlertPrefs>) => {
     setAlertsState((a) => {
       const next = { ...a, ...patch };
@@ -175,8 +186,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo(
-    () => ({ theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, alerts, setAlerts, vibrate, setVibrate }),
-    [theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, alerts, setAlerts, vibrate, setVibrate]
+    () => ({ theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate }),
+    [theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate]
   );
   return <PrefsContext.Provider value={api}>{children}</PrefsContext.Provider>;
 }

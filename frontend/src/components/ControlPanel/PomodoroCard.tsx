@@ -88,8 +88,8 @@ export function PomodoroCard({ size = 280 }: { size?: number }) {
           size={size}
           paused={t.paused}
           whyNode={why ? <Why text={why} /> : undefined}
-          onStart={t.resume}
-          onPause={t.pause}
+          onStart={() => t.resume().catch(fail("Couldn't resume"))}
+          onPause={() => t.pause().catch(fail("Couldn't pause"))}
           onSkip={() => t.skip().catch(fail("Couldn't skip"))}
           onStop={() => t.stopPomodoro().catch(fail("Couldn't stop the Pomodoro"))}
         />
