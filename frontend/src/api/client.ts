@@ -134,6 +134,22 @@ export async function forgotPassword(email: string): Promise<void> {
 
 export const resetPassword = (token: string, newPassword: string) => authPost<TokenResponse>("reset-password", { token, new_password: newPassword });
 
+/** "Export my data": a file the engine writes. 429 (with Retry-After) after 10 in an hour. */
+async function exportFile(path: string): Promise<string> {
+  const res = await fetch(`${API_ROOT}/auth/${path}`, { headers: authHeaders() });
+  if (!res.ok) {
+    const retry = Number(res.headers.get("Retry-After"));
+    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
+  }
+  return res.text();
+}
+
+/** Everything the engine stores about the student, as JSON. */
+export const getExport = () => exportFile("me/export");
+
+/** The whole timeline as CSV. */
+export const getTimelineCsv = () => exportFile("me/export/timeline.csv");
+
 /** Which account a reset link is for. 400 when it's used, replaced or past its hour. */
 export const checkResetLink = (token: string) => authPost<ResetLink>("reset-password/check", { token });
 

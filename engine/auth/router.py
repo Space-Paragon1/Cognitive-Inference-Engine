@@ -1,11 +1,15 @@
 """
-/auth — registration, login, current-user and onboarding endpoints.
+/auth — registration, login, the current user, onboarding and "Export my data".
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+import time
 
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
+
+from ..db.export import export_filename, export_head, export_json, export_timeline_csv
 from ..db.users import UserRecord, UsersDB
 from .email import send_password_reset
 from .ratelimit import client_ip, enforce
@@ -87,6 +91,44 @@ def onboarded(
     """
     current_user.onboarded_at = users_db.mark_onboarded(current_user.id)
     return _user_out(current_user)
+
+
+def _download(body, media_type: str, filename: str) -> StreamingResponse:
+    return StreamingResponse(
+        body,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/me/export")
+def export_my_data(request: Request, current_user: UserRecord = Depends(get_current_user)):
+    """
+    Everything CLR stores about the student, as one JSON file: the account,
+    settings, tasks, sessions, directive pauses, devices and the whole
+    timeline. Signed-in students only; at most 10 exports an hour.
+    """
+    enforce(request, "export_user", str(current_user.id))
+    db = request.app.state.db_engine
+    now = time.time()
+    head = export_head(db, current_user, now)
+    return _download(
+        export_json(db, head, current_user.id), "application/json", export_filename(now)
+    )
+
+
+@router.get("/me/export/timeline.csv")
+def export_my_timeline(request: Request, current_user: UserRecord = Depends(get_current_user)):
+    """The whole timeline as CSV, for a spreadsheet. Counts towards the same limit."""
+    enforce(request, "export_user", str(current_user.id))
+    return _download(
+        export_timeline_csv(request.app.state.db_engine, current_user.id),
+        "text/csv; charset=utf-8",
+        export_filename(time.time(), "timeline", "csv"),
+    )
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)

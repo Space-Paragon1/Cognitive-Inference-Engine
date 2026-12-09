@@ -6,7 +6,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
-import { engineUrlForPlugins } from "../../api/client";
+import { HttpError, engineUrlForPlugins } from "../../api/client";
 import { exportMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { useSettings } from "../../live/SettingsState";
@@ -14,6 +14,7 @@ import { usePrefs } from "../../live/PrefsState";
 import type { ThemeChoice } from "../../live/PrefsState";
 import { usePairing } from "../../live/usePairing";
 import { fullDate, initials, pct } from "../../lib/format";
+import { dateKey } from "../../lib/insights";
 import { MAX_BLOCKED_SITES, normalizeSite, siteCount } from "../../lib/sites";
 import { saveFile } from "../../lib/files";
 import { notificationPermission, requestNotifications } from "../../lib/notify";
@@ -439,7 +440,6 @@ export function AccountSection({ variant }: { variant: Variant }) {
 }
 
 export function PrivacySection({ variant }: { variant: Variant }) {
-  const { user } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -447,13 +447,14 @@ export function PrivacySection({ variant }: { variant: Variant }) {
   const doExport = async () => {
     setBusy(true);
     try {
-      const { json, csv } = await exportMyData(user);
-      const day = new Date().toISOString().slice(0, 10);
+      const { json, csv } = await exportMyData();
+      const day = dateKey(new Date());
       await saveFile(`clr-export-${day}.json`, json, "application/json");
       await saveFile(`clr-timeline-${day}.csv`, csv, "text/csv");
       toast.show({ title: "Your data is ready.", body: "Saved as JSON and CSV.", tone: "positive" });
-    } catch {
-      toast.show({ title: "Couldn't export your data.", body: "Check your connection and try again.", tone: "critical" });
+    } catch (err) {
+      const body = err instanceof HttpError && err.status === 429 ? "You can export 10 times an hour. Try again later." : "Check your connection and try again.";
+      toast.show({ title: "Couldn't export your data.", body, tone: "critical" });
     } finally {
       setBusy(false);
     }

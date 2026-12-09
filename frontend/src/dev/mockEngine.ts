@@ -597,6 +597,36 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       return json({ enabled: body.enabled, ok: false });
     case "GET /settings":
       return json({ settings, defaults });
+    case "GET /auth/me/export": {
+      // The engine's export, with the last day of the timeline.
+      const rows = timeline(now() - 86400, undefined, null, 5000).reverse();
+      const doc = {
+        format: "clr-export",
+        version: 1,
+        exported_at: new Date().toISOString(),
+        about: "Everything Cognitive Load Router stores about you. Times are Unix seconds (UTC).",
+        account: { id: 1, email: "sam@uni.edu", created_at: t0 - 86400 * 30, onboarded_at: t0 - 86400 * 30 + 600 },
+        settings: { values: settings, updated_at: t0 },
+        tasks: [...tasks, ...doneTasks].map((t) => ({ ...t, created_at: t0 - 86400 })),
+        timer_sessions: [],
+        directive_pauses: Object.entries(activePauses()).map(([action_type, until]) => ({ action_type, until })),
+        devices: devices.map(({ name, kind, created_at, last_seen_at }) => ({ name, kind, created_at, last_seen_at, revoked: false })),
+        password_reset_links: [],
+        pairing_codes: [],
+        timeline_count: rows.length,
+        timeline: rows.map(({ timestamp, source, event_type, load_score, context, metadata_json }) => ({ timestamp, source, event_type, load_score, context, metadata: JSON.parse(metadata_json) })),
+      };
+      return json(doc);
+    }
+    case "GET /auth/me/export/timeline.csv": {
+      const rows = timeline(now() - 86400, undefined, null, 5000).reverse();
+      const lines = rows.map((e) => {
+        const m = JSON.parse(e.metadata_json) as { site?: string; app?: string };
+        return [e.timestamp, new Date(e.timestamp * 1000).toISOString(), e.source, e.event_type, e.load_score.toFixed(4), e.context, m.site ?? "", m.app ?? ""].join(",");
+      });
+      const csv = ["timestamp,iso_time,source,event_type,load_score,context,site,app", ...lines].join("\n") + "\n";
+      return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8" } });
+    }
     case "PUT /settings":
       if (Array.isArray(body.blocked_sites)) {
         // Cleaned up the way the engine does it; a bad entry is refused.

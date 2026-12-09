@@ -62,6 +62,7 @@ def default_limiters() -> Dict[str, RateLimiter]:
         "forgot_ip": RateLimiter(20, 60 * 60),
         "claim_ip": RateLimiter(20, 15 * 60),
         "reset_ip": RateLimiter(30, 15 * 60),
+        "export_user": RateLimiter(10, 60 * 60),
     }
 
 

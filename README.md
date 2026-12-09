@@ -153,6 +153,8 @@ All API endpoints (except `/health`) require a JWT Bearer token.
 
 The reset link is valid for **1 hour**, and a newer link replaces it. Checking a link doesn't use it up. Both calls are limited to 30 per 15 minutes from one address.
 
+**Export my data:** `GET /auth/me/export` downloads everything CLR stores about the signed-in student as one JSON file: the account (never the password hash), settings, tasks (done ones too), focus and Pomodoro sessions, directive pauses, paired devices (never their tokens), when reset links and pairing codes were made (never the codes) and the whole timeline, one entry per line. `GET /auth/me/export/timeline.csv` gives the timeline as CSV, with the site or app name in its own column. Both stream, so a long history never sits in memory, and together they allow 10 downloads an hour per student. Paired devices can't use them.
+
 **Onboarding:** `GET /auth/me` includes `onboarded_at`, when the student finished or skipped onboarding (null until then). The app calls `POST /auth/me/onboarded` when they do, so no other device shows it again; calling it again keeps the first time.
 
 ---
@@ -375,6 +377,8 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/auth/login` | POST | — | Authenticate, returns JWT |
 | `/auth/me` | GET | required | Current user info, with `onboarded_at` |
 | `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
+| `/auth/me/export` | GET | required | Everything CLR stores about the student, as a JSON download |
+| `/auth/me/export/timeline.csv` | GET | required | The whole timeline as a CSV download |
 | `/auth/forgot-password` | POST | — | Send password-reset email |
 | `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
 | `/auth/reset-password` | POST | — | Set new password, returns JWT |
