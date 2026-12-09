@@ -1,5 +1,6 @@
 """
-/auth — registration, login, the current user, onboarding and "Export my data".
+/auth — registration, login, the current user, onboarding, "Export my data" and
+"Delete my data and account".
 """
 
 from __future__ import annotations
@@ -9,11 +10,13 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
+from ..db.erase import delete_account
 from ..db.export import export_filename, export_head, export_json, export_timeline_csv
 from ..db.users import UserRecord, UsersDB
 from .email import send_password_reset
 from .ratelimit import client_ip, enforce
 from .schemas import (
+    DeleteAccountRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
@@ -44,6 +47,9 @@ def register(
             detail="An account with that email already exists",
         )
     user = users_db.create_user(body.email, hash_password(body.password))
+    # Ids aren't reused, but if a restored database ever gives one out again,
+    # the new account mustn't be shut out with the deleted one.
+    request.app.state.engines.reopen(user.id)
     return TokenResponse(access_token=create_access_token(user.id))
 
 
@@ -129,6 +135,32 @@ def export_my_timeline(request: Request, current_user: UserRecord = Depends(get_
         "text/csv; charset=utf-8",
         export_filename(time.time(), "timeline", "csv"),
     )
+
+
+@router.post("/me/delete")
+def delete_my_account(
+    body: DeleteAccountRequest,
+    request: Request,
+    current_user: UserRecord = Depends(get_current_user),
+):
+    """
+    Delete the account and everything CLR stores about it: the timeline, tasks,
+    sessions, settings, directive pauses, paired devices (their tokens stop
+    working), pairing codes and reset links. Needs the password again; at most
+    5 tries in 15 minutes. Cannot be undone.
+    """
+    enforce(request, "delete_user", str(current_user.id))
+    if not verify_password(body.password, current_user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Password is incorrect")
+    # Stop its engine first, so nothing is written for it once the rows are gone.
+    registry = request.app.state.engines
+    registry.drop(current_user.id)
+    try:
+        removed = delete_account(request.app.state.db_engine, current_user.id)
+    except Exception:
+        registry.reopen(current_user.id)       # nothing was removed
+        raise
+    return {"deleted": True, "removed": removed}
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)

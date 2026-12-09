@@ -155,6 +155,8 @@ The reset link is valid for **1 hour**, and a newer link replaces it. Checking a
 
 **Export my data:** `GET /auth/me/export` downloads everything CLR stores about the signed-in student as one JSON file: the account (never the password hash), settings, tasks (done ones too), focus and Pomodoro sessions, directive pauses, paired devices (never their tokens), when reset links and pairing codes were made (never the codes) and the whole timeline, one entry per line. `GET /auth/me/export/timeline.csv` gives the timeline as CSV, with the site or app name in its own column. Both stream, so a long history never sits in memory, and together they allow 10 downloads an hour per student. Paired devices can't use them.
 
+**Delete my data and account:** `POST /auth/me/delete` with `{"password"}` removes the account and everything CLR stores about it (timeline, tasks, sessions, directive pauses, settings, paired devices, pairing codes and reset links) in one transaction. The password is asked for again: a wrong one gets 403 and removes nothing, and there are 5 tries per 15 minutes. The student's running engine is stopped first, so their paired devices and open `/state/ws` connections stop at once (the socket closes with 4001). Ids are never given out again, and a token issued before an account existed isn't accepted for it. Paired devices can't call it. In the app it's Settings → Privacy → Delete my data; without the app, the web app's `/delete-account` page signs in just for this and deletes the account (link the store listings to it).
+
 **Onboarding:** `GET /auth/me` includes `onboarded_at`, when the student finished or skipped onboarding (null until then). The app calls `POST /auth/me/onboarded` when they do, so no other device shows it again; calling it again keeps the first time.
 
 ---
@@ -379,6 +381,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
 | `/auth/me/export` | GET | required | Everything CLR stores about the student, as a JSON download |
 | `/auth/me/export/timeline.csv` | GET | required | The whole timeline as a CSV download |
+| `/auth/me/delete` | POST | required | `{"password"}`: delete the account and all its data; 403 if the password is wrong |
 | `/auth/forgot-password` | POST | — | Send password-reset email |
 | `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
 | `/auth/reset-password` | POST | — | Set new password, returns JWT |

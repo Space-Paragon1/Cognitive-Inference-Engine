@@ -30,6 +30,10 @@ const loadInsights = () => import("./screens/Insights/InsightsScreen");
 const HistoryScreen = lazy(() => loadHistory().then((m) => ({ default: m.HistoryScreen })));
 const InsightsScreen = lazy(() => loadInsights().then((m) => ({ default: m.InsightsScreen })));
 
+/* The web page for deleting an account without the app (/delete-account). The
+   web server answers every path with the app; the phone apps are always at /. */
+const DELETE_PAGE = window.location.pathname.replace(/\/+$/, "") === "/delete-account";
+
 export default function App() {
   const { user, loading } = useAuth();
   if (loading) {
@@ -44,7 +48,9 @@ export default function App() {
   return (
     <PrefsProvider>
       <ToastProvider>
-        {user ? (
+        {DELETE_PAGE ? (
+          <LoginPage deletePage />
+        ) : user ? (
           <LiveStateProvider key={user.id}>
             <SettingsProvider>
               <TimerProvider>

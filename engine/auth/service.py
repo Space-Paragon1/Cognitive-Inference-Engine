@@ -52,18 +52,43 @@ def verify_password(plain: str, hashed: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def create_access_token(user_id: int) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(days=config.jwt_expire_days)
-    payload = {"sub": str(user_id), "exp": expire}
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(days=config.jwt_expire_days)
+    payload = {"sub": str(user_id), "exp": expire, "iat": int(now.timestamp())}
     return jwt.encode(payload, config.jwt_secret, algorithm=_ALGORITHM)
 
 
-def _decode_token(token: str) -> Optional[int]:
+@dataclass
+class _Claims:
+    user_id: int
+    issued_at: Optional[int]      # tokens made before "iat" was added have none
+
+
+def _decode_token(token: str) -> Optional[_Claims]:
     try:
         payload = jwt.decode(token, config.jwt_secret, algorithms=[_ALGORITHM])
         user_id = payload.get("sub")
-        return int(user_id) if user_id is not None else None
+        if user_id is None:
+            return None
+        iat = payload.get("iat")
+        return _Claims(int(user_id), int(iat) if isinstance(iat, (int, float)) else None)
     except (JWTError, ValueError):
         return None
+
+
+def _user_for(claims: Optional[_Claims], users_db: UsersDB) -> Optional[UserRecord]:
+    """
+    The account a token is for. A token issued before the account existed was
+    for an earlier, deleted account with the same id, and is refused.
+    """
+    if claims is None:
+        return None
+    user = users_db.get_by_id(claims.user_id)
+    if user is None:
+        return None
+    if claims.issued_at is not None and claims.issued_at < int(user.created_at):
+        return None
+    return user
 
 
 # ---------------------------------------------------------------------------
@@ -90,10 +115,7 @@ def resolve_token(raw: str, users_db: UsersDB, devices_db: DevicesDB) -> Optiona
             return None
         devices_db.touch(device.id)
         return Principal(user=user, device=device)
-    user_id = _decode_token(raw)
-    if user_id is None:
-        return None
-    user = users_db.get_by_id(user_id)
+    user = _user_for(_decode_token(raw), users_db)
     return Principal(user=user) if user else None
 
 
@@ -143,10 +165,10 @@ def get_current_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Device tokens cannot access this endpoint",
         )
-    user_id = _decode_token(credentials.credentials)
-    if user_id is None:
+    claims = _decode_token(credentials.credentials)
+    if claims is None:
         raise _unauthorized("Invalid or expired token")
-    user = users_db.get_by_id(user_id)
+    user = _user_for(claims, users_db)
     if user is None:
         raise _unauthorized("User not found")
     return user

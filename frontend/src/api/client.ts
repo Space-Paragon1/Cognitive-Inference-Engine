@@ -150,6 +150,20 @@ export const getExport = () => exportFile("me/export");
 /** The whole timeline as CSV. */
 export const getTimelineCsv = () => exportFile("me/export/timeline.csv");
 
+/** Deletes the account and everything CLR stores about it. Needs the password again:
+    403 when it's wrong, 429 (with Retry-After) after 5 tries in 15 minutes. */
+export async function deleteAccount(password: string, token: string | null = getAuthToken()): Promise<void> {
+  const res = await fetch(`${API_ROOT}/auth/me/delete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const retry = Number(res.headers.get("Retry-After"));
+    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
+  }
+}
+
 /** Which account a reset link is for. 400 when it's used, replaced or past its hour. */
 export const checkResetLink = (token: string) => authPost<ResetLink>("reset-password/check", { token });
 

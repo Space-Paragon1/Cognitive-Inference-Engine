@@ -411,6 +411,12 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const onboarded = Number(sessionStorage.getItem("clr_mock_onboarded")) || (fresh ? null : created + 600);
       return json({ id: 1, email: "sam@uni.edu", created_at: created, onboarded_at: onboarded });
     }
+    if (path === "/auth/me/delete") {
+      // Password "wrong" (403) and "limit" (429) show the error states.
+      if (body?.password === "wrong") return json({ detail: "Password is incorrect" }, 403);
+      if (body?.password === "limit") return new Response(JSON.stringify({ detail: "Too many attempts. Please wait and try again." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "600" } });
+      return json({ deleted: true, removed: { users: 1 } });
+    }
     if (path === "/auth/forgot-password") return json({ detail: "If that email is registered, a reset link has been sent." });
     if (path === "/auth/reset-password/check") {
       if (body?.token === "expired") return json({ detail: "Reset link is invalid or has expired." }, 400);

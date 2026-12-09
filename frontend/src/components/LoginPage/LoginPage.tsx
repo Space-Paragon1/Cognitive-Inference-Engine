@@ -1,11 +1,13 @@
-/* Sign in, create account, forgot password and set a new password (ScreenAuth).
+/* Sign in, create account, forgot password, set a new password (ScreenAuth), and
+   the /delete-account page for deleting an account without the app.
    Desktop: the form on the left, the brand panel on the right. Phones: one column
    with the logo on top. Errors sit under their field and are announced; the
    submit button stays enabled and fields validate on blur and on submit. */
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ArrowLeft, CircleAlert, EyeOff, Gauge, Info, Lock, Mail, Smartphone, WifiOff } from "lucide-react";
-import { HttpError, checkResetLink, forgotPassword } from "../../api/client";
+import { ArrowLeft, CircleAlert, CircleCheck, EyeOff, Gauge, Info, Lock, Mail, Smartphone, Trash2, WifiOff } from "lucide-react";
+import { HttpError, checkResetLink, forgotPassword, login as signInOnce } from "../../api/client";
+import { deleteMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { exitApp, useHardwareBack } from "../../lib/backStack";
 import type { Icon } from "../../types/ui";
@@ -19,10 +21,12 @@ import { TextField } from "../TextField";
 import { EMAIL_PARTIAL, MIN_PASSWORD, PASSWORD_MISSING, PASSWORD_SHORT, emailError, strength, waitText } from "./validate";
 import styles from "./LoginPage.module.css";
 
-type Mode = "signin" | "create" | "forgot" | "reset";
+type Mode = "signin" | "create" | "forgot" | "reset" | "delete";
 
 /** Set by App when the engine ends the session (socket closed with 4001). */
 export const SESSION_EXPIRED_KEY = "clr_session_expired";
+/** Set by Settings when the account has just been deleted. */
+export const ACCOUNT_DELETED_KEY = "clr_account_deleted";
 const TITLE_ID = "auth-title";
 /** Seconds before "Resend" is allowed again. */
 const RESEND_WAIT = 60;
@@ -45,13 +49,23 @@ function clearResetToken() {
   url.searchParams.delete("token");
   window.history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
-function takeExpiredFlag(): boolean {
+type Notice = "expired" | "deleted" | null;
+/* Read here and cleared in an effect: React may run a state initializer twice,
+   and one that removed the flag would lose it the second time. */
+function readNotice(): Notice {
   try {
-    const v = sessionStorage.getItem(SESSION_EXPIRED_KEY) === "1";
-    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
-    return v;
+    if (sessionStorage.getItem(ACCOUNT_DELETED_KEY) === "1") return "deleted";
+    return sessionStorage.getItem(SESSION_EXPIRED_KEY) === "1" ? "expired" : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+function clearNotice() {
+  try {
+    sessionStorage.removeItem(ACCOUNT_DELETED_KEY);
+    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+  } catch {
+    /* storage blocked */
   }
 }
 
@@ -73,12 +87,13 @@ function focusField(id: string) {
   window.setTimeout(() => document.getElementById(id)?.focus(), 0);
 }
 
-export function LoginPage() {
+export function LoginPage({ deletePage = false }: { deletePage?: boolean }) {
   const [token] = useState(readResetToken);
-  const [mode, setMode] = useState<Mode>(token ? "reset" : "signin");
+  const [mode, setMode] = useState<Mode>(deletePage ? "delete" : token ? "reset" : "signin");
   const [email, setEmail] = useState("");
-  const [expired] = useState(takeExpiredFlag);
+  const [notice] = useState(readNotice);
   const first = useRef(true);
+  useEffect(clearNotice, []);
 
   const go = (m: Mode) => {
     if (m !== "reset" && mode === "reset") clearResetToken();
@@ -111,7 +126,8 @@ export function LoginPage() {
         onBack={() => go("signin")}
       />
     );
-  else form = <SignInForm email={email} setEmail={setEmail} expired={expired} onForgot={() => go("forgot")} onCreate={() => go("create")} />;
+  else if (mode === "delete") form = <DeleteAccountForm onBack={() => window.location.assign("/")} />;
+  else form = <SignInForm email={email} setEmail={setEmail} notice={notice} onForgot={() => go("forgot")} onCreate={() => go("create")} />;
 
   return (
     <div className={styles.page}>
@@ -162,7 +178,7 @@ interface EmailProps {
   setEmail: (v: string) => void;
 }
 
-function SignInForm({ email, setEmail, expired, onForgot, onCreate }: EmailProps & { expired: boolean; onForgot: () => void; onCreate: () => void }) {
+function SignInForm({ email, setEmail, notice, onForgot, onCreate }: EmailProps & { notice: Notice; onForgot: () => void; onCreate: () => void }) {
   const { login } = useAuth();
   const [password, setPassword] = useState("");
   const [seen, setSeen] = useState({ email: false, password: false });
@@ -194,7 +210,8 @@ function SignInForm({ email, setEmail, expired, onForgot, onCreate }: EmailProps
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      {expired && <Banner tone="caution" icon={Info} title="You were signed out." body="Sign in again to carry on. Your data is safe." />}
+      {notice === "expired" && <Banner tone="caution" icon={Info} title="You were signed out." body="Sign in again to carry on. Your data is safe." />}
+      {notice === "deleted" && <Banner tone="positive" icon={CircleCheck} title="Your account is deleted." body="Everything CLR stored about you is gone." />}
       <Heading title="Welcome back" sub="Sign in to pick up where you left off." />
       <TextField
         id="signin-email"
@@ -557,6 +574,117 @@ function ResetForm({ token, onExpired, onBack }: { token: string; onExpired: (ac
       <LinkButton block onClick={onBack}>
         <ArrowLeft size={16} aria-hidden="true" />
         Back to sign in
+      </LinkButton>
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/* /delete-account: delete an account from the web, without the app (the store
+   listings link here). It signs in just for this, keeps nothing on the device,
+   and asks for DELETE typed out, like the sheet in Settings. */
+function DeleteAccountForm({ onBack }: { onBack: () => void }) {
+  const { user, logout } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [typed, setTyped] = useState("");
+  const [seen, setSeen] = useState({ email: false, password: false, typed: false });
+  const [wrong, setWrong] = useState(false);
+  const [issue, setIssue] = useState<FormIssue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const armed = typed.trim() === "DELETE";
+
+  const emailErr = seen.email ? emailError(email) : undefined;
+  const pwErr = wrong ? "That email and password do not match. Check both and try again." : seen.password && !password ? PASSWORD_MISSING : undefined;
+  const typedErr = seen.typed && !armed ? "Type DELETE in capitals to confirm." : undefined;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSeen({ email: true, password: true, typed: true });
+    setWrong(false);
+    setIssue(null);
+    if (emailError(email)) return focusField("delete-email");
+    if (!password) return focusField("delete-password");
+    if (!armed) return focusField("delete-confirm");
+    setBusy(true);
+    try {
+      const { access_token } = await signInOnce(email.trim(), password);
+      await deleteMyData(password, access_token);
+    } catch (err) {
+      setBusy(false);
+      if (err instanceof HttpError && (err.status === 401 || err.status === 403 || err.status === 422)) {
+        setWrong(true);
+        focusField("delete-password");
+      } else setIssue(issueFor(err));
+      return;
+    }
+    // Signed in to that account in this browser too: it's gone, so sign out here.
+    if (user && user.email.toLowerCase() === email.trim().toLowerCase()) logout();
+    setDone(true);
+    focusField(TITLE_ID);
+  };
+
+  if (done) {
+    return (
+      <div className={styles.form} role="status">
+        <Heading title="Your account is deleted." sub="Everything CLR stored about you is gone: your sessions, events, tasks, settings and account. Your extensions are signed out." />
+        <LinkButton block onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to CLR
+        </LinkButton>
+      </div>
+    );
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <Heading title="Delete your account" sub="This permanently removes your sessions, events, tasks, settings and account from CLR. It cannot be undone. Signed in to the app? You can also do this in Settings, under Privacy." />
+      <TextField
+        id="delete-email"
+        label="Email"
+        type="email"
+        icon={Mail}
+        value={email}
+        onChange={setEmail}
+        onBlur={() => setSeen((s) => ({ ...s, email: email !== "" || s.email }))}
+        error={emailErr}
+        autoComplete="email"
+        inputMode="email"
+      />
+      <TextField
+        id="delete-password"
+        label="Password"
+        type="password"
+        icon={Lock}
+        value={password}
+        onChange={(v) => {
+          setPassword(v);
+          setWrong(false);
+        }}
+        onBlur={() => setSeen((s) => ({ ...s, password: s.password || password !== "" }))}
+        error={pwErr}
+        autoComplete="current-password"
+      />
+      <TextField
+        id="delete-confirm"
+        label="Type DELETE to confirm"
+        value={typed}
+        onChange={setTyped}
+        onBlur={() => setSeen((s) => ({ ...s, typed: s.typed || typed !== "" }))}
+        error={typedErr}
+        valid={armed}
+        help={armed ? "Confirmed." : undefined}
+        autoComplete="off"
+      />
+      <IssueBanner issue={issue} />
+      <Button type="submit" size="lg" block variant="danger" icon={Trash2} loading={busy} loadingLabel="Deleting…">
+        Delete my account
+      </Button>
+      <LinkButton block onClick={onBack}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        Keep my account
       </LinkButton>
     </form>
   );

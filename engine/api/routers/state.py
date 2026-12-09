@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from ...api.schemas import CognitiveStateOut
 from ...auth.service import resolve_token
-from ...runtime import UserEngine
+from ...runtime import AccountClosed, UserEngine
 from ..deps import principal_engine
 
 router = APIRouter(prefix="/state", tags=["state"])
@@ -60,6 +60,9 @@ async def state_websocket(websocket: WebSocket):
             payload = CognitiveStateOut(**engine.aggregator.current_state())
             await websocket.send_json(payload.model_dump())
             await asyncio.sleep(_WS_PUSH_INTERVAL_S)
+    except AccountClosed:
+        # The account was deleted: the apps sign out on 4001.
+        await _close(websocket, 4001)
     except (WebSocketDisconnect, RuntimeError):
         pass
 

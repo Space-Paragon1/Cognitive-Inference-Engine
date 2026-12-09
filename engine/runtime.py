@@ -14,7 +14,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from .actions.focus_mode import FocusModeController
 from .actions.pomodoro import AdaptivePomodoro
@@ -48,6 +48,10 @@ class UserEngine:
         return self.focus.is_busy or self.pomodoro.is_busy
 
 
+class AccountClosed(LookupError):
+    """The account was deleted: no engine is made for it again."""
+
+
 class EngineRegistry:
     def __init__(
         self,
@@ -67,11 +71,14 @@ class EngineRegistry:
         self._idle_ttl_s = idle_ttl_s
         self._control_os = control_os_notifications
         self._engines: Dict[int, UserEngine] = {}
+        self._closed: Set[int] = set()
         self._lock = threading.Lock()
 
     def get(self, user_id: int) -> UserEngine:
         """Return the user's engine, creating it on first use."""
         with self._lock:
+            if user_id in self._closed:
+                raise AccountClosed(user_id)
             engine = self._engines.get(user_id)
             if engine is None:
                 engine = self._create(user_id)
@@ -134,6 +141,20 @@ class EngineRegistry:
             for uid in stale:
                 del self._engines[uid]
         return len(stale)
+
+    def drop(self, user_id: int) -> None:
+        """
+        The account is being deleted: forget its engine (so it stops ticking and
+        writing) and never make another, even for a socket that is still open.
+        """
+        with self._lock:
+            self._closed.add(user_id)
+            self._engines.pop(user_id, None)
+
+    def reopen(self, user_id: int) -> None:
+        """Deleting the account failed, so it carries on."""
+        with self._lock:
+            self._closed.discard(user_id)
 
     def __len__(self) -> int:
         with self._lock:

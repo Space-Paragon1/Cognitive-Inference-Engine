@@ -41,6 +41,11 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class DeleteAccountRequest(BaseModel):
+    """The password again, so a token alone can't delete an account."""
+    password: str = Field(min_length=1, max_length=1024)
+
+
 class ResetCheckRequest(BaseModel):
     token: str = Field(min_length=1, max_length=256)
 

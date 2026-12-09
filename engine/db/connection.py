@@ -49,6 +49,9 @@ users_table = Table(
     Column("created_at", Float, nullable=False),
     # When the student finished (or skipped) onboarding; null until then.
     Column("onboarded_at", Float, nullable=True),
+    # An id is never given out again after its account is deleted (Postgres
+    # sequences already work this way; SQLite needs AUTOINCREMENT).
+    sqlite_autoincrement=True,
 )
 
 password_reset_table = Table(
@@ -216,3 +219,28 @@ def init_db(engine: Engine) -> None:
         if column not in {c["name"] for c in inspector.get_columns(table)}:
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}"))
+    _sqlite_users_autoincrement(engine)
+
+
+def _sqlite_users_autoincrement(engine: Engine) -> None:
+    """
+    A local SQLite database made before accounts could be deleted has a users
+    table without AUTOINCREMENT, so a deleted account's id could be given to the
+    next sign-up. SQLite can't alter that, so the table is rebuilt (same rows,
+    same ids) in one transaction.
+    """
+    if engine.dialect.name != "sqlite":
+        return
+    with engine.begin() as conn:
+        ddl = conn.execute(
+            text("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+        ).scalar()
+        if not ddl or "AUTOINCREMENT" in ddl.upper():
+            return
+        columns = ", ".join(c.name for c in users_table.columns)
+        conn.execute(text("ALTER TABLE users RENAME TO users_before_autoincrement"))
+        users_table.create(conn)
+        conn.execute(text(
+            f"INSERT INTO users ({columns}) SELECT {columns} FROM users_before_autoincrement"
+        ))
+        conn.execute(text("DROP TABLE users_before_autoincrement"))

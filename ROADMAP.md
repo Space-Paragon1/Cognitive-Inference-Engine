@@ -98,7 +98,7 @@ Status: on `roadmap/phase-3-engine-api`.
 Google Play and the App Store require account deletion and a privacy policy before they accept the app.
 
 - [x] Export my data: a full download of everything CLR stores. The engine writes it (`GET /auth/me/export`): the account, settings, tasks, sessions, directive pauses, paired devices, when reset links and pairing codes were made, and the whole timeline, with no password hash, tokens or codes. It used to be stitched together in the app and stopped at 30 days of timeline. The timeline also comes as CSV. Both stream, and a student can export 10 times an hour.
-- [ ] Delete my data and account, in the app and from a web page
+- [x] Delete my data and account, in the app and from a web page. Settings → Privacy → Delete my data asks for DELETE and the password, then removes the account and every row CLR keeps about it in one transaction (`POST /auth/me/delete`); the app signs out and says the account is deleted. `/delete-account` on the web app does the same without the app, for the store listings. The running engine is stopped first, so paired extensions and open connections are cut off at once, and an account id is never given out again. A wrong password removes nothing, and there are 5 tries every 15 minutes.
 - [ ] Privacy policy and terms pages, linked from sign-up, Settings and the store listings. **You:** review and approve the text.
 - [ ] Password-reset emails delivered. **You:** choose an email provider and add its keys on Railway.
 - [ ] Email verification on sign-up

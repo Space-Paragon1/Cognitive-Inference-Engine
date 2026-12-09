@@ -155,7 +155,7 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **Account** shows "Member since 3 November 2026" from `created_at` (the preview's "Signed in since" isn't something the API knows).
 - **Engine URL** under Connected sources, with Copy, kept from the old Connected devices panel because the browser and VS Code extensions ask for it.
 - **Export my data** downloads what the engine writes (`GET /auth/me/export` and `/auth/me/export/timeline.csv`): everything CLR stores, with the whole timeline, as one JSON file plus a timeline CSV (shared or downloaded like the other exports), named by the device's date. After 10 exports in an hour the toast says "You can export 10 times an hour. Try again later."
-- **Delete my data** follows the design (type DELETE to arm "Delete forever"), but the engine has no endpoint, so it calls a stub that changes nothing and the sheet says "Couldn't delete your data. This needs an update on our side. Nothing was removed."
+- **Delete my data** follows the design (type DELETE to arm "Delete forever") and also asks for the password, which the engine checks again (`POST /auth/me/delete`). A wrong one is a field error; nothing is removed on any error. When it's done the app signs out and the sign-in screen says "Your account is deleted." `/delete-account` is the same as a web page, without the app (email, password, DELETE), for the store listings; it is outside the design and built from the sign-in screen's parts.
 - **Zone strip on phones**: the high and fatigue segments drop their percentages (the sliders right below show them) and never clip their names.
 - **SourceCard `lastSeen`** is the full phrase ("12s ago"), as in index.d.ts; the card no longer adds its own "ago".
 - **More** (phones only) follows the ScreenSettings preview: History, Settings, Connected sources ("2 of 4 connected"), Help and feedback; Theme; account and Sign out. "Help and feedback" opens a sheet explaining what CLR reads and never reads; there is no feedback channel to send to yet.
@@ -222,7 +222,6 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 
 - **User-facing directive reasons.** The engine's `reason` strings are written for developers ("Student is stuck — eliminate interruptions"). The UI writes its own reasons from `action_type`, `params` and the live state, in the voice.md wording (`src/lib/directives.ts`). The engine could send these strings itself.
 - **Weekly reflection.** The design calls for an AI-written reflection plus feedback ("Not helpful"). Both need endpoints; the card is written from rules and marked Preview, and the feedback only hides the card on this device (`// TODO(backend)` in `components/Analytics/WeeklyReflection.tsx`).
-- **Delete my data and account.** No endpoint; `deleteMyData()` in `src/api/privacy.ts` is a stub that throws `NotAvailableError`, and the sheet says nothing was removed.
 - **Feedback.** "Help and feedback" has nowhere to send feedback, so it only explains what CLR reads.
 - **Terms and privacy policy.** No documents or URLs exist yet; the sign-up checkbox opens the in-app privacy summary.
 

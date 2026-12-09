@@ -1,9 +1,8 @@
-/* Privacy actions from Settings: export and delete.
+/* Privacy actions from Settings and the /delete-account page: export and delete.
    Export downloads what the engine writes: everything it stores about the
-   student as JSON, and the whole timeline as CSV for a spreadsheet.
-   TODO(backend): the engine has no delete-account endpoint yet, so delete is a
-   stub that changes nothing and says so. */
-import { getExport, getTimelineCsv } from "./client";
+   student as JSON, and the whole timeline as CSV for a spreadsheet. Delete
+   removes the account and all of it, and needs the password again. */
+import { deleteAccount, getExport, getTimelineCsv } from "./client";
 
 export interface DataExport {
   json: string;
@@ -15,14 +14,5 @@ export async function exportMyData(): Promise<DataExport> {
   return { json, csv };
 }
 
-export class NotAvailableError extends Error {
-  constructor() {
-    super("Deleting all data needs an engine endpoint that does not exist yet.");
-    this.name = "NotAvailableError";
-  }
-}
-
-/** TODO(backend): DELETE /auth/me (or similar) that removes sessions, events, tasks, settings and the account. */
-export async function deleteMyData(): Promise<never> {
-  throw new NotAvailableError();
-}
+/** With the signed-in token, or one from signing in just for this (the web page). */
+export const deleteMyData = (password: string, token?: string) => deleteAccount(password, token);
