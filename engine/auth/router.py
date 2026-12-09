@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
 from ..db.erase import delete_account
 from ..db.export import export_filename, export_head, export_json, export_timeline_csv
 from ..db.users import UserRecord, UsersDB
-from .email import send_password_reset
+from .email import deliver_password_reset
 from .ratelimit import client_ip, enforce
 from .schemas import (
     DeleteAccountRequest,
@@ -165,22 +165,24 @@ def delete_my_account(
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
 def forgot_password(
-    body: ForgotPasswordRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
+    body: ForgotPasswordRequest,
+    request: Request,
+    background: BackgroundTasks,
+    users_db: UsersDB = Depends(_get_users_db),
 ):
     """
-    Send a password-reset email if the account exists.
-    Always returns 200 to avoid user-enumeration.
+    Email a password-reset link if the account exists. The answer is the same
+    either way, and the email goes out after it, so neither what the engine
+    says nor how fast it says it shows whether an address has an account.
     """
     enforce(request, "forgot_ip", client_ip(request))
     enforce(request, "forgot_email", body.email.lower().strip())
     user = users_db.get_by_email(body.email)
     if user:
         token = users_db.create_reset_token(user.id)
-        try:
-            send_password_reset(user.email, token)
-        except Exception:
-            # Don't leak SMTP errors to the client
-            pass
+        background.add_task(
+            deliver_password_reset, request.app.state.outbox, user.id, user.email, token
+        )
     return {"detail": "If that email is registered, a reset link has been sent."}
 
 

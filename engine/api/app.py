@@ -17,6 +17,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from ..auth.email import describe as describe_outbox
+from ..auth.email import outbox_from_env
 from ..auth.ratelimit import default_limiters
 from ..config import config
 from ..db.connection import get_engine, init_db, reset_engine
@@ -99,6 +101,11 @@ async def lifespan(app: FastAPI):
     app.state.session_store = TimerSessionStore(engine)
     app.state.pause_store = DirectivePauseStore(engine)
     app.state.rate_limiters = default_limiters()
+    app.state.outbox = outbox_from_env()
+    if app.state.outbox.ready or not config.is_production:
+        log.info(describe_outbox(app.state.outbox))
+    else:
+        log.warning(describe_outbox(app.state.outbox))
     app.state.engines = EngineRegistry(
         timeline=app.state.timeline,
         settings_store=app.state.settings_store,

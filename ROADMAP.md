@@ -102,6 +102,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 - [ ] Privacy policy and terms pages, linked from sign-up, Settings and the store listings. **You:** review and approve the text.
   - Draft built: `/privacy` and `/terms` on the web app (for the store listings), and in the app from the sign-up checkbox, Settings → Privacy and More. Both say "Draft, not in effect yet" until the text is approved and the facts only you can give are filled in `frontend/src/components/Legal/facts.ts`: who runs CLR, a contact email, the minimum age, the governing law, where the servers are, the email provider and how long backups are kept.
 - [ ] Password-reset emails delivered. **You:** choose an email provider and add its keys on Railway.
+  - Engine side built: it sends through Resend or Postmark over HTTPS (Railway's Hobby plan blocks SMTP), or SMTP on Pro. The email goes out after the answer, so timing doesn't show whether an address has an account, and failures are logged. Left for you: pick the service, verify a sending domain with it, and set `RESEND_API_KEY` (or `POSTMARK_SERVER_TOKEN`), `MAIL_FROM` and `APP_URL` on the engine. Then fill `emailProvider` in `frontend/src/components/Legal/facts.ts`.
 - [ ] Email verification on sign-up
 - [ ] Short-lived sign-in tokens with refresh; sign out of all devices
 - [ ] Help and feedback sends feedback to the engine
