@@ -167,10 +167,10 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **"Set a new password"** can't show "For sam@uni.edu": the link carries only a token and the API has no way to look up its email. The subtitle says "You will be signed in as soon as it is saved."
 - **Auth errors**: wrong email or password sits under the password field; an existing account sits under the email ("There's already an account with this email. Sign in instead."); rate limits use the engine's Retry-After ("Too many attempts. Wait 2 min and try again."); server and network failures show a critical banner above the button. A signed-out session shows "You were signed out." above the sign-in form once.
 - **Password strength**: 1 bar under 8 characters (critical), 2 for 8–11 (caution), 3 for 12+ and 4 for 12+ with mixed characters or 16+ (positive, "Strong. 12+ characters."). The engine only enforces 8.
-- **Terms checkbox** is kept from the design. There are no terms or privacy-policy pages yet, so "terms and privacy policy" opens a sheet with what CLR reads and never reads, with "I agree".
+- **Terms checkbox** is kept from the design. "Terms of use" and "privacy policy" in its label each open that document in a sheet, so the form keeps what was typed; ticking the box is how the student agrees. The documents are also web pages, `/privacy` and `/terms`, linked from Settings → Privacy and More. They are outside the design and built from its parts (`components/Legal`).
 - **Onboarding is shown** to accounts less than a day old that haven't finished it. Finishing or skipping it is kept on the account (`onboarded_at` from `GET /auth/me`, set with `POST /auth/me/onboarded`), so it follows sign-up but not a sign-in on a second phone or browser, and returning students go straight to Now. This device also remembers it (`clr_onboarded` in localStorage) in case the engine can't be reached, and tells the account at the next sign-in; that also covers devices that finished it before it was kept on the account. The current step survives a reload for the visit.
 - **Onboarding on phones** adds a Back arrow at top-left from step 2 (the preview has none; Android's back button also goes back a step). "Skip" top-right ends onboarding. Step 4's "Turn on notifications" asks for system permission (Android 13+ or the browser) and finishes either way; "Not now" finishes without asking.
-- **What CLR reads and never reads** is one shared component (`components/PrivacyPromise`) used by onboarding, the sign-up terms sheet and More → Help.
+- **What CLR reads and never reads** is one shared component (`components/PrivacyPromise`) used by onboarding, the privacy policy and More → Help.
 - **Onboarding source descriptions** (the VS Code install steps and so on) show only until that source is connected.
 - **Banner actions** wrap onto their own line when the text would get narrower than about 200px.
 
@@ -223,7 +223,6 @@ Branch: `redesign/design-system` (from `main`, not pushed).
 - **User-facing directive reasons.** The engine's `reason` strings are written for developers ("Student is stuck — eliminate interruptions"). The UI writes its own reasons from `action_type`, `params` and the live state, in the voice.md wording (`src/lib/directives.ts`). The engine could send these strings itself.
 - **Weekly reflection.** The design calls for an AI-written reflection plus feedback ("Not helpful"). Both need endpoints; the card is written from rules and marked Preview, and the feedback only hides the card on this device (`// TODO(backend)` in `components/Analytics/WeeklyReflection.tsx`).
 - **Feedback.** "Help and feedback" has nowhere to send feedback, so it only explains what CLR reads.
-- **Terms and privacy policy.** No documents or URLs exist yet; the sign-up checkbox opens the in-app privacy summary.
 
 ## Verification
 

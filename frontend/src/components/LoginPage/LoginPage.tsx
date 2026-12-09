@@ -12,11 +12,11 @@ import { useAuth } from "../../auth/AuthContext";
 import { exitApp, useHardwareBack } from "../../lib/backStack";
 import type { Icon } from "../../types/ui";
 import { Banner } from "../Banner";
-import { BottomSheet } from "../BottomSheet";
 import { Button } from "../Button";
 import { LoadGauge } from "../LoadGauge";
 import { Logo } from "../Logo";
-import { PrivacyPromise } from "../PrivacyPromise";
+import { LegalSheet } from "../Legal";
+import type { LegalDocKind } from "../Legal";
 import { TextField } from "../TextField";
 import { EMAIL_PARTIAL, MIN_PASSWORD, PASSWORD_MISSING, PASSWORD_SHORT, emailError, strength, waitText } from "./validate";
 import styles from "./LoginPage.module.css";
@@ -261,7 +261,7 @@ function CreateForm({ email, setEmail, onSignIn }: EmailProps & { onSignIn: () =
   const [taken, setTaken] = useState(false);
   const [issue, setIssue] = useState<FormIssue | null>(null);
   const [busy, setBusy] = useState(false);
-  const [terms, setTerms] = useState(false);
+  const [doc, setDoc] = useState<LegalDocKind | null>(null);
   const meter = strength(password);
 
   const emailErr = taken ? "There's already an account with this email. Sign in instead." : seen.email ? emailError(email) : undefined;
@@ -335,15 +335,8 @@ function CreateForm({ email, setEmail, onSignIn }: EmailProps & { onSignIn: () =
           />
           <span className={styles.box} aria-hidden="true" />
           <span>
-            I agree to the{" "}
-            <LinkButton
-              onClick={() => {
-                setTerms(true);
-              }}
-            >
-              terms and privacy policy
-            </LinkButton>
-            .
+            I agree to the <LinkButton onClick={() => setDoc("terms")}>terms of use</LinkButton> and{" "}
+            <LinkButton onClick={() => setDoc("privacy")}>privacy policy</LinkButton>.
           </span>
         </label>
         {termsErr && (
@@ -361,27 +354,7 @@ function CreateForm({ email, setEmail, onSignIn }: EmailProps & { onSignIn: () =
         Have an account? <LinkButton onClick={onSignIn}>Sign in</LinkButton>
       </p>
 
-      <BottomSheet
-        open={terms}
-        title="Terms and privacy"
-        onClose={() => setTerms(false)}
-        actions={
-          <Button
-            onClick={() => {
-              setAgreed(true);
-              setTerms(false);
-            }}
-          >
-            I agree
-          </Button>
-        }
-      >
-        <div className={styles.terms}>
-          <p>CLR estimates how mentally loaded you are from how you work, then adjusts your timers, your task order and your notifications. It is a study aid, not a judgement.</p>
-          <PrivacyPromise flat />
-          <p>Your data is yours. Export or delete everything at any time in Settings, under Privacy.</p>
-        </div>
-      </BottomSheet>
+      <LegalSheet doc={doc} onClose={() => setDoc(null)} />
     </form>
   );
 }

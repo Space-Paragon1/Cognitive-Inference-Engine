@@ -1,0 +1,158 @@
+/* The privacy policy and terms: as web pages (/privacy, /terms) and in sheets. */
+
+/* Web page */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+  color: var(--ink);
+}
+.header,
+.main,
+.footer {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-inline: var(--space-4);
+}
+.header {
+  padding-top: calc(var(--space-6) + env(safe-area-inset-top));
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: var(--text-title-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+.main {
+  padding-block: var(--space-8);
+}
+.article {
+  display: grid;
+  gap: var(--space-5);
+}
+.article h1 {
+  margin: 0;
+  font: var(--text-title-1);
+  letter-spacing: -0.02em;
+}
+.footer {
+  padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-5);
+}
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: var(--text-body-sm);
+  font-weight: 500;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.footer a:hover {
+  color: var(--accent-hover);
+}
+.back {
+  margin-left: auto;
+}
+
+/* In a sheet */
+.inSheet {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The document */
+.status {
+  margin: 0;
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+.doc {
+  display: grid;
+  gap: var(--space-6);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+.doc p,
+.doc ul {
+  margin: 0;
+}
+.doc ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25em;
+}
+.doc b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.doc a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.lead {
+  font: var(--text-body-lg);
+  color: var(--ink);
+}
+.section {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-6);
+}
+.section h2 {
+  margin: 0;
+  font: var(--text-title-3);
+  color: var(--ink);
+}
+.section h3 {
+  margin: var(--space-2) 0 0;
+  font: var(--text-label);
+  color: var(--ink);
+}
+.source {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.source h3 {
+  margin: 0;
+}
+.source dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--text-body-sm);
+}
+.source dt {
+  color: var(--ink-subtle);
+}
+.source dd {
+  margin: 0;
+}
+
+/* A fact still to fill in (facts.ts), while the text is a draft. */
+.fill {
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  background: var(--caution-soft);
+  color: var(--ink);
+  font-style: italic;
+}

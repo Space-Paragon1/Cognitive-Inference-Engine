@@ -1,8 +1,8 @@
-/* More (phones only): History, Settings, Connected sources, Help; the theme switch;
-   the account and sign out. */
+/* More (phones only): History, Settings, Connected sources, Help, the privacy
+   policy and terms; the theme switch; the account and sign out. */
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { ChevronRight, CircleHelp, Globe, History as HistoryIcon, LogOut, Settings as SettingsIcon } from "lucide-react";
+import { ChevronRight, CircleHelp, FileText, Globe, History as HistoryIcon, LogOut, Settings as SettingsIcon, ShieldCheck } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import { useAuth } from "../../auth/AuthContext";
 import { usePrefs } from "../../live/PrefsState";
@@ -13,6 +13,8 @@ import { navigate } from "../../lib/router";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { LegalSheet } from "../../components/Legal";
+import type { LegalDocKind } from "../../components/Legal";
 import { ThemeSwitch } from "../../components/Settings";
 import { Page } from "../../components/Shell";
 import { PrivacyPromise } from "../../components/PrivacyPromise";
@@ -38,6 +40,7 @@ export function MoreScreen() {
   const { themeChoice, setThemeChoice } = usePrefs();
   const pairing = usePairing();
   const [help, setHelp] = useState(false);
+  const [doc, setDoc] = useState<LegalDocKind | null>(null);
   const connected = SOURCE_ORDER.filter((k) => pairing.stateFor(k) === "connected").length;
 
   return (
@@ -49,6 +52,8 @@ export function MoreScreen() {
             <Row icon={SettingsIcon} title="Settings" sub="Timers, thresholds, notifications" onClick={() => navigate("settings")} />
             <Row icon={Globe} title="Connected sources" sub={`${connected} of ${SOURCE_ORDER.length} connected`} onClick={() => navigate("settings", "sources")} />
             <Row icon={CircleHelp} title="Help and feedback" onClick={() => setHelp(true)} />
+            <Row icon={ShieldCheck} title="Privacy policy" onClick={() => setDoc("privacy")} />
+            <Row icon={FileText} title="Terms of use" onClick={() => setDoc("terms")} />
           </ul>
         </Card>
 
@@ -91,6 +96,7 @@ export function MoreScreen() {
           <p>You can export or delete your data any time in Settings, under Privacy.</p>
         </div>
       </BottomSheet>
+      <LegalSheet doc={doc} onClose={() => setDoc(null)} />
     </Page>
   );
 }

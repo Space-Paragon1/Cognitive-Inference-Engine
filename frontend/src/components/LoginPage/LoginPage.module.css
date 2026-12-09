@@ -194,15 +194,6 @@
   color: var(--ink-muted);
 }
 
-.terms {
-  display: grid;
-  gap: var(--space-4);
-  font: var(--text-body);
-  color: var(--ink-muted);
-}
-.terms p {
-  margin: 0;
-}
 
 /* Brand panel */
 .aside {

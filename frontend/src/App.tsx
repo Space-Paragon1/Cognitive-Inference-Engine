@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "./auth/AuthContext";
+import { LegalPage } from "./components/Legal";
+import type { LegalDocKind } from "./components/Legal";
 import { LoginPage, SESSION_EXPIRED_KEY } from "./components/LoginPage";
 import { Alerts } from "./components/Alerts";
 import { AppShell, useLayout } from "./components/Shell";
@@ -30,12 +32,22 @@ const loadInsights = () => import("./screens/Insights/InsightsScreen");
 const HistoryScreen = lazy(() => loadHistory().then((m) => ({ default: m.HistoryScreen })));
 const InsightsScreen = lazy(() => loadInsights().then((m) => ({ default: m.InsightsScreen })));
 
-/* The web page for deleting an account without the app (/delete-account). The
-   web server answers every path with the app; the phone apps are always at /. */
-const DELETE_PAGE = window.location.pathname.replace(/\/+$/, "") === "/delete-account";
+/* Web pages that work without the app: deleting an account (/delete-account),
+   the privacy policy (/privacy) and the terms (/terms), for the store listings.
+   The web server answers every path with the app; the phone apps are always at /. */
+const PATH = window.location.pathname.replace(/\/+$/, "");
+const DELETE_PAGE = PATH === "/delete-account";
+const LEGAL_PAGE: LegalDocKind | null = PATH === "/privacy" ? "privacy" : PATH === "/terms" ? "terms" : null;
 
 export default function App() {
   const { user, loading } = useAuth();
+  if (LEGAL_PAGE) {
+    return (
+      <PrefsProvider>
+        <LegalPage doc={LEGAL_PAGE} />
+      </PrefsProvider>
+    );
+  }
   if (loading) {
     return (
       <div className={styles.boot} role="status" aria-label="Loading">

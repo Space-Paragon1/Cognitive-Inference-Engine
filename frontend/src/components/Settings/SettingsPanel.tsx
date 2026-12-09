@@ -27,6 +27,8 @@ import { SourceCard } from "../SourceCard";
 import { TextField } from "../TextField";
 import { Toggle } from "../Toggle";
 import { useToast } from "../Toast";
+import { LegalSheet } from "../Legal";
+import type { LegalDocKind } from "../Legal";
 import { DeleteDataSheet } from "./DeleteDataSheet";
 import styles from "./SettingsPanel.module.css";
 
@@ -443,6 +445,7 @@ export function PrivacySection({ variant }: { variant: Variant }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [doc, setDoc] = useState<LegalDocKind | null>(null);
 
   const doExport = async () => {
     setBusy(true);
@@ -480,7 +483,19 @@ export function PrivacySection({ variant }: { variant: Variant }) {
           </Button>
         </div>
       </div>
+      <p className={styles.legalLinks}>
+        Read the{" "}
+        <button type="button" className={styles.textLink} onClick={() => setDoc("privacy")}>
+          privacy policy
+        </button>{" "}
+        and{" "}
+        <button type="button" className={styles.textLink} onClick={() => setDoc("terms")}>
+          terms of use
+        </button>
+        .
+      </p>
       <DeleteDataSheet open={sheet} onClose={() => setSheet(false)} />
+      <LegalSheet doc={doc} onClose={() => setDoc(null)} />
     </Section>
   );
 }
