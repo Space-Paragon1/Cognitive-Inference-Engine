@@ -167,6 +167,19 @@ export async function deleteAccount(password: string, token: string | null = get
 /** Which account a reset link is for. 400 when it's used, replaced or past its hour. */
 export const checkResetLink = (token: string) => authPost<ResetLink>("reset-password/check", { token });
 
+/** Confirms the address from the emailed link; needs no sign-in. 400 when the link is expired or not for this address any more. */
+export const confirmEmail = (token: string) => authPost<{ email: string; email_verified_at: number }>("verify-email", { token });
+
+/** Emails the signed-in student a new confirmation link. 429 (with Retry-After) after 5 an hour; 503 when the engine can't send email. */
+export async function sendEmailConfirmation(): Promise<{ sent: boolean }> {
+  const res = await fetch(`${API_ROOT}/auth/me/verify-email/send`, { method: "POST", headers: authHeaders() });
+  if (!res.ok) {
+    const retry = Number(res.headers.get("Retry-After"));
+    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
+  }
+  return res.json() as Promise<{ sent: boolean }>;
+}
+
 // ── State ──────────────────────────────────────────────────────────────────
 
 export const getState = () => get<CognitiveState>("/state");

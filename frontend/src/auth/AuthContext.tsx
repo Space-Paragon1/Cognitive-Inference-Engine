@@ -22,6 +22,8 @@ interface AuthContextValue {
   resetPassword: (token: string, password: string) => Promise<void>;
   /** Onboarding is finished or skipped: remembered here and on the account. */
   finishOnboarding: () => Promise<void>;
+  /** Read the account again, after something changed it elsewhere (a confirmed email). */
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
@@ -77,6 +79,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
+  const refreshUser = useCallback(async () => {
+    const token = getAuthToken();
+    if (!token) return;
+    try {
+      const me = await getMe();
+      if (getAuthToken() === token) setUser(me);
+    } catch {
+      /* stays as it was; the next sign-in reads it again */
+    }
+  }, []);
+
   const logout = () => {
     clearAuthToken();
     resetAccount();
@@ -84,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, resetPassword, finishOnboarding, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, resetPassword, finishOnboarding, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

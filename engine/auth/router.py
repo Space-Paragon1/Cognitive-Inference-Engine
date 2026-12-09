@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 from ..db.erase import delete_account
 from ..db.export import export_filename, export_head, export_json, export_timeline_csv
 from ..db.users import UserRecord, UsersDB
-from .email import deliver_password_reset
+from .email import deliver_email_confirmation, deliver_password_reset
 from .ratelimit import client_ip, enforce
 from .schemas import (
     DeleteAccountRequest,
@@ -25,8 +25,17 @@ from .schemas import (
     ResetPasswordRequest,
     TokenResponse,
     UserOut,
+    VerifyEmailOut,
+    VerifyEmailRequest,
 )
-from .service import create_access_token, get_current_user, hash_password, verify_password
+from .service import (
+    create_access_token,
+    create_email_token,
+    get_current_user,
+    hash_password,
+    user_for_email_token,
+    verify_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -37,9 +46,12 @@ def _get_users_db(request: Request) -> UsersDB:
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(
-    body: RegisterRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
+    body: RegisterRequest,
+    request: Request,
+    background: BackgroundTasks,
+    users_db: UsersDB = Depends(_get_users_db),
 ):
-    """Create a new user account and return an access token."""
+    """Create a new user account, email it a confirmation link, and return a token."""
     enforce(request, "register_ip", client_ip(request))
     if users_db.get_by_email(body.email):
         raise HTTPException(
@@ -50,6 +62,11 @@ def register(
     # Ids aren't reused, but if a restored database ever gives one out again,
     # the new account mustn't be shut out with the deleted one.
     request.app.state.engines.reopen(user.id)
+    outbox = request.app.state.outbox
+    if outbox.can_send:
+        background.add_task(
+            deliver_email_confirmation, outbox, user.id, user.email, create_email_token(user)
+        )
     return TokenResponse(access_token=create_access_token(user.id))
 
 
@@ -77,6 +94,7 @@ def _user_out(user: UserRecord) -> UserOut:
         email=user.email,
         created_at=user.created_at,
         onboarded_at=user.onboarded_at,
+        email_verified_at=user.email_verified_at,
     )
 
 
@@ -217,4 +235,49 @@ def reset_password(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_RESET_LINK_INVALID)
     users_db.update_password(user_id, hash_password(body.new_password))
     users_db.consume_reset_token(body.token)
+    # The link came to that inbox, so the address is the student's.
+    users_db.mark_email_verified(user_id)
     return TokenResponse(access_token=create_access_token(user_id))
+
+
+_CONFIRM_LINK_INVALID = "Confirmation link is invalid or has expired."
+
+
+@router.post("/me/verify-email/send")
+def send_email_confirmation(
+    request: Request,
+    background: BackgroundTasks,
+    current_user: UserRecord = Depends(get_current_user),
+):
+    """Email the student a new link to confirm their address."""
+    if current_user.email_verified_at is not None:
+        return {"sent": False, "detail": "Your email is already confirmed."}
+    enforce(request, "verify_send_user", str(current_user.id))
+    outbox = request.app.state.outbox
+    if not outbox.can_send:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email isn't set up on this server yet.",
+        )
+    background.add_task(
+        deliver_email_confirmation,
+        outbox, current_user.id, current_user.email, create_email_token(current_user),
+    )
+    return {"sent": True, "detail": "Confirmation link sent."}
+
+
+@router.post("/verify-email", response_model=VerifyEmailOut)
+def verify_email(
+    body: VerifyEmailRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
+):
+    """
+    Confirm an address from the emailed link. Needs no sign-in: the link is the
+    proof. Opening it again is fine. A link for an address the account no longer
+    has, or for a deleted account, doesn't work.
+    """
+    enforce(request, "verify_ip", client_ip(request))
+    user = user_for_email_token(body.token, users_db)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_CONFIRM_LINK_INVALID)
+    when = users_db.mark_email_verified(user.id)
+    return VerifyEmailOut(email=user.email, email_verified_at=when)

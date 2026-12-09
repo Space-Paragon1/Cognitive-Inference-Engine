@@ -31,7 +31,7 @@ export function PrivacyPolicy() {
 
       <Section id="collects" title="What CLR collects">
         <h3>Your account</h3>
-        <p>Your email address and password. The password is stored only as an Argon2 hash, which can't be turned back into the password. CLR also keeps when you created the account and when you finished onboarding.</p>
+        <p>Your email address and password. The password is stored only as an Argon2 hash, which can't be turned back into the password. CLR also keeps when you created the account, confirmed your email and finished onboarding.</p>
 
         <h3>What you add</h3>
         <p>Your tasks (title, difficulty, time estimate, tags, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, and the CLR actions you paused.</p>
@@ -83,7 +83,7 @@ export function PrivacyPolicy() {
         <ul>
           <li>To estimate your load and act on it: your timers, task order and notifications, and blocking the sites on your list during focus mode.</li>
           <li>To show you your history, sessions and insights.</li>
-          <li>To sign you in, keep your devices paired and reset your password.</li>
+          <li>To sign you in, confirm your email, keep your devices paired and reset your password.</li>
           <li>To keep CLR safe and working, like limiting repeated attempts and fixing problems.</li>
         </ul>
         <p>
@@ -93,7 +93,7 @@ export function PrivacyPolicy() {
 
       <Section id="others" title="Who else handles it">
         <p>
-          Railway hosts the app, the engine and the database, in <Fill value={FACTS.serverRegion} label="where the servers are" />. <Fill value={FACTS.emailProvider} label="email provider" /> sends password-reset emails, so it sees your email address and the reset link. No one else gets your data unless the law requires it.
+          Railway hosts the app, the engine and the database, in <Fill value={FACTS.serverRegion} label="where the servers are" />. <Fill value={FACTS.emailProvider} label="email provider" /> sends CLR's emails (confirming your address and resetting your password), so it sees your email address and the links in them. No one else gets your data unless the law requires it.
         </p>
       </Section>
 
@@ -102,7 +102,7 @@ export function PrivacyPolicy() {
           <li>Site and app names from your sources: 30 days.</li>
           <li>Your load: one entry every 2 seconds for 7 days, then one a minute, for as long as you have an account.</li>
           <li>Everything else: until you delete it or your account.</li>
-          <li>Password-reset links work for 1 hour, and pairing codes for 10 minutes.</li>
+          <li>Password-reset links work for 1 hour, email confirmation links for 24 hours, and pairing codes for 10 minutes.</li>
         </ul>
         <p>
           When you delete your account, everything is removed from the database straight away. Copies in database backups are gone within <Fill value={FACTS.backupDays} label="how many" /> days.

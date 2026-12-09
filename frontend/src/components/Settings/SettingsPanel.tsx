@@ -3,10 +3,10 @@
    last change); notifications, vibration and the theme are kept on this device. */
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
+import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
-import { HttpError, engineUrlForPlugins } from "../../api/client";
+import { HttpError, engineUrlForPlugins, sendEmailConfirmation } from "../../api/client";
 import { exportMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { useSettings } from "../../live/SettingsState";
@@ -423,6 +423,7 @@ export function SourcesSection({ variant }: { variant: Variant }) {
 
 export function AccountSection({ variant }: { variant: Variant }) {
   const { user, logout } = useAuth();
+  const confirmed = !!user?.email_verified_at;
   return (
     <Section id="account" variant={variant} title="Account">
       <div className={styles.account}>
@@ -431,13 +432,65 @@ export function AccountSection({ variant }: { variant: Variant }) {
         </span>
         <span className={styles.who}>
           <b>{user?.email}</b>
-          {user?.created_at ? <small>Member since {fullDate(user.created_at * 1000)}</small> : null}
+          {user?.created_at ? (
+            <small>
+              Member since {fullDate(user.created_at * 1000)}
+              {confirmed && " · Email confirmed"}
+            </small>
+          ) : null}
         </span>
         <Button variant="secondary" size="sm" icon={LogOut} onClick={logout}>
           Sign out
         </Button>
       </div>
+      {user && !confirmed && <ConfirmEmailRow email={user.email} />}
     </Section>
+  );
+}
+
+/* Not confirmed yet: nothing is blocked, but a reset link can only reach an
+   address that works, so say so and offer a new link. */
+function ConfirmEmailRow({ email }: { email: string }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      await sendEmailConfirmation();
+      setSent(true);
+    } catch (err) {
+      const status = err instanceof HttpError ? err.status : 0;
+      const body =
+        status === 429
+          ? "You can send 5 links an hour. Try again later."
+          : status === 503
+            ? "CLR can't send emails yet. Try again later."
+            : "Check your connection and try again.";
+      toast.show({ title: "Couldn't send the link.", body, tone: "critical" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={styles.confirmRow}>
+      <p className={styles.small} role="status">
+        {sent ? (
+          <>
+            <b>Link sent.</b> Open it from your inbox at {email} within 24 hours. Check spam if it isn't there.
+          </>
+        ) : (
+          <>
+            <b>Confirm your email.</b> So CLR can reach you, for example to reset your password.
+          </>
+        )}
+      </p>
+      <Button variant="secondary" size="sm" icon={Mail} loading={busy} loadingLabel="Sending…" onClick={send}>
+        {sent ? "Send again" : "Send link"}
+      </Button>
+    </div>
   );
 }
 

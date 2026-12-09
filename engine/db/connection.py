@@ -49,6 +49,9 @@ users_table = Table(
     Column("created_at", Float, nullable=False),
     # When the student finished (or skipped) onboarding; null until then.
     Column("onboarded_at", Float, nullable=True),
+    # When the student confirmed the email address (a link sent to it, or a
+    # password reset through it); null until then.
+    Column("email_verified_at", Float, nullable=True),
     # An id is never given out again after its account is deleted (Postgres
     # sequences already work this way; SQLite needs AUTOINCREMENT).
     sqlite_autoincrement=True,
@@ -208,6 +211,7 @@ def reset_engine() -> None:
 _ADDED_COLUMNS = [
     ("tasks", "completed_at", "FLOAT"),
     ("users", "onboarded_at", "FLOAT"),
+    ("users", "email_verified_at", "FLOAT"),
 ]
 
 

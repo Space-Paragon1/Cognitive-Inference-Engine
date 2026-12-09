@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from engine.auth.ratelimit import default_limiters
+from engine.auth.service import EMAIL_LINK_HOURS
 from engine.config import Config
 from engine.db.devices import PAIRING_CODE_TTL_S
 from engine.db.erase import USER_TABLES
@@ -39,6 +40,7 @@ def test_retention_matches_the_engine():
 def test_link_and_code_lifetimes_match():
     reset_s = inspect.signature(UsersDB.create_reset_token).parameters["ttl_seconds"].default
     assert reset_s == 3600 and "Password-reset links work for 1 hour" in _text()
+    assert f"email confirmation links for {EMAIL_LINK_HOURS} hours" in _text()
     assert f"pairing codes for {PAIRING_CODE_TTL_S // 60} minutes" in _text()
 
 

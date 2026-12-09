@@ -110,7 +110,10 @@ class TestOlderDatabases:
         assert (mod.revision, mod.down_revision) == ("006", "005")
         self._run(engine, mod.upgrade)
         assert "onboarded_at" in _columns(engine)
-        assert UsersDB(engine).get_by_email("old@uni.edu").onboarded_at is None
+        # Read the one column: later migrations add more that UsersDB expects.
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT onboarded_at FROM users WHERE email = 'old@uni.edu'"))
+            assert row.scalar_one() is None
 
     def test_the_migration_is_safe_when_the_column_is_there(self):
         engine = create_engine("sqlite:///:memory:")

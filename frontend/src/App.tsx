@@ -6,8 +6,10 @@ import { LoginPage, SESSION_EXPIRED_KEY } from "./components/LoginPage";
 import { Alerts } from "./components/Alerts";
 import { AppShell, useLayout } from "./components/Shell";
 import { Spinner } from "./components/Spinner";
-import { ToastProvider } from "./components/Toast";
+import { ToastProvider, useToast } from "./components/Toast";
 import { exitApp, useHardwareBack } from "./lib/backStack";
+import { confirmationMessage, useEmailConfirmation } from "./lib/emailConfirmation";
+import type { Confirmation } from "./lib/emailConfirmation";
 import { navigate, parentRoute, useRoute } from "./lib/router";
 import { DirectivesProvider } from "./live/DirectivesState";
 import { LiveStateProvider, useLive } from "./live/LiveState";
@@ -41,6 +43,7 @@ const LEGAL_PAGE: LegalDocKind | null = PATH === "/privacy" ? "privacy" : PATH =
 
 export default function App() {
   const { user, loading } = useAuth();
+  const confirmation = useEmailConfirmation();
   if (LEGAL_PAGE) {
     return (
       <PrefsProvider>
@@ -60,6 +63,7 @@ export default function App() {
   return (
     <PrefsProvider>
       <ToastProvider>
+        {user && confirmation && <ConfirmationToast confirmation={confirmation} />}
         {DELETE_PAGE ? (
           <LoginPage deletePage />
         ) : user ? (
@@ -75,11 +79,31 @@ export default function App() {
             </SettingsProvider>
           </LiveStateProvider>
         ) : (
-          <LoginPage />
+          <LoginPage confirmation={confirmation} />
         )}
       </ToastProvider>
     </PrefsProvider>
   );
+}
+
+/* Outcomes already shown: effects can run twice (React's development checks,
+   or the toast remounting), and each outcome is said once. */
+const toldConfirmations = new WeakSet<Confirmation>();
+
+/** Signed in when a confirmation link was opened: say how it went, once. */
+function ConfirmationToast({ confirmation }: { confirmation: Confirmation }) {
+  const toast = useToast();
+  const { refreshUser } = useAuth();
+  useEffect(() => {
+    const message = confirmationMessage(confirmation, true);
+    if (!message || toldConfirmations.has(confirmation)) return;
+    toldConfirmations.add(confirmation);
+    toast.show(message);
+    if (confirmation.status === "confirmed") void refreshUser();
+    // Once per outcome; toast and refreshUser don't change what to say.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmation]);
+  return null;
 }
 
 function SignedIn() {

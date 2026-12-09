@@ -183,6 +183,8 @@ export interface AuthUser {
   created_at: number;
   /** When onboarding was finished or skipped, on any device; null until then. */
   onboarded_at?: number | null;
+  /** When the email address was confirmed; null until then. */
+  email_verified_at?: number | null;
 }
 
 /** Who a password-reset link is for, and until when it works (epoch seconds). */

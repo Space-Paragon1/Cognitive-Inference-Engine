@@ -105,6 +105,7 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
             "email": user.email,
             "created_at": user.created_at,
             "onboarded_at": user.onboarded_at,
+            "email_verified_at": user.email_verified_at,
         },
         "settings": None if settings is None else {
             "values": _json(settings["settings_json"], {}),

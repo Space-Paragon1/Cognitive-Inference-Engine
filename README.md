@@ -146,6 +146,8 @@ All API endpoints (except `/health`) require a JWT Bearer token.
 2. `POST /auth/login` — authenticate, receive token
 3. Include token in every request: `Authorization: Bearer <token>`
 
+**Confirming the email:** signing up emails a link (`?verify_token=`) that confirms the address; the app confirms it with `POST /auth/verify-email` `{"token"}`, signed in or not, and `GET /auth/me` then has `email_verified_at`. The link is a token signed with a key derived from the JWT secret, so it can't be used to sign in; it works for 24 hours, and not for an address the account no longer has or a deleted account. Settings → Account sends a new one (`POST /auth/me/verify-email/send`, 5 an hour; 503 if the engine can't send email). Setting a new password through a reset link confirms the address too. Nothing is blocked while it's unconfirmed: the app just asks.
+
 **Forgot password:**
 1. `POST /auth/forgot-password` — sends a reset link to the registered email
 2. Click the link (contains `?reset_token=xxx`) — the app auto-detects the token and shows the reset form, which calls `POST /auth/reset-password/check` to show which account it is for (or that the link has expired)
@@ -383,11 +385,13 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 |---|---|---|---|
 | `/auth/register` | POST | — | Create account, returns JWT |
 | `/auth/login` | POST | — | Authenticate, returns JWT |
-| `/auth/me` | GET | required | Current user info, with `onboarded_at` |
+| `/auth/me` | GET | required | Current user info, with `onboarded_at` and `email_verified_at` |
 | `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
 | `/auth/me/export` | GET | required | Everything CLR stores about the student, as a JSON download |
 | `/auth/me/export/timeline.csv` | GET | required | The whole timeline as a CSV download |
 | `/auth/me/delete` | POST | required | `{"password"}`: delete the account and all its data; 403 if the password is wrong |
+| `/auth/me/verify-email/send` | POST | required | Email a new link to confirm the address (5 an hour) |
+| `/auth/verify-email` | POST | — | `{"token"}` from the emailed link: confirms the address; 400 if it no longer works |
 | `/auth/forgot-password` | POST | — | Email a reset link if the address has an account (same answer either way) |
 | `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
 | `/auth/reset-password` | POST | — | Set new password, returns JWT |

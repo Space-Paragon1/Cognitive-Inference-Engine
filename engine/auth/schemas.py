@@ -35,6 +35,17 @@ class UserOut(BaseModel):
     created_at: float
     # When onboarding was finished or skipped, on any device; null until then.
     onboarded_at: Optional[float] = None
+    # When the email address was confirmed; null until then.
+    email_verified_at: Optional[float] = None
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=2048)
+
+
+class VerifyEmailOut(BaseModel):
+    email: str
+    email_verified_at: float
 
 
 class ForgotPasswordRequest(BaseModel):

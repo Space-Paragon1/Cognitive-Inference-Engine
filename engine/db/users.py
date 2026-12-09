@@ -23,6 +23,7 @@ class UserRecord:
     hashed_password: str
     created_at: float
     onboarded_at: Optional[float] = None
+    email_verified_at: Optional[float] = None
 
 
 def _record(row) -> Optional[UserRecord]:
@@ -35,6 +36,7 @@ def _record(row) -> Optional[UserRecord]:
         hashed_password=m["hashed_password"],
         created_at=m["created_at"],
         onboarded_at=m["onboarded_at"],
+        email_verified_at=m["email_verified_at"],
     )
 
 
@@ -106,6 +108,19 @@ class UsersDB:
             )
             return conn.execute(
                 select(users_table.c.onboarded_at).where(users_table.c.id == user_id)
+            ).scalar()
+
+    def mark_email_verified(self, user_id: int) -> Optional[float]:
+        """Record that the student confirmed their email. The first time is kept.
+        Returns the time, or None if there is no such account."""
+        with self._engine.begin() as conn:
+            conn.execute(
+                users_table.update()
+                .where(users_table.c.id == user_id, users_table.c.email_verified_at.is_(None))
+                .values(email_verified_at=time.time())
+            )
+            return conn.execute(
+                select(users_table.c.email_verified_at).where(users_table.c.id == user_id)
             ).scalar()
 
     # ------------------------------------------------------------------

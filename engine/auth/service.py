@@ -12,6 +12,8 @@ it is used on the few endpoints plugins need (telemetry, live state, focus).
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -56,6 +58,44 @@ def create_access_token(user_id: int) -> str:
     expire = now + timedelta(days=config.jwt_expire_days)
     payload = {"sub": str(user_id), "exp": expire, "iat": int(now.timestamp())}
     return jwt.encode(payload, config.jwt_secret, algorithm=_ALGORITHM)
+
+
+# Email confirmation links carry a token signed with a key of their own, so one
+# can never be used to sign in (an access token is checked with jwt_secret).
+EMAIL_LINK_HOURS = 24
+
+
+def _email_link_key() -> str:
+    secret = config.jwt_secret.encode()
+    return hmac.new(secret, b"clr-email-confirmation", hashlib.sha256).hexdigest()
+
+
+def create_email_token(user: UserRecord) -> str:
+    """A link token for confirming this account's current email address."""
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user.id),
+        "email": user.email,
+        "iat": int(now.timestamp()),
+        "exp": now + timedelta(hours=EMAIL_LINK_HOURS),
+    }
+    return jwt.encode(payload, _email_link_key(), algorithm=_ALGORITHM)
+
+
+def user_for_email_token(token: str, users_db: UsersDB) -> Optional[UserRecord]:
+    """
+    The account a confirmation link is for, or None when it is expired, forged,
+    for a deleted account, or for an address the account no longer has.
+    """
+    try:
+        payload = jwt.decode(token, _email_link_key(), algorithms=[_ALGORITHM])
+        user_id, email, iat = int(payload["sub"]), str(payload["email"]), int(payload["iat"])
+    except (JWTError, KeyError, TypeError, ValueError):
+        return None
+    user = users_db.get_by_id(user_id)
+    if user is None or user.email != email or iat < int(user.created_at):
+        return None
+    return user
 
 
 @dataclass

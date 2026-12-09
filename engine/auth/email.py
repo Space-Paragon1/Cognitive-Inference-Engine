@@ -43,6 +43,7 @@ from ..config import config
 log = logging.getLogger(__name__)
 
 RESET_LINK_HOURS = 1        # keep in step with UsersDB.create_reset_token
+EMAIL_LINK_HOURS = 24       # keep in step with service.EMAIL_LINK_HOURS
 _TIMEOUT_S = 10
 
 
@@ -202,8 +203,16 @@ class Outbox:
     def ready(self) -> bool:
         return not isinstance(self.mailer, NoMailer)
 
+    @property
+    def can_send(self) -> bool:
+        """An email would go somewhere: a service, or a local engine's log."""
+        return self.ready or getattr(self.mailer, "show_emails", False)
+
     def password_reset(self, to: str, token: str) -> None:
         self.mailer.send(reset_email(to, token, self.app_url))
+
+    def email_confirmation(self, to: str, token: str) -> None:
+        self.mailer.send(confirmation_email(to, token, self.app_url))
 
 
 def outbox_from_env(
@@ -258,10 +267,14 @@ _BG, _CARD, _LINE = "#f5f4f0", "#ffffff", "#dcdde5"
 _INK, _MUTED, _ACCENT, _ON_ACCENT = "#171a2b", "#4f546a", "#4b4bd6", "#ffffff"
 
 
+def _hours(n: int) -> str:
+    return "1 hour" if n == 1 else f"{n} hours"
+
+
 def reset_email(to: str, token: str, app_url: str) -> Email:
     """The password-reset email, in plain text and HTML. No images or tracking."""
     link = f"{app_url.rstrip('/')}/?reset_token={token}"
-    hours = "1 hour" if RESET_LINK_HOURS == 1 else f"{RESET_LINK_HOURS} hours"
+    hours = _hours(RESET_LINK_HOURS)
     text = (
         f"Set a new password for your CLR account, {to}:\n\n"
         f"{link}\n\n"
@@ -269,33 +282,69 @@ def reset_email(to: str, token: str, app_url: str) -> Email:
         "ignore this email: your password stays the same.\n\n"
         "CLR, Cognitive Load Router\n"
     )
-    who, href = html.escape(to), html.escape(link, quote=True)
-    page = f"""\
+    page = _page(
+        title="Reset your CLR password",
+        heading="Set a new password",
+        lead=f"For your CLR account, <b style=\"color:{_INK};\">{html.escape(to)}</b>. "
+        f"The link works once, for {hours}.",
+        button="Set a new password",
+        link=link,
+        note="If you didn't ask to reset your password, ignore this email: "
+        "your password stays the same.",
+    )
+    return Email(to=to, subject="Reset your CLR password", text=text, html=page)
+
+
+def confirmation_email(to: str, token: str, app_url: str) -> Email:
+    """The email confirming a new account's address. No images or tracking."""
+    link = f"{app_url.rstrip('/')}/?verify_token={token}"
+    hours = _hours(EMAIL_LINK_HOURS)
+    text = (
+        f"Confirm that {to} is your email for CLR:\n\n"
+        f"{link}\n\n"
+        f"The link works for {hours}. You can send a new one from CLR, in Settings under "
+        "Account. If you didn't create a CLR account, ignore this email.\n\n"
+        "CLR, Cognitive Load Router\n"
+    )
+    page = _page(
+        title="Confirm your email for CLR",
+        heading="Confirm your email",
+        lead=f"So CLR can reach you at <b style=\"color:{_INK};\">{html.escape(to)}</b>, "
+        f"for example to reset your password. The link works for {hours}.",
+        button="Confirm my email",
+        link=link,
+        note="If you didn't create a CLR account, ignore this email.",
+    )
+    return Email(to=to, subject="Confirm your email for CLR", text=text, html=page)
+
+
+def _page(*, title: str, heading: str, lead: str, button: str, link: str, note: str) -> str:
+    """One email's HTML. `lead` may hold markup: escape what goes in it."""
+    href = html.escape(link, quote=True)
+    return f"""\
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Reset your CLR password</title></head>
+<title>{html.escape(title)}</title></head>
 <body style="margin:0;padding:32px 16px;background:{_BG};color:{_INK};
 font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <div style="max-width:480px;margin:0 auto;background:{_CARD};border:1px solid {_LINE};
 border-radius:16px;padding:32px;">
 <p style="margin:0 0 24px;font-size:14px;font-weight:600;color:{_MUTED};">CLR</p>
-<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Set a new password</h1>
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">{html.escape(heading)}</h1>
 <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:{_MUTED};">
-For your CLR account, <b style="color:{_INK};">{who}</b>.
-The link works once, for {hours}.</p>
+{lead}</p>
 <a href="{href}" style="display:inline-block;padding:12px 24px;border-radius:12px;
 background:{_ACCENT};color:{_ON_ACCENT};font-size:16px;font-weight:600;
-text-decoration:none;">Set a new password</a>
+text-decoration:none;">{html.escape(button)}</a>
 <p style="margin:24px 0 0;font-size:14px;line-height:1.5;color:{_MUTED};">
-If you didn't ask to reset your password, ignore this email: your password stays the same.</p>
+{html.escape(note)}</p>
 <p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:{_MUTED};
 word-break:break-all;">Or open: {html.escape(link)}</p>
 </div>
 </body>
 </html>
 """
-    return Email(to=to, subject="Reset your CLR password", text=text, html=page)
 
 
 def deliver_password_reset(outbox: Outbox, user_id: int, to: str, token: str) -> None:
@@ -304,3 +353,11 @@ def deliver_password_reset(outbox: Outbox, user_id: int, to: str, token: str) ->
         outbox.password_reset(to, token)
     except Exception as e:                                   # noqa: BLE001
         log.warning("Password-reset email for user %s not sent: %s", user_id, e)
+
+
+def deliver_email_confirmation(outbox: Outbox, user_id: int, to: str, token: str) -> None:
+    """Run after the response. Failures are logged (without the address or link)."""
+    try:
+        outbox.email_confirmation(to, token)
+    except Exception as e:                                   # noqa: BLE001
+        log.warning("Email confirmation for user %s not sent: %s", user_id, e)

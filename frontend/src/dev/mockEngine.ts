@@ -409,7 +409,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       }
       const created = fresh || t0 - 86400 * 30;
       const onboarded = Number(sessionStorage.getItem("clr_mock_onboarded")) || (fresh ? null : created + 600);
-      return json({ id: 1, email: "sam@uni.edu", created_at: created, onboarded_at: onboarded });
+      const verified = Number(sessionStorage.getItem("clr_mock_verified")) || null;
+      return json({ id: 1, email: "sam@uni.edu", created_at: created, onboarded_at: onboarded, email_verified_at: verified });
+    }
+    if (path === "/auth/me/verify-email/send") {
+      // ?mock=live&mail=off shows the "can't send emails yet" state.
+      if (new URLSearchParams(window.location.search).get("mail") === "off") return json({ detail: "Email isn't set up on this server yet." }, 503);
+      return json({ sent: true, detail: "Confirmation link sent." });
+    }
+    if (path === "/auth/verify-email") {
+      // A link with verify_token=expired shows the expired state.
+      if (body?.token === "expired") return json({ detail: "Confirmation link is invalid or has expired." }, 400);
+      const at = Number(sessionStorage.getItem("clr_mock_verified")) || Date.now() / 1000;
+      sessionStorage.setItem("clr_mock_verified", String(at));
+      return json({ email: "sam@uni.edu", email_verified_at: at });
     }
     if (path === "/auth/me/delete") {
       // Password "wrong" (403) and "limit" (429) show the error states.

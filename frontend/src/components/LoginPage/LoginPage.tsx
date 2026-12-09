@@ -8,6 +8,8 @@ import type { FormEvent, ReactNode } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck, EyeOff, Gauge, Info, Lock, Mail, Smartphone, Trash2, WifiOff } from "lucide-react";
 import { HttpError, checkResetLink, forgotPassword, login as signInOnce } from "../../api/client";
 import { deleteMyData } from "../../api/privacy";
+import { confirmationMessage } from "../../lib/emailConfirmation";
+import type { Confirmation } from "../../lib/emailConfirmation";
 import { useAuth } from "../../auth/AuthContext";
 import { exitApp, useHardwareBack } from "../../lib/backStack";
 import type { Icon } from "../../types/ui";
@@ -87,7 +89,7 @@ function focusField(id: string) {
   window.setTimeout(() => document.getElementById(id)?.focus(), 0);
 }
 
-export function LoginPage({ deletePage = false }: { deletePage?: boolean }) {
+export function LoginPage({ deletePage = false, confirmation = null }: { deletePage?: boolean; confirmation?: Confirmation | null }) {
   const [token] = useState(readResetToken);
   const [mode, setMode] = useState<Mode>(deletePage ? "delete" : token ? "reset" : "signin");
   const [email, setEmail] = useState("");
@@ -127,7 +129,7 @@ export function LoginPage({ deletePage = false }: { deletePage?: boolean }) {
       />
     );
   else if (mode === "delete") form = <DeleteAccountForm onBack={() => window.location.assign("/")} />;
-  else form = <SignInForm email={email} setEmail={setEmail} notice={notice} onForgot={() => go("forgot")} onCreate={() => go("create")} />;
+  else form = <SignInForm email={email} setEmail={setEmail} notice={notice} confirmation={confirmation} onForgot={() => go("forgot")} onCreate={() => go("create")} />;
 
   return (
     <div className={styles.page}>
@@ -158,6 +160,20 @@ function Heading({ title, sub }: { title: string; sub: ReactNode }) {
   );
 }
 
+/** After opening an email confirmation link while signed out. */
+function ConfirmationBanner({ confirmation, onConfirmed }: { confirmation: Confirmation | null; onConfirmed: (email: string) => void }) {
+  const address = confirmation?.status === "confirmed" ? confirmation.email : null;
+  useEffect(() => {
+    if (address) onConfirmed(address);
+    // Fill the email once, when the link is confirmed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+  const message = confirmation && confirmationMessage(confirmation, false);
+  if (!message) return null;
+  const icon = message.tone === "positive" ? CircleCheck : message.tone === "caution" ? Info : CircleAlert;
+  return <Banner tone={message.tone} icon={icon} title={message.title} body={message.body} />;
+}
+
 /** Critical banners carry role="alert", so they are announced as they appear. */
 function IssueBanner({ issue }: { issue: FormIssue | null }) {
   return issue ? <Banner tone="critical" icon={issue.icon} title={issue.title} body={issue.body} action={issue.action} /> : null;
@@ -178,7 +194,7 @@ interface EmailProps {
   setEmail: (v: string) => void;
 }
 
-function SignInForm({ email, setEmail, notice, onForgot, onCreate }: EmailProps & { notice: Notice; onForgot: () => void; onCreate: () => void }) {
+function SignInForm({ email, setEmail, notice, confirmation, onForgot, onCreate }: EmailProps & { notice: Notice; confirmation: Confirmation | null; onForgot: () => void; onCreate: () => void }) {
   const { login } = useAuth();
   const [password, setPassword] = useState("");
   const [seen, setSeen] = useState({ email: false, password: false });
@@ -212,6 +228,7 @@ function SignInForm({ email, setEmail, notice, onForgot, onCreate }: EmailProps 
     <form className={styles.form} onSubmit={submit} noValidate>
       {notice === "expired" && <Banner tone="caution" icon={Info} title="You were signed out." body="Sign in again to carry on. Your data is safe." />}
       {notice === "deleted" && <Banner tone="positive" icon={CircleCheck} title="Your account is deleted." body="Everything CLR stored about you is gone." />}
+      <ConfirmationBanner confirmation={confirmation} onConfirmed={(address) => !email && setEmail(address)} />
       <Heading title="Welcome back" sub="Sign in to pick up where you left off." />
       <TextField
         id="signin-email"
