@@ -3,7 +3,7 @@
 import { FileText } from "lucide-react";
 import { fullDate } from "../../lib/format";
 import { Banner } from "../Banner";
-import { FACTS, isDraft } from "./facts";
+import { FACTS, isDraft, missingFacts } from "./facts";
 import type { LegalDocKind } from "./facts";
 import { PrivacyPolicy } from "./PrivacyPolicy";
 import { Terms } from "./Terms";
@@ -17,12 +17,14 @@ function effectiveDate(): string | null {
 
 export function LegalStatus() {
   if (isDraft()) {
+    // The date isn't shown in the text, so only the other gaps are highlighted.
+    const gaps = missingFacts().some((fact) => fact !== "effective");
     return (
       <Banner
         tone="caution"
         icon={FileText}
         title="Draft, not in effect yet."
-        body="This text is waiting for review. Highlighted parts still need filling in."
+        body={gaps ? "This text is waiting for review. Highlighted parts still need filling in." : "This text is waiting for review."}
       />
     );
   }

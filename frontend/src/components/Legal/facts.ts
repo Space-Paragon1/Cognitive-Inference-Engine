@@ -24,14 +24,22 @@ export interface LegalFacts {
   approved: boolean;
 }
 
+/* PLACEHOLDERS, filled in on 9 December 2026 so the pages read in full. Review
+   every one before launch (ROADMAP, Phase 9), then set `effective` and `approved`:
+   - operator: the name in LICENSE. A company name instead, if CLR gets one.
+   - contact: a Gmail address for CLR; a role address on CLR's own domain later.
+   - governingLaw: says no state; name the one you want.
+   - serverRegion: check Railway → each service → Settings → Region.
+   - emailProvider: Resend; change it if you pick Postmark.
+   - backupDays: 30 covers Railway's daily and weekly backups; monthly ones keep 3 months. */
 export const FACTS: LegalFacts = {
-  operator: null,
-  contact: null,
+  operator: "Alex Chidera Umeasalugo",
+  contact: "alexaumeasa4dev@gmail.com",
   minimumAge: 13,
-  governingLaw: null,
-  serverRegion: null,
-  emailProvider: null,
-  backupDays: null,
+  governingLaw: "the United States and of the US state where CLR's operator lives",
+  serverRegion: "the United States",
+  emailProvider: "Resend",
+  backupDays: 30,
   effective: null,
   approved: false,
 };
