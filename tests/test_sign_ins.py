@@ -12,9 +12,9 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
 from sqlalchemy import create_engine, inspect
 from starlette.websockets import WebSocketDisconnect
 
@@ -27,6 +27,12 @@ from engine.db.connection import metadata, sign_ins_table
 from engine.db.erase import delete_account
 from engine.db.export import export_head
 from engine.db.sign_ins import REUSE_GRACE_S, SignInsDB
+
+
+def _claims(token: str) -> dict:
+    """A token's claims, without checking it (the tests read what the engine wrote)."""
+    return jwt.decode(token, options={"verify_signature": False})
+
 
 MIGRATION = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "008_sign_ins.py"
 PASSWORD = "goodpassword1"
@@ -196,7 +202,7 @@ class TestTokens:
         assert tokens["expires_in"] == config.access_token_minutes * 60 == 900
         assert tokens["refresh_token"].startswith("clr_rt_")
         assert await _me(client, tokens) == 200
-        claims = jwt.get_unverified_claims(tokens["access_token"])
+        claims = _claims(tokens["access_token"])
         assert claims["exp"] - claims["iat"] == 900 and isinstance(claims["sid"], int)
 
     async def test_refreshing(self, client):
@@ -207,8 +213,8 @@ class TestTokens:
         assert second["refresh_token"] != first["refresh_token"]
         assert await _me(client, second) == 200
         # The refreshed token belongs to the same sign-in.
-        sid = jwt.get_unverified_claims(first["access_token"])["sid"]
-        assert jwt.get_unverified_claims(second["access_token"])["sid"] == sid
+        sid = _claims(first["access_token"])["sid"]
+        assert _claims(second["access_token"])["sid"] == sid
 
     async def test_a_copied_refresh_token_ends_the_sign_in(self, client, monkeypatch):
         first = await _sign_up(client, "si-copied@example.com")
@@ -223,14 +229,14 @@ class TestTokens:
 
     async def test_an_expired_access_token_is_refused(self, client):
         tokens = await _sign_up(client, "si-expired@example.com")
-        claims = jwt.get_unverified_claims(tokens["access_token"])
+        claims = _claims(tokens["access_token"])
         old = datetime.now(timezone.utc) - timedelta(minutes=1)
         stale = jwt.encode({**claims, "exp": old}, config.jwt_secret, algorithm="HS256")
         assert await _me(client, {"access_token": stale}) == 401
 
     async def test_tokens_from_before_sign_ins_are_refused(self, client):
         tokens = await _sign_up(client, "si-legacy@example.com")
-        claims = jwt.get_unverified_claims(tokens["access_token"])
+        claims = _claims(tokens["access_token"])
         legacy = jwt.encode(
             {"sub": claims["sub"], "iat": claims["iat"],
              "exp": datetime.now(timezone.utc) + timedelta(days=7)},
@@ -282,7 +288,7 @@ class TestSigningOut:
     async def test_cant_sign_someone_else_out(self, client):
         theirs = await _sign_up(client, "si-victim@example.com")
         mine = await _sign_up(client, "si-attacker@example.com")
-        their_id = jwt.get_unverified_claims(theirs["access_token"])["sid"]
+        their_id = _claims(theirs["access_token"])["sid"]
         r = await client.delete(f"/auth/me/sign-ins/{their_id}", headers=_bearer(mine))
         assert r.status_code == 404 and await _me(client, theirs) == 200
 
@@ -312,7 +318,7 @@ class TestSigningOut:
 
     async def test_deleting_the_account_removes_its_sign_ins(self, app, client):
         tokens = await _sign_up(client, "si-gone@example.com")
-        user_id = int(jwt.get_unverified_claims(tokens["access_token"])["sub"])
+        user_id = int(_claims(tokens["access_token"])["sub"])
         removed = delete_account(app.state.db_engine, user_id)
         assert removed["sign_ins"] == 1
         r = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})

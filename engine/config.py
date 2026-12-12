@@ -14,7 +14,7 @@ _ROOT = Path(__file__).parent.parent
 _CONFIG_FILE = _ROOT / "config.json"
 
 
-DEFAULT_JWT_SECRET = "dev-secret-change-in-production"
+DEFAULT_JWT_SECRET = "dev-secret-change-in-production-local-only"
 # A hex secret from secrets.token_hex(32) is 64 characters.
 MIN_JWT_SECRET_LENGTH = 32
 

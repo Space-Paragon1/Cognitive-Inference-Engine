@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from jose import jwt
+import jwt
 from sqlalchemy import create_engine, inspect, text
 
 from engine.auth.email import NoMailer, Outbox, confirmation_email

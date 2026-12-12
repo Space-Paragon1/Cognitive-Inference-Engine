@@ -21,11 +21,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+from jwt import PyJWTError
 
 from ..config import config
 from ..db.devices import DeviceRecord, DevicesDB
@@ -116,7 +117,7 @@ def user_for_email_token(token: str, users_db: UsersDB) -> Optional[UserRecord]:
     try:
         payload = jwt.decode(token, _email_link_key(), algorithms=[_ALGORITHM])
         user_id, email, iat = int(payload["sub"]), str(payload["email"]), int(payload["iat"])
-    except (JWTError, KeyError, TypeError, ValueError):
+    except (PyJWTError, KeyError, TypeError, ValueError):
         return None
     user = users_db.get_by_id(user_id)
     if user is None or user.email != email or iat < int(user.created_at):
@@ -143,7 +144,7 @@ def _decode_token(token: str) -> Optional[_Claims]:
             int(iat) if isinstance(iat, (int, float)) else None,
             sid if isinstance(sid, int) else None,
         )
-    except (JWTError, ValueError):
+    except (PyJWTError, ValueError):
         return None
 
 
