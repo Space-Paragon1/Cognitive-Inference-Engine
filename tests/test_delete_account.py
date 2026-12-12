@@ -207,12 +207,13 @@ class TestIds:
     def test_a_token_from_before_the_account_existed_is_refused(self, app):
         users = app.state.users_db
         me = users.create_user("ids-token@example.com", "h")
-        token = create_access_token(me.id)
-        assert resolve_token(token, users, app.state.devices_db).user.id == me.id
+        sign_ins = app.state.sign_ins_db
+        token = create_access_token(me.id, sign_ins.create(me.id, "Test").sign_in.id)
+        assert resolve_token(token, users, app.state.devices_db, sign_ins).user.id == me.id
         with app.state.db_engine.begin() as conn:      # as if the id were given out later
             conn.execute(users_table.update().where(users_table.c.id == me.id)
                          .values(created_at=time.time() + 5))
-        assert resolve_token(token, users, app.state.devices_db) is None
+        assert resolve_token(token, users, app.state.devices_db, sign_ins) is None
 
 
 # ── The running engine ──────────────────────────────────────────────────────

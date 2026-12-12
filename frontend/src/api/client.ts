@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
@@ -6,39 +7,179 @@ import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, Focus
 const API_ROOT = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 const BASE = API_ROOT || "/api";
 
-// ── Token storage ────────────────────────────────────────────────────────────
+// ── The sign-in ──────────────────────────────────────────────────────────────
+/* A sign-in is an access token that lasts 15 minutes and a refresh token that
+   renews it (and changes each time). Both are kept in this browser's or phone's
+   storage. Requests renew the access token shortly before it runs out, or after
+   a 401; when the engine says the sign-in has ended, listeners are told and the
+   app signs out. */
 
 const TOKEN_KEY = "clr_token";
+const REFRESH_KEY = "clr_refresh";
+/** Renew this long before the access token runs out. */
+const RENEW_EARLY_MS = 60_000;
 
 export function getAuthToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export function setAuthToken(token: string): void {
-  localStorage.setItem(TOKEN_KEY, token);
+function getRefreshToken(): string | null {
+  return localStorage.getItem(REFRESH_KEY);
+}
+
+/** Keep a new sign-in (or renewed tokens). */
+export function saveSignIn(tokens: TokenResponse): void {
+  localStorage.setItem(TOKEN_KEY, tokens.access_token);
+  if (tokens.refresh_token) localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
 }
 
 export function clearAuthToken(): void {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+/** When an access token runs out (ms), or null if it isn't a JWT we can read. */
+export function tokenExpiry(token: string): number | null {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown };
+    return typeof json.exp === "number" ? json.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+const ended = new EventTarget();
+
+/** Called when the engine says this sign-in has ended (signed out elsewhere, expired, password reset). */
+export function onSignInEnded(listener: () => void): () => void {
+  ended.addEventListener("ended", listener);
+  return () => ended.removeEventListener("ended", listener);
+}
+
+function endSignInHere() {
+  clearAuthToken();
+  ended.dispatchEvent(new Event("ended"));
+}
+
+/** Which app is signing in, so Settings → Account can say "CLR app on Android". */
+function clientName(): "web" | "android" | "ios" {
+  const platform = Capacitor.getPlatform();
+  return platform === "android" || platform === "ios" ? platform : "web";
+}
+
+export type Renewal = "ok" | "ended" | "offline";
+
+let renewing: Promise<Renewal> | null = null;
+
+/** One renewal at a time in this tab, and across tabs where the browser can lock. */
+export function renewSignIn(stale: string | null = getAuthToken()): Promise<Renewal> {
+  if (!renewing) {
+    const run = (): Promise<Renewal> => renew(stale);
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    // request() resolves with what run() resolves with; its typing wraps it once more.
+    const pending: Promise<Renewal> = locks ? locks.request("clr-renew-sign-in", run).then((outcome) => outcome) : run();
+    renewing = pending.finally(() => {
+      renewing = null;
+    });
+  }
+  return renewing;
+}
+
+async function renew(stale: string | null): Promise<Renewal> {
+  // Another tab may have renewed while this one waited for the lock.
+  const current = getAuthToken();
+  if (current && current !== stale) {
+    const exp = tokenExpiry(current);
+    if (exp === null || exp - Date.now() > RENEW_EARLY_MS) return "ok";
+  }
+  const refresh = getRefreshToken();
+  if (!refresh) {
+    if (current) endSignInHere();
+    return "ended";
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_ROOT}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+    });
+  } catch {
+    return "offline";
+  }
+  if (res.status === 401) {
+    endSignInHere();
+    return "ended";
+  }
+  if (!res.ok) return "offline";
+  saveSignIn((await res.json()) as TokenResponse);
+  return "ok";
+}
+
+/** The access token, renewed first if it's about to run out. */
+export async function freshAccessToken(): Promise<string | null> {
+  const token = getAuthToken();
+  if (!token || !getRefreshToken()) return token;
+  const exp = tokenExpiry(token);
+  if (exp !== null && exp - Date.now() < RENEW_EARLY_MS) await renewSignIn(token);
+  return getAuthToken();
+}
+
+function withAuth(init: RequestInit, token: string | null): RequestInit {
+  const headers = new Headers(init.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return { ...init, headers };
+}
+
+/** fetch with the sign-in: renews the token when it's due or refused, then tries once more. */
+async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const token = await freshAccessToken();
+  let res = await fetch(url, withAuth(init, token));
+  if (res.status === 401 && token) {
+    const outcome = await renewSignIn(token);
+    if (outcome === "ok") res = await fetch(url, withAuth(init, getAuthToken()));
+    else if (outcome === "ended") return res;
+    // Still refused with a token just renewed: the sign-in has ended.
+    if (res.status === 401) endSignInHere();
+  }
+  return res;
+}
+
+/** Sign out here: the engine ends this sign-in, so its tokens stop working everywhere. */
+export async function signOut(): Promise<void> {
+  const refresh = getRefreshToken();
+  clearAuthToken();
+  if (refresh) await signOutOf(refresh);
+}
+
+/** End a sign-in by its refresh token (the delete page's sign-in, when deleting fails). */
+export async function signOutOf(refresh: string): Promise<void> {
+  try {
+    await fetch(`${API_ROOT}/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+      keepalive: true,
+    });
+  } catch {
+    /* offline: it ends by itself after 30 days unused */
+  }
 }
 
 // ── HTTP helpers ─────────────────────────────────────────────────────────────
 
-function authHeaders(): Record<string, string> {
-  const token = getAuthToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() });
+  const res = await authFetch(`${BASE}${path}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await authFetch(`${BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
+    headers: { "Content-Type": "application/json" },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
@@ -46,9 +187,9 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 }
 
 async function patch_<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await authFetch(`${BASE}${path}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
@@ -56,8 +197,13 @@ async function patch_<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function del(path: string): Promise<void> {
-  const res = await fetch(`${BASE}${path}`, { method: "DELETE", headers: authHeaders() });
+  const res = await authFetch(`${BASE}${path}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+}
+
+function httpError(res: Response): HttpError {
+  const retry = Number(res.headers.get("Retry-After"));
+  return new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
 }
 
 // ── WebSocket ────────────────────────────────────────────────────────────────
@@ -76,7 +222,10 @@ function getWsBaseUrl(): string {
 export function createStateWebSocket(onMessage: (s: CognitiveState) => void): WebSocket {
   const ws = new WebSocket(`${getWsBaseUrl()}/state/ws`);
   ws.addEventListener("open", () => {
-    ws.send(JSON.stringify({ type: "auth", token: getAuthToken() ?? "" }));
+    // The engine gives 5 seconds for this; renewing first takes far less.
+    void freshAccessToken().then((token) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "auth", token: token ?? "" }));
+    });
   });
   ws.addEventListener("message", (e) => onMessage(JSON.parse(e.data) as CognitiveState));
   return ws;
@@ -111,36 +260,64 @@ async function authPost<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const login = (email: string, password: string) => authPost<TokenResponse>("login", { email, password });
+export const login = (email: string, password: string) => authPost<TokenResponse>("login", { email, password, client: clientName() });
 
-export const register = (email: string, password: string) => authPost<TokenResponse>("register", { email, password });
+export const register = (email: string, password: string) => authPost<TokenResponse>("register", { email, password, client: clientName() });
 
 export const getMe = () =>
-  fetch(`${API_ROOT}/auth/me`, { headers: authHeaders() }).then((r) => {
-    if (!r.ok) throw new Error("Unauthorized");
+  authFetch(`${API_ROOT}/auth/me`).then((r) => {
+    if (!r.ok) throw new HttpError(r.status, r.status === 401 ? "Unauthorized" : `${r.status} ${r.statusText}`);
     return r.json() as Promise<AuthUser>;
   });
 
 /** Onboarding is finished (or skipped): kept on the account, so no device shows it again. */
 export const postOnboarded = () =>
-  fetch(`${API_ROOT}/auth/me/onboarded`, { method: "POST", headers: authHeaders() }).then((r) => {
+  authFetch(`${API_ROOT}/auth/me/onboarded`, { method: "POST" }).then((r) => {
     if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
     return r.json() as Promise<AuthUser>;
   });
+
+// ── Where the student is signed in ──────────────────────────────────────────
+
+export interface SignIn {
+  id: number;
+  /** "Chrome on macOS", "CLR app on Android". */
+  label: string;
+  created_at: number;
+  last_used_at: number;
+  /** This browser or phone. */
+  current: boolean;
+}
+
+export async function listSignIns(): Promise<SignIn[]> {
+  const res = await authFetch(`${API_ROOT}/auth/me/sign-ins`);
+  if (!res.ok) throw httpError(res);
+  return ((await res.json()) as { sign_ins: SignIn[] }).sign_ins;
+}
+
+/** Sign out of one other place. 404 if it had already ended. */
+export async function endSignIn(id: number): Promise<void> {
+  const res = await authFetch(`${API_ROOT}/auth/me/sign-ins/${id}`, { method: "DELETE" });
+  if (!res.ok) throw httpError(res);
+}
+
+/** Sign out everywhere else; this one stays signed in. How many ended. */
+export async function endOtherSignIns(): Promise<number> {
+  const res = await authFetch(`${API_ROOT}/auth/me/sign-ins/end-others`, { method: "POST" });
+  if (!res.ok) throw httpError(res);
+  return ((await res.json()) as { signed_out: number }).signed_out;
+}
 
 export async function forgotPassword(email: string): Promise<void> {
   await authPost<unknown>("forgot-password", { email });
 }
 
-export const resetPassword = (token: string, newPassword: string) => authPost<TokenResponse>("reset-password", { token, new_password: newPassword });
+export const resetPassword = (token: string, newPassword: string) => authPost<TokenResponse>("reset-password", { token, new_password: newPassword, client: clientName() });
 
 /** "Export my data": a file the engine writes. 429 (with Retry-After) after 10 in an hour. */
 async function exportFile(path: string): Promise<string> {
-  const res = await fetch(`${API_ROOT}/auth/${path}`, { headers: authHeaders() });
-  if (!res.ok) {
-    const retry = Number(res.headers.get("Retry-After"));
-    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
-  }
+  const res = await authFetch(`${API_ROOT}/auth/${path}`);
+  if (!res.ok) throw httpError(res);
   return res.text();
 }
 
@@ -152,16 +329,16 @@ export const getTimelineCsv = () => exportFile("me/export/timeline.csv");
 
 /** Deletes the account and everything CLR stores about it. Needs the password again:
     403 when it's wrong, 429 (with Retry-After) after 5 tries in 15 minutes. */
-export async function deleteAccount(password: string, token: string | null = getAuthToken()): Promise<void> {
-  const res = await fetch(`${API_ROOT}/auth/me/delete`, {
+export async function deleteAccount(password: string, token?: string): Promise<void> {
+  const init: RequestInit = {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password }),
-  });
-  if (!res.ok) {
-    const retry = Number(res.headers.get("Retry-After"));
-    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
-  }
+  };
+  const url = `${API_ROOT}/auth/me/delete`;
+  // A token passed in is from signing in just for this (the web page).
+  const res = token ? await fetch(url, withAuth(init, token)) : await authFetch(url, init);
+  if (!res.ok) throw httpError(res);
 }
 
 /** Which account a reset link is for. 400 when it's used, replaced or past its hour. */
@@ -172,11 +349,8 @@ export const confirmEmail = (token: string) => authPost<{ email: string; email_v
 
 /** Emails the signed-in student a new confirmation link. 429 (with Retry-After) after 5 an hour; 503 when the engine can't send email. */
 export async function sendEmailConfirmation(): Promise<{ sent: boolean }> {
-  const res = await fetch(`${API_ROOT}/auth/me/verify-email/send`, { method: "POST", headers: authHeaders() });
-  if (!res.ok) {
-    const retry = Number(res.headers.get("Retry-After"));
-    throw new HttpError(res.status, `${res.status} ${res.statusText}`, Number.isFinite(retry) && retry > 0 ? retry : null);
-  }
+  const res = await authFetch(`${API_ROOT}/auth/me/verify-email/send`, { method: "POST" });
+  if (!res.ok) throw httpError(res);
   return res.json() as Promise<{ sent: boolean }>;
 }
 
@@ -285,9 +459,9 @@ export const resumeDirective = (type: string) => del(`/actions/directives/${enco
 
 export const getSettings = () => get<SettingsResponse>("/settings");
 export async function putSettings(patch: Partial<Settings>): Promise<{ settings: Settings }> {
-  const res = await fetch(`${BASE}/settings`, {
+  const res = await authFetch(`${BASE}/settings`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patch),
   });
   if (!res.ok) {

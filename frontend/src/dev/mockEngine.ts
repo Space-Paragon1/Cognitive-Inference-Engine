@@ -370,6 +370,28 @@ let devices: Device[] =
 let pairing: { code: string; expires_at: number } | null = null;
 
 /* ---------- fetch ---------- */
+/* Where the mock account is signed in (Settings → Account), kept for the tab. */
+interface MockSignIn {
+  id: number;
+  label: string;
+  created_at: number;
+  last_used_at: number;
+  current: boolean;
+}
+function mockSignIns(): MockSignIn[] {
+  const saved = sessionStorage.getItem("clr_mock_sign_ins");
+  if (saved) return JSON.parse(saved) as MockSignIn[];
+  const now = Date.now() / 1000;
+  return [
+    { id: 3, label: "Chrome on macOS", created_at: now - 86400 * 9, last_used_at: now - 60, current: true },
+    { id: 2, label: "CLR app on Android", created_at: now - 86400 * 20, last_used_at: now - 7200, current: false },
+    { id: 1, label: "Safari on iPhone", created_at: now - 86400 * 26, last_used_at: now - 86400 * 4, current: false },
+  ];
+}
+function saveMockSignIns(list: MockSignIn[]) {
+  sessionStorage.setItem("clr_mock_sign_ins", JSON.stringify(list));
+}
+
 const realFetch = window.fetch.bind(window);
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -385,6 +407,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const method = (init?.method ?? "GET").toUpperCase();
   const body = init?.body ? JSON.parse(String(init.body)) : undefined;
   await delay(scenario === "live" ? 120 : 250);
+  const MOCK_TOKENS = { access_token: "mock-token", token_type: "bearer", expires_in: 900, refresh_token: "clr_rt_mock" };
 
   if (path.startsWith("/auth/")) {
     // Passwords "wrong" (401) and "limit" (429), email "taken@uni.edu" (409) and reset
@@ -398,7 +421,24 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         sessionStorage.setItem("clr_mock_new", String(Math.floor(Date.now() / 1000)));
         sessionStorage.removeItem("clr_mock_onboarded");
       }
-      return json({ access_token: "mock-token", token_type: "bearer" });
+      return json(MOCK_TOKENS);
+    }
+    // ?mock=live&signedout=1: this sign-in was ended on another device.
+    const signedOut = new URLSearchParams(window.location.search).get("signedout") === "1";
+    if (path === "/auth/refresh") return signedOut ? json({ detail: "This sign-in has ended. Sign in again." }, 401) : json(MOCK_TOKENS);
+    if (path === "/auth/logout") return json({ signed_out: true });
+    if (signedOut && path.startsWith("/auth/me")) return json({ detail: "Signed out, or the account no longer exists" }, 401);
+    if (path === "/auth/me/sign-ins" && method === "GET") return json({ sign_ins: mockSignIns() });
+    if (path === "/auth/me/sign-ins/end-others") {
+      const ended = mockSignIns().filter((x) => !x.current).length;
+      saveMockSignIns(mockSignIns().filter((x) => x.current));
+      return json({ signed_out: ended });
+    }
+    if (path.startsWith("/auth/me/sign-ins/") && method === "DELETE") {
+      const id = Number(path.split("/").pop());
+      if (!mockSignIns().some((x) => x.id === id && !x.current)) return json({ detail: "No such sign-in" }, 404);
+      saveMockSignIns(mockSignIns().filter((x) => x.id !== id));
+      return json({ signed_out: 1 });
     }
     if (path === "/auth/me" || path === "/auth/me/onboarded") {
       // The usual account finished onboarding long ago; a new one hasn't until it says so.
@@ -437,7 +477,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     if (path === "/auth/reset-password") {
       if (body?.token === "expired") return json({ detail: "Reset link is invalid or has expired." }, 400);
-      return json({ access_token: "mock-token", token_type: "bearer" });
+      return json(MOCK_TOKENS);
     }
   }
 

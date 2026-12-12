@@ -34,7 +34,7 @@ def test_retention_matches_the_engine():
     assert f"Site and app names from your sources: {config.source_events_keep_days} days." in text
     assert f"for {config.timeline_downsample_after_days} days, then one a minute" in text
     assert f"Every {config.inference_interval_ms // 1000} seconds while you're using CLR" in text
-    assert f"your sign-in (for up to {config.jwt_expire_days} days)" in text
+    assert f"A sign-in: until you sign out there, or {config.sign_in_days} days after" in text
 
 
 def test_link_and_code_lifetimes_match():
@@ -60,5 +60,5 @@ def test_everything_the_policy_lists_is_what_deletion_removes():
     names = {t.name for t in USER_TABLES}
     assert names == {
         "timeline", "tasks", "timer_sessions", "directive_pauses", "user_settings",
-        "device_tokens", "pairing_codes", "password_reset_tokens",
+        "device_tokens", "pairing_codes", "password_reset_tokens", "sign_ins",
     }, "a new table holds student data: describe it in the privacy policy"

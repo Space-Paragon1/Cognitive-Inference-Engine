@@ -3,7 +3,7 @@
    socket, the connection state machine and the last 5 minutes of points.
    Components read it through useLive(selector) so each re-renders only when the
    slice it uses changes. */
-import { createStateWebSocket, getLoadHistory, getState } from "../api/client";
+import { createStateWebSocket, getLoadHistory, getState, renewSignIn } from "../api/client";
 import { asContext } from "../lib/domain";
 import type { CognitiveContext, CognitiveState } from "../types";
 import type { ConnectionState } from "../types/ui";
@@ -66,6 +66,8 @@ export class LiveStore {
   private reconnectingSince: number | null = null;
   private started = false;
   private disposed = false;
+  /** A refused socket already renewed the sign-in once since the last reading. */
+  private renewedForSocket = false;
 
   get = (): LiveSnapshot => this.snap;
 
@@ -164,9 +166,19 @@ export class LiveStore {
     this.ws = null;
     this.reconnectingSince = null;
     if (this.liveTimer) window.clearTimeout(this.liveTimer);
-    // 4001 = bad or expired token: reconnecting won't help until the user signs in again.
+    // 4001 = token refused. Renew the sign-in once and try again; if it has
+    // ended (signed out elsewhere), only signing in again will help.
     if (code === 4001) {
-      this.set({ status: "offline", loading: false, authFailed: true });
+      if (this.renewedForSocket) {
+        this.set({ status: "offline", loading: false, authFailed: true });
+        return;
+      }
+      this.renewedForSocket = true;
+      void renewSignIn().then((outcome) => {
+        if (this.disposed) return;
+        if (outcome === "ended") this.set({ status: "offline", loading: false, authFailed: true });
+        else this.connect();
+      });
       return;
     }
     this.set({ status: "offline", loading: false });
@@ -178,6 +190,7 @@ export class LiveStore {
   private onMessage = (s: CognitiveState) => {
     const now = Date.now();
     this.attempt = 0;
+    this.renewedForSocket = false;
     const points = this.snap.points.length >= MAX_POINTS ? this.snap.points.slice(1) : this.snap.points.slice();
     points.push(toPoint(s, now));
 

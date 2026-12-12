@@ -67,6 +67,27 @@ password_reset_table = Table(
     Column("used", Boolean, nullable=False, default=False),
 )
 
+# Where a student is signed in: one row per sign-in on the app or web app (paired
+# plugins use device tokens instead). Only hashes of the refresh token are kept.
+# The row goes when the student signs out there, or 30 days after it was last used.
+sign_ins_table = Table(
+    "sign_ins",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, index=True),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    # The token it replaced, still accepted for a few seconds (two tabs refreshing
+    # at once); after that, using it again ends the sign-in, as it was copied.
+    Column("previous_hash", String(64), nullable=True, index=True),
+    Column("rotated_at", Float, nullable=True),
+    Column("label", String(64), nullable=False),     # "Chrome on macOS", "CLR app on Android"
+    Column("created_at", Float, nullable=False),
+    Column("last_used_at", Float, nullable=False),
+    Column("expires_at", Float, nullable=False),
+    # Access tokens name their sign-in by id, so an id is never given out twice.
+    sqlite_autoincrement=True,
+)
+
 timeline_table = Table(
     "timeline",
     metadata,

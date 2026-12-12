@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck, EyeOff, Gauge, Info, Lock, Mail, Smartphone, Trash2, WifiOff } from "lucide-react";
-import { HttpError, checkResetLink, forgotPassword, login as signInOnce } from "../../api/client";
+import { HttpError, checkResetLink, forgotPassword, login as signInOnce, signOutOf } from "../../api/client";
+import { ACCOUNT_DELETED_KEY, SESSION_EXPIRED_KEY } from "../../auth/notices";
 import { deleteMyData } from "../../api/privacy";
 import { confirmationMessage } from "../../lib/emailConfirmation";
 import type { Confirmation } from "../../lib/emailConfirmation";
@@ -25,10 +26,7 @@ import styles from "./LoginPage.module.css";
 
 type Mode = "signin" | "create" | "forgot" | "reset" | "delete";
 
-/** Set by App when the engine ends the session (socket closed with 4001). */
-export const SESSION_EXPIRED_KEY = "clr_session_expired";
-/** Set by Settings when the account has just been deleted. */
-export const ACCOUNT_DELETED_KEY = "clr_account_deleted";
+export { ACCOUNT_DELETED_KEY, SESSION_EXPIRED_KEY } from "../../auth/notices";
 const TITLE_ID = "auth-title";
 /** Seconds before "Resend" is allowed again. */
 const RESEND_WAIT = 60;
@@ -599,10 +597,14 @@ function DeleteAccountForm({ onBack }: { onBack: () => void }) {
     if (!password) return focusField("delete-password");
     if (!armed) return focusField("delete-confirm");
     setBusy(true);
+    let signedIn: string | undefined;
     try {
-      const { access_token } = await signInOnce(email.trim(), password);
+      const { access_token, refresh_token } = await signInOnce(email.trim(), password);
+      signedIn = refresh_token;
       await deleteMyData(password, access_token);
     } catch (err) {
+      // Not deleted: end the sign-in made just for this.
+      if (signedIn) void signOutOf(signedIn);
       setBusy(false);
       if (err instanceof HttpError && (err.status === 401 || err.status === 403 || err.status === 422)) {
         setWrong(true);

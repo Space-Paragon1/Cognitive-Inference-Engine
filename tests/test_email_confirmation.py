@@ -28,6 +28,7 @@ from engine.auth.service import (
 from engine.config import config
 from engine.db.connection import init_db, metadata, users_table
 from engine.db.erase import delete_account
+from engine.db.sign_ins import SignInsDB
 from engine.db.users import UsersDB
 
 from .test_email import APP, Recorder
@@ -135,8 +136,9 @@ class TestLinkToken:
     def test_cant_sign_in_and_a_sign_in_token_cant_confirm(self):
         _, users = _db()
         user = users.create_user("a@uni.edu", "h")
-        assert resolve_token(create_email_token(user), users, devices_db=None) is None
-        assert user_for_email_token(create_access_token(user.id), users) is None
+        sign_ins = SignInsDB(users._engine)
+        assert resolve_token(create_email_token(user), users, None, sign_ins) is None
+        assert user_for_email_token(create_access_token(user.id, 1), users) is None
         assert user_for_email_token("not-a-token", users) is None
 
     def test_not_for_an_address_the_account_no_longer_has(self):

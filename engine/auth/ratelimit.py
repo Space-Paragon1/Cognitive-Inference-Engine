@@ -64,8 +64,11 @@ def default_limiters() -> Dict[str, RateLimiter]:
         "reset_ip": RateLimiter(30, 15 * 60),
         "export_user": RateLimiter(10, 60 * 60),
         "delete_user": RateLimiter(5, 15 * 60),
-    "verify_send_user": RateLimiter(5, 60 * 60),
-    "verify_ip": RateLimiter(30, 15 * 60),
+        "verify_send_user": RateLimiter(5, 60 * 60),
+        "verify_ip": RateLimiter(30, 15 * 60),
+        # Per refresh token: an app refreshes every 15 minutes or so; this only
+        # stops a loop. (Guessing a token isn't possible: they are 256-bit.)
+        "refresh_token": RateLimiter(30, 15 * 60),
     }
 
 

@@ -196,6 +196,10 @@ export interface ResetLink {
 export interface TokenResponse {
   access_token: string;
   token_type: string;
+  /** Seconds the access token lasts. */
+  expires_in?: number;
+  /** Renews the sign-in at /auth/refresh; changes each time. */
+  refresh_token?: string;
 }
 
 export interface PairingCode {

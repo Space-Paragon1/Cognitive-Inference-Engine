@@ -8,7 +8,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { Banner } from "../Banner";
 import { BottomSheet } from "../BottomSheet";
 import { Button } from "../Button";
-import { ACCOUNT_DELETED_KEY } from "../LoginPage";
+import { ACCOUNT_DELETED_KEY } from "../../auth/notices";
 import { waitText } from "../LoginPage/validate";
 import { TextField } from "../TextField";
 import styles from "./DeleteDataSheet.module.css";

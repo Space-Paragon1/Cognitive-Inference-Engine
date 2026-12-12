@@ -25,6 +25,7 @@ from ..db.connection import get_engine, init_db, reset_engine
 from ..db.devices import DevicesDB
 from ..db.pauses import DirectivePauseStore
 from ..db.sessions import TimerSessionStore
+from ..db.sign_ins import SignInsDB
 from ..db.tasks import TaskStore
 from ..db.users import UsersDB
 from ..inference.ml_estimator import _MODEL_PATH, load_bundled_model
@@ -96,6 +97,7 @@ async def lifespan(app: FastAPI):
     app.state.timeline = CognitiveTimeline(engine)
     app.state.users_db = UsersDB(engine)
     app.state.devices_db = DevicesDB(engine)
+    app.state.sign_ins_db = SignInsDB(engine)
     app.state.settings_store = SettingsStore(engine)
     app.state.task_store = TaskStore(engine)
     app.state.session_store = TimerSessionStore(engine)

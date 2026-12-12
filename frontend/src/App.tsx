@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "./auth/AuthContext";
 import { LegalPage } from "./components/Legal";
 import type { LegalDocKind } from "./components/Legal";
-import { LoginPage, SESSION_EXPIRED_KEY } from "./components/LoginPage";
+import { LoginPage } from "./components/LoginPage";
+import { noteSessionExpired } from "./auth/notices";
 import { Alerts } from "./components/Alerts";
 import { AppShell, useLayout } from "./components/Shell";
 import { Spinner } from "./components/Spinner";
@@ -132,11 +133,7 @@ function SignedIn() {
   // The socket refused our token (4001): the session has ended on the engine.
   useEffect(() => {
     if (!authFailed) return;
-    try {
-      sessionStorage.setItem(SESSION_EXPIRED_KEY, "1");
-    } catch {
-      /* storage blocked */
-    }
+    noteSessionExpired();
     logout();
   }, [authFailed, logout]);
 

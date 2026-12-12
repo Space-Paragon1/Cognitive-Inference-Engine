@@ -27,6 +27,13 @@ def new_reset_token() -> str:
     return secrets.token_hex(32)
 
 
+REFRESH_TOKEN_PREFIX = "clr_rt_"
+
+
+def new_refresh_token() -> str:
+    return REFRESH_TOKEN_PREFIX + secrets.token_urlsafe(32)
+
+
 def new_device_token() -> str:
     return DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
 

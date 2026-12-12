@@ -1,8 +1,9 @@
 /* More (phones only): History, Settings, Connected sources, Help, the privacy
-   policy and terms; the theme switch; the account and sign out. */
+   policy and terms; the theme switch; the account, where it's signed in, and
+   sign out. */
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { ChevronRight, CircleHelp, FileText, Globe, History as HistoryIcon, LogOut, Settings as SettingsIcon, ShieldCheck } from "lucide-react";
+import { ChevronRight, CircleHelp, FileText, Globe, History as HistoryIcon, Laptop, LogOut, Settings as SettingsIcon, ShieldCheck } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import { useAuth } from "../../auth/AuthContext";
 import { usePrefs } from "../../live/PrefsState";
@@ -15,7 +16,7 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { LegalSheet } from "../../components/Legal";
 import type { LegalDocKind } from "../../components/Legal";
-import { ThemeSwitch } from "../../components/Settings";
+import { ConfirmEmailRow, SignInsList, ThemeSwitch } from "../../components/Settings";
 import { Page } from "../../components/Shell";
 import { PrivacyPromise } from "../../components/PrivacyPromise";
 import styles from "./MoreScreen.module.css";
@@ -41,6 +42,8 @@ export function MoreScreen() {
   const pairing = usePairing();
   const [help, setHelp] = useState(false);
   const [doc, setDoc] = useState<LegalDocKind | null>(null);
+  const [signIns, setSignIns] = useState(false);
+  const confirmed = !!user?.email_verified_at;
   const connected = SOURCE_ORDER.filter((k) => pairing.stateFor(k) === "connected").length;
 
   return (
@@ -71,10 +74,21 @@ export function MoreScreen() {
             </span>
             <span className={styles.text}>
               <b>{user?.email}</b>
-              {user?.created_at ? <small>Member since {fullDate(user.created_at * 1000)}</small> : null}
+              {user?.created_at ? (
+                <small>
+                  Member since {fullDate(user.created_at * 1000)}
+                  {confirmed && " · Email confirmed"}
+                </small>
+              ) : null}
             </span>
           </div>
+          {user && !confirmed && (
+            <div className={styles.confirm}>
+              <ConfirmEmailRow email={user.email} />
+            </div>
+          )}
           <ul className={styles.list}>
+            <Row icon={Laptop} title="Where you're signed in" sub="Sign out of other devices" onClick={() => setSignIns(true)} />
             <Row icon={LogOut} title="Sign out" chevron={false} onClick={logout} />
           </ul>
         </Card>
@@ -95,6 +109,18 @@ export function MoreScreen() {
           <PrivacyPromise flat />
           <p>You can export or delete your data any time in Settings, under Privacy.</p>
         </div>
+      </BottomSheet>
+      <BottomSheet
+        open={signIns}
+        title="Where you're signed in"
+        onClose={() => setSignIns(false)}
+        actions={
+          <Button variant="secondary" onClick={() => setSignIns(false)}>
+            Done
+          </Button>
+        }
+      >
+        {signIns && <SignInsList bare />}
       </BottomSheet>
       <LegalSheet doc={doc} onClose={() => setDoc(null)} />
     </Page>

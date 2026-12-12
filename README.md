@@ -142,16 +142,19 @@ For local development against your own backend, use `npm run dev` in the browser
 All API endpoints (except `/health`) require a JWT Bearer token.
 
 **Flow:**
-1. `POST /auth/register` — create account, receive token
-2. `POST /auth/login` — authenticate, receive token
-3. Include token in every request: `Authorization: Bearer <token>`
+1. `POST /auth/register` or `POST /auth/login` — receive `access_token`, `expires_in` (900 seconds) and `refresh_token`. Add `"client": "android"` (or `"ios"`) from the apps; browsers are named from their User-Agent.
+2. Include the access token in every request: `Authorization: Bearer <token>`
+3. Before it runs out (or after a 401), `POST /auth/refresh` `{"refresh_token"}` for new tokens. The refresh token changes every time.
+4. `POST /auth/logout` `{"refresh_token"}` signs out here.
+
+**Sign-ins:** each sign-in is a row in `sign_ins` with a SHA-256 hash of its refresh token, a label like "Chrome on macOS" (not the User-Agent or IP address), and when it was made and last used. Access tokens are JWTs that last 15 minutes (`CLR_ACCESS_TOKEN_MINUTES`) and name their sign-in, so every request checks it's still there: signing out anywhere stops that sign-in's tokens straight away, and an open live stream closes with 4001 within 30 seconds. A sign-in ends 30 days after it was last used (`CLR_SIGN_IN_DAYS`). A refresh token that was replaced still works for 30 seconds (two tabs refreshing at once); used after that, it was copied, so the whole sign-in ends. Settings → Account (More on phones) lists the sign-ins (`GET /auth/me/sign-ins`) and signs out of one (`DELETE /auth/me/sign-ins/{id}`) or all the others (`POST /auth/me/sign-ins/end-others`). Setting a new password through a reset link signs out everywhere. Paired sources use device tokens instead and are disconnected under Connected sources. Tokens from before sign-ins (no `sid`) are refused, so after this update everyone signs in once more.
 
 **Confirming the email:** signing up emails a link (`?verify_token=`) that confirms the address; the app confirms it with `POST /auth/verify-email` `{"token"}`, signed in or not, and `GET /auth/me` then has `email_verified_at`. The link is a token signed with a key derived from the JWT secret, so it can't be used to sign in; it works for 24 hours, and not for an address the account no longer has or a deleted account. Settings → Account sends a new one (`POST /auth/me/verify-email/send`, 5 an hour; 503 if the engine can't send email). Setting a new password through a reset link confirms the address too. Nothing is blocked while it's unconfirmed: the app just asks.
 
 **Forgot password:**
 1. `POST /auth/forgot-password` — sends a reset link to the registered email
 2. Click the link (contains `?reset_token=xxx`) — the app auto-detects the token and shows the reset form, which calls `POST /auth/reset-password/check` to show which account it is for (or that the link has expired)
-3. `POST /auth/reset-password` — set new password, receive fresh token and log in immediately
+3. `POST /auth/reset-password` — set new password: every other sign-in ends, and this one starts with fresh tokens
 
 The reset link is valid for **1 hour**, and a newer link replaces it. Checking a link doesn't use it up. Both calls are limited to 30 per 15 minutes from one address.
 
@@ -260,6 +263,7 @@ Built from the root `Dockerfile`. It runs the database migrations, then the API.
 |---|---|
 | `CLR_DATABASE_URL` | `${{Postgres.DATABASE_URL}}`, a reference to the Postgres service |
 | `CLR_JWT_SECRET` | A long random string (`python3 -c "import secrets; print(secrets.token_hex(32))"`) |
+| `CLR_ACCESS_TOKEN_MINUTES`, `CLR_SIGN_IN_DAYS` | Optional: how long access tokens last (15) and how many days unused a sign-in lasts (30). `CLR_JWT_EXPIRE_DAYS` is no longer used and can be removed |
 | `CLR_ALLOWED_ORIGINS` | Comma-separated addresses allowed to call the API: the web app's address, `https://localhost` for the Android app, and any local development addresses |
 | `APP_URL` | The web app's address. Password-reset emails link here. |
 | `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN` | The email service that sends password-reset emails (an HTTPS API: Railway's Hobby plan blocks SMTP) |
@@ -383,8 +387,13 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
-| `/auth/register` | POST | — | Create account, returns JWT |
-| `/auth/login` | POST | — | Authenticate, returns JWT |
+| `/auth/register` | POST | — | Create account and sign in: access and refresh tokens |
+| `/auth/login` | POST | — | Sign in: access token (15 min) and refresh token |
+| `/auth/refresh` | POST | — | `{"refresh_token"}`: new tokens; 401 once the sign-in has ended |
+| `/auth/logout` | POST | — | `{"refresh_token"}`: sign out here |
+| `/auth/me/sign-ins` | GET | required | Where the student is signed in, with which is this one |
+| `/auth/me/sign-ins/{id}` | DELETE | required | Sign out of one place |
+| `/auth/me/sign-ins/end-others` | POST | required | Sign out everywhere else |
 | `/auth/me` | GET | required | Current user info, with `onboarded_at` and `email_verified_at` |
 | `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
 | `/auth/me/export` | GET | required | Everything CLR stores about the student, as a JSON download |
@@ -394,7 +403,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/auth/verify-email` | POST | — | `{"token"}` from the emailed link: confirms the address; 400 if it no longer works |
 | `/auth/forgot-password` | POST | — | Email a reset link if the address has an account (same answer either way) |
 | `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
-| `/auth/reset-password` | POST | — | Set new password, returns JWT |
+| `/auth/reset-password` | POST | — | Set new password, sign out everywhere else, and sign in |
 | `/health` | GET | — | Engine health + estimator mode |
 
 ### Core (all require `Authorization: Bearer <token>`)

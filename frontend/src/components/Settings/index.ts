@@ -11,7 +11,9 @@ export {
   AccountSection,
   PrivacySection,
   ThemeSwitch,
+  ConfirmEmailRow,
 } from "./SettingsPanel";
+export { SignInsList } from "./SignInsList";
 export type { SectionId } from "./SettingsPanel";
 export { SettingsNav } from "./SettingsNav";
 export { SaveStatus } from "./SaveStatus";

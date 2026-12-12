@@ -1,14 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
+  HttpError,
   clearAuthToken,
   getAuthToken,
   getMe,
   login as apiLogin,
+  onSignInEnded,
   postOnboarded,
   register as apiRegister,
   resetPassword as apiResetPassword,
-  setAuthToken,
+  saveSignIn,
+  signOut,
 } from "../api/client";
+import { noteSessionExpired } from "./notices";
 import type { AuthUser } from "../types";
 import { resetAccount } from "../lib/accountReset";
 import { markOnboardedHere } from "../lib/onboarding";
@@ -38,32 +42,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (token) {
       getMe()
         .then(setUser)
-        .catch(() => clearAuthToken())
+        .catch((err) => {
+          if (err instanceof HttpError && err.status === 401) clearAuthToken();
+        })
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
   }, []);
 
+  // The engine ended this sign-in (signed out from another device, unused for
+  // 30 days, or the password was reset): back to the sign-in screen, saying why.
+  useEffect(
+    () =>
+      onSignInEnded(() => {
+        noteSessionExpired();
+        resetAccount();
+        setUser(null);
+      }),
+    []
+  );
+
   const login = async (email: string, password: string) => {
-    const data = await apiLogin(email, password);
-    setAuthToken(data.access_token);
-    const me = await getMe();
-    setUser(me);
+    saveSignIn(await apiLogin(email, password));
+    setUser(await getMe());
   };
 
   const register = async (email: string, password: string) => {
-    const data = await apiRegister(email, password);
-    setAuthToken(data.access_token);
-    const me = await getMe();
-    setUser(me);
+    saveSignIn(await apiRegister(email, password));
+    setUser(await getMe());
   };
 
   const resetPassword = async (token: string, password: string) => {
-    const data = await apiResetPassword(token, password);
-    setAuthToken(data.access_token);
-    const me = await getMe();
-    setUser(me);
+    saveSignIn(await apiResetPassword(token, password));
+    setUser(await getMe());
   };
 
   const finishOnboarding = useCallback(async () => {
@@ -90,11 +102,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const logout = () => {
-    clearAuthToken();
+  const logout = useCallback(() => {
+    void signOut();
     resetAccount();
     setUser(null);
-  };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, resetPassword, finishOnboarding, refreshUser, logout }}>

@@ -25,11 +25,13 @@ def _isolated_data_dir(tmp_path_factory):
 
 
 def make_user_token(app, email: str, password: str = "testpassword") -> str:
-    """Create (or reuse) a user directly in the DB and return a JWT for them."""
+    """Create (or reuse) a user directly in the DB, sign them in, and return the access token."""
     users_db: UsersDB = app.state.users_db
     if users_db.get_by_email(email) is None:
         users_db.create_user(email, hash_password(password))
-    return create_access_token(users_db.get_by_email(email).id)
+    user_id = users_db.get_by_email(email).id
+    sign_in = app.state.sign_ins_db.create(user_id, "Test client").sign_in
+    return create_access_token(user_id, sign_in.id)
 
 
 @pytest.fixture(scope="module")

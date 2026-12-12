@@ -17,6 +17,7 @@ from .connection import (
     directive_pauses_table,
     pairing_codes_table,
     password_reset_table,
+    sign_ins_table,
     tasks_table,
     timeline_table,
     timer_sessions_table,
@@ -35,6 +36,7 @@ USER_TABLES = (
     device_tokens_table,
     pairing_codes_table,
     password_reset_table,
+    sign_ins_table,
 )
 
 

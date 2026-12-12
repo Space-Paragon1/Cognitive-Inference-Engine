@@ -1,6 +1,6 @@
 """
-/auth — registration, login, the current user, onboarding, "Export my data" and
-"Delete my data and account".
+/auth — registration, sign-in and its renewal, where the student is signed in,
+the current user, onboarding, "Export my data" and "Delete my data and account".
 """
 
 from __future__ import annotations
@@ -12,23 +12,29 @@ from fastapi.responses import StreamingResponse
 
 from ..db.erase import delete_account
 from ..db.export import export_filename, export_head, export_json, export_timeline_csv
+from ..db.sign_ins import SignInsDB
 from ..db.users import UserRecord, UsersDB
 from .email import deliver_email_confirmation, deliver_password_reset
+from .labels import sign_in_label
 from .ratelimit import client_ip, enforce
 from .schemas import (
     DeleteAccountRequest,
     ForgotPasswordRequest,
     LoginRequest,
+    RefreshRequest,
     RegisterRequest,
     ResetCheckOut,
     ResetCheckRequest,
     ResetPasswordRequest,
+    SignInOut,
+    SignInsOut,
     TokenResponse,
     UserOut,
     VerifyEmailOut,
     VerifyEmailRequest,
 )
 from .service import (
+    access_token_seconds,
     create_access_token,
     create_email_token,
     get_current_user,
@@ -42,6 +48,25 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 def _get_users_db(request: Request) -> UsersDB:
     return request.app.state.users_db
+
+
+def _get_sign_ins_db(request: Request) -> SignInsDB:
+    return request.app.state.sign_ins_db
+
+
+def _tokens(user_id: int, sign_in_id: int, refresh_token: str) -> TokenResponse:
+    return TokenResponse(
+        access_token=create_access_token(user_id, sign_in_id),
+        expires_in=access_token_seconds(),
+        refresh_token=refresh_token,
+    )
+
+
+def _sign_in(request: Request, user_id: int, client: str | None) -> TokenResponse:
+    """Start a sign-in here, named after the app or browser."""
+    label = sign_in_label(request.headers.get("user-agent"), client)
+    started = request.app.state.sign_ins_db.create(user_id, label)
+    return _tokens(user_id, started.sign_in.id, started.refresh_token)
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -67,12 +92,12 @@ def register(
         background.add_task(
             deliver_email_confirmation, outbox, user.id, user.email, create_email_token(user)
         )
-    return TokenResponse(access_token=create_access_token(user.id))
+    return _sign_in(request, user.id, body.client)
 
 
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)):
-    """Authenticate and receive a JWT access token."""
+    """Sign in: an access token, and a refresh token that keeps the sign-in going."""
     email_key = body.email.lower().strip()
     # Checked before the (deliberately slow) password hash, so brute force is
     # capped per account and per address.
@@ -85,7 +110,82 @@ def login(body: LoginRequest, request: Request, users_db: UsersDB = Depends(_get
             detail="Incorrect email or password",
         )
     request.app.state.rate_limiters["login_email"].reset(email_key)
-    return TokenResponse(access_token=create_access_token(user.id))
+    return _sign_in(request, user.id, body.client)
+
+
+_SIGNED_OUT = "This sign-in has ended. Sign in again."
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(body: RefreshRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)):
+    """
+    New tokens for a sign-in, for its refresh token. The refresh token changes
+    each time; the one just replaced works for 30 more seconds, and using it
+    after that ends the sign-in (it was copied). 401 once the sign-in has ended.
+    """
+    enforce(request, "refresh_token", body.refresh_token[-16:])
+    renewed = request.app.state.sign_ins_db.renew(body.refresh_token)
+    if renewed is None or users_db.get_by_id(renewed.sign_in.user_id) is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_SIGNED_OUT)
+    return _tokens(renewed.sign_in.user_id, renewed.sign_in.id, renewed.refresh_token)
+
+
+@router.post("/logout")
+def logout(body: RefreshRequest, request: Request):
+    """
+    Sign out here: ends the sign-in, so its access token stops working too. The
+    refresh token is the proof, so it works with an expired access token. The
+    answer is the same whether or not the sign-in still existed.
+    """
+    request.app.state.sign_ins_db.end_by_token(body.refresh_token)
+    return {"signed_out": True}
+
+
+@router.get("/me/sign-ins", response_model=SignInsOut)
+def list_sign_ins(
+    request: Request,
+    current_user: UserRecord = Depends(get_current_user),
+    sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
+):
+    """Where the student is signed in, most recently used first."""
+    here = request.state.sign_in_id
+    return SignInsOut(sign_ins=[
+        SignInOut(
+            id=s.id,
+            label=s.label,
+            created_at=s.created_at,
+            last_used_at=s.last_used_at,
+            current=s.id == here,
+        )
+        for s in sign_ins_db.list_for(current_user.id)
+    ])
+
+
+@router.delete("/me/sign-ins/{sign_in_id}")
+def end_sign_in(
+    sign_in_id: int,
+    current_user: UserRecord = Depends(get_current_user),
+    sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
+):
+    """Sign out of one place. Its tokens stop working straight away."""
+    if not sign_ins_db.end(current_user.id, sign_in_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such sign-in")
+    return {"signed_out": 1}
+
+
+@router.post("/me/sign-ins/end-others")
+def end_other_sign_ins(
+    request: Request,
+    current_user: UserRecord = Depends(get_current_user),
+    sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
+):
+    """
+    Sign out of every other device and browser; this one stays signed in.
+    Paired sources (the extensions and the desktop agent) aren't sign-ins: they
+    are disconnected under /devices.
+    """
+    ended = sign_ins_db.end_all(current_user.id, keep=request.state.sign_in_id)
+    return {"signed_out": ended}
 
 
 def _user_out(user: UserRecord) -> UserOut:
@@ -228,7 +328,10 @@ def check_reset_link(
 def reset_password(
     body: ResetPasswordRequest, request: Request, users_db: UsersDB = Depends(_get_users_db)
 ):
-    """Verify the reset token and set a new password. Returns a fresh JWT."""
+    """
+    Verify the reset token and set a new password. Every sign-in ends (whoever
+    knew the old password may be signed in somewhere), and a new one starts here.
+    """
     enforce(request, "reset_ip", client_ip(request))
     user_id = users_db.get_valid_reset_token(body.token)
     if user_id is None:
@@ -237,7 +340,8 @@ def reset_password(
     users_db.consume_reset_token(body.token)
     # The link came to that inbox, so the address is the student's.
     users_db.mark_email_verified(user_id)
-    return TokenResponse(access_token=create_access_token(user_id))
+    request.app.state.sign_ins_db.end_all(user_id)
+    return _sign_in(request, user_id, body.client)
 
 
 _CONFIRM_LINK_INVALID = "Confirmation link is invalid or has expired."

@@ -30,6 +30,7 @@ import { useToast } from "../Toast";
 import { LegalSheet } from "../Legal";
 import type { LegalDocKind } from "../Legal";
 import { DeleteDataSheet } from "./DeleteDataSheet";
+import { SignInsList } from "./SignInsList";
 import styles from "./SettingsPanel.module.css";
 
 export type SectionId = "pomodoro" | "thresholds" | "sessions" | "blocked" | "notifications" | "sources" | "account" | "privacy";
@@ -444,13 +445,14 @@ export function AccountSection({ variant }: { variant: Variant }) {
         </Button>
       </div>
       {user && !confirmed && <ConfirmEmailRow email={user.email} />}
+      <SignInsList />
     </Section>
   );
 }
 
 /* Not confirmed yet: nothing is blocked, but a reset link can only reach an
    address that works, so say so and offer a new link. */
-function ConfirmEmailRow({ email }: { email: string }) {
+export function ConfirmEmailRow({ email }: { email: string }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);

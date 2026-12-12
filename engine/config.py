@@ -49,6 +49,12 @@ class Config:
 
     # Auth
     jwt_secret: str = DEFAULT_JWT_SECRET
+    # Access tokens (JWTs) last this long; the apps renew them with the sign-in's
+    # refresh token, so a leaked one is only good briefly.
+    access_token_minutes: int = 15
+    # A sign-in ends this many days after it was last used.
+    sign_in_days: int = 30
+    # No longer used: sign-ins last sign_in_days. Kept so an old setting loads.
     jwt_expire_days: int = 7
 
     # Per-user engines with no telemetry or API use for this long are dropped

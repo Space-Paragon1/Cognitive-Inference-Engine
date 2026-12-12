@@ -32,6 +32,7 @@ export function PrivacyPolicy() {
       <Section id="collects" title="What CLR collects">
         <h3>Your account</h3>
         <p>Your email address and password. The password is stored only as an Argon2 hash, which can't be turned back into the password. CLR also keeps when you created the account, confirmed your email and finished onboarding.</p>
+        <p>For each phone, computer or browser you sign in on, CLR keeps a name like "Chrome on macOS", when you signed in there and when that sign-in was last used, so Settings can list them and you can sign out of any. Not your IP address or your browser's full details.</p>
 
         <h3>What you add</h3>
         <p>Your tasks (title, difficulty, time estimate, tags, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, and the CLR actions you paused.</p>
@@ -72,7 +73,7 @@ export function PrivacyPolicy() {
         </p>
 
         <h3>On your device</h3>
-        <p>The app keeps your sign-in (for up to 7 days) and a few preferences, like your theme and task order, in your browser's or phone's storage. CLR uses no cookies.</p>
+        <p>The app keeps your sign-in and a few preferences, like your theme and task order, in your browser's or phone's storage. CLR uses no cookies.</p>
       </Section>
 
       <Section id="never" title="What CLR never collects">
@@ -101,6 +102,7 @@ export function PrivacyPolicy() {
         <ul>
           <li>Site and app names from your sources: 30 days.</li>
           <li>Your load: one entry every 2 seconds for 7 days, then one a minute, for as long as you have an account.</li>
+          <li>A sign-in: until you sign out there, or 30 days after it was last used.</li>
           <li>Everything else: until you delete it or your account.</li>
           <li>Password-reset links work for 1 hour, email confirmation links for 24 hours, and pairing codes for 10 minutes.</li>
         </ul>
@@ -137,7 +139,7 @@ export function PrivacyPolicy() {
 
       <Section id="security" title="Security">
         <p>
-          Connections to CLR use HTTPS. Passwords are stored as Argon2 hashes, and device keys, pairing codes and reset links as SHA-256 hashes. Sign-in, reset and delete attempts are limited. No system is perfectly secure: if a breach affects your data, you'll be told as the law requires.
+          Connections to CLR use HTTPS. Passwords are stored as Argon2 hashes, and device keys, sign-in keys, pairing codes and reset links as SHA-256 hashes. Sign-in, reset and delete attempts are limited. No system is perfectly secure: if a breach affects your data, you'll be told as the law requires.
         </p>
       </Section>
 
