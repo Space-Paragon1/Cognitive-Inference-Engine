@@ -2,7 +2,7 @@
 # Railway builds this with the service's Root Directory set to /frontend
 # (settings in the README's Deployment section).
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
