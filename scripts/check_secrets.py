@@ -53,7 +53,8 @@ SECRET_FILES = re.compile(
     r"|google-services\.json|GoogleService-Info\.plist)$"
 )
 
-SKIP = re.compile(r"(^|/)(node_modules|package-lock\.json$)")
+# Dependencies, and this file (its own patterns would match themselves).
+SKIP = re.compile(r"(^|/)(node_modules|package-lock\.json$)|^scripts/check_secrets\.py$")
 
 
 def find(lines: Iterable[Tuple[str, str]]) -> List[Tuple[str, str]]:
