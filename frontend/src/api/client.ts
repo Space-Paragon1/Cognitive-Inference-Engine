@@ -354,6 +354,21 @@ export async function sendEmailConfirmation(): Promise<{ sent: boolean }> {
   return res.json() as Promise<{ sent: boolean }>;
 }
 
+// ── Feedback ───────────────────────────────────────────────────────────────
+
+export type FeedbackKind = "problem" | "idea" | "other";
+export const FEEDBACK_MAX = 2000;
+
+/** Help and feedback: kept with the account. Throws HttpError (429 after 5 an hour). */
+export async function sendFeedback(kind: FeedbackKind, message: string, mayContact: boolean): Promise<void> {
+  const res = await authFetch(`${BASE}/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, message, may_contact: mayContact, client: clientName() }),
+  });
+  if (!res.ok) throw httpError(res);
+}
+
 // ── State ──────────────────────────────────────────────────────────────────
 
 export const getState = () => get<CognitiveState>("/state");

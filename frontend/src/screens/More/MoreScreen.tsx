@@ -18,7 +18,7 @@ import { LegalSheet } from "../../components/Legal";
 import type { LegalDocKind } from "../../components/Legal";
 import { ConfirmEmailRow, SignInsList, ThemeSwitch } from "../../components/Settings";
 import { Page } from "../../components/Shell";
-import { PrivacyPromise } from "../../components/PrivacyPromise";
+import { HelpAndFeedback } from "../../components/Help";
 import styles from "./MoreScreen.module.css";
 
 function Row({ icon: I, title, sub, onClick, chevron = true }: { icon: Icon; title: string; sub?: ReactNode; onClick: () => void; chevron?: boolean }) {
@@ -96,7 +96,7 @@ export function MoreScreen() {
 
       <BottomSheet
         open={help}
-        title="How CLR works"
+        title="Help and feedback"
         onClose={() => setHelp(false)}
         actions={
           <Button variant="secondary" onClick={() => setHelp(false)}>
@@ -104,11 +104,7 @@ export function MoreScreen() {
           </Button>
         }
       >
-        <div className={styles.help}>
-          <p>CLR estimates how mentally loaded you are, every 2 seconds, from how you work. Then it adjusts your timers, your task order and your notifications.</p>
-          <PrivacyPromise flat />
-          <p>You can export or delete your data any time in Settings, under Privacy.</p>
-        </div>
+        {help && <HelpAndFeedback />}
       </BottomSheet>
       <BottomSheet
         open={signIns}

@@ -10,6 +10,7 @@ export {
   SourceList,
   AccountSection,
   PrivacySection,
+  HelpSection,
   ThemeSwitch,
   ConfirmEmailRow,
 } from "./SettingsPanel";

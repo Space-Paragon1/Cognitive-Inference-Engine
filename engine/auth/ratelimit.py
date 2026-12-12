@@ -69,6 +69,7 @@ def default_limiters() -> Dict[str, RateLimiter]:
         # Per refresh token: an app refreshes every 15 minutes or so; this only
         # stops a loop. (Guessing a token isn't possible: they are 256-bit.)
         "refresh_token": RateLimiter(30, 15 * 60),
+        "feedback_user": RateLimiter(5, 60 * 60),
     }
 
 

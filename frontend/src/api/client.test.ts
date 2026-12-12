@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getMe, onSignInEnded, renewSignIn, saveSignIn, signOut, tokenExpiry, getAuthToken } from "./client";
+import { HttpError, getMe, onSignInEnded, renewSignIn, saveSignIn, sendFeedback, signOut, tokenExpiry, getAuthToken } from "./client";
 
 /** A JWT-shaped token that runs out `inSeconds` from now (the signature isn't checked here). */
 function jwt(inSeconds: number, tag = "x"): string {
@@ -113,5 +113,24 @@ describe("the sign-in's tokens", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ refresh_token: "clr_rt_mine" });
     expect(getAuthToken()).toBeNull();
     expect(localStorage.getItem("clr_refresh")).toBeNull();
+  });
+});
+
+describe("feedback", () => {
+  it("goes to the engine's /feedback through the same base path as the rest of the API", async () => {
+    saveSignIn({ access_token: jwt(900), token_type: "bearer", refresh_token: "clr_rt_mine" });
+    fetchMock.mockResolvedValue(reply(201, { received: true, id: 7 }));
+    await sendFeedback("idea", "Weekly summary", true);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/feedback");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ kind: "idea", message: "Weekly summary", may_contact: true, client: "web" });
+  });
+
+  it("says when the hourly limit is reached", async () => {
+    saveSignIn({ access_token: jwt(900), token_type: "bearer", refresh_token: "clr_rt_mine" });
+    fetchMock.mockResolvedValue(new Response("{}", { status: 429, headers: { "Retry-After": "1800" } }));
+    const err = await sendFeedback("problem", "x", false).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as HttpError).status).toBe(429);
+    expect((err as HttpError).retryAfter).toBe(1800);
   });
 });

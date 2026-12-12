@@ -67,9 +67,12 @@ export function PrivacyPolicy() {
         <h3>Paired devices</h3>
         <p>The name and kind of each extension or agent you pair, and when it was last used. Pairing codes and device keys are stored only as SHA-256 hashes.</p>
 
+        <h3>Feedback you send</h3>
+        <p>What you write in Help and feedback, whether it's a problem, an idea or something else, whether CLR may email you about it, which app you sent it from and when. It's read to fix problems and improve CLR, and your email is used to answer only if you said so.</p>
+
         <h3>To keep CLR safe</h3>
         <p>
-          To limit repeated sign-in, reset and delete attempts, CLR holds your IP address or email in memory for up to an hour, never in its database. Our hosting provider's logs record requests to CLR (like the IP address, time and page asked for) to keep the service running and safe.
+          To limit repeated sign-in, reset, delete and feedback attempts, CLR holds your IP address or email in memory for up to an hour, never in its database. Our hosting provider's logs record requests to CLR (like the IP address, time and page asked for) to keep the service running and safe.
         </p>
 
         <h3>On your device</h3>
@@ -86,6 +89,7 @@ export function PrivacyPolicy() {
           <li>To show you your history, sessions and insights.</li>
           <li>To sign you in, confirm your email, keep your devices paired and reset your password.</li>
           <li>To keep CLR safe and working, like limiting repeated attempts and fixing problems.</li>
+          <li>To read your feedback and, if you asked, answer it.</li>
         </ul>
         <p>
           CLR uses your data to give you the service you signed up for and, for security, because keeping CLR and its users safe is a legitimate interest. Your load is information for you, not a grade. No one else sees it, and CLR makes no decisions about you that have legal or similar effects.

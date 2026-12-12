@@ -3,7 +3,7 @@
    last change); notifications, vibration and the theme are kept on this device. */
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Bell, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
+import { Bell, CircleHelp, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
 import { HttpError, engineUrlForPlugins, sendEmailConfirmation } from "../../api/client";
@@ -31,9 +31,10 @@ import { LegalSheet } from "../Legal";
 import type { LegalDocKind } from "../Legal";
 import { DeleteDataSheet } from "./DeleteDataSheet";
 import { SignInsList } from "./SignInsList";
+import { HelpAndFeedback } from "../Help";
 import styles from "./SettingsPanel.module.css";
 
-export type SectionId = "pomodoro" | "thresholds" | "sessions" | "blocked" | "notifications" | "sources" | "account" | "privacy";
+export type SectionId = "pomodoro" | "thresholds" | "sessions" | "blocked" | "notifications" | "sources" | "account" | "privacy" | "help";
 
 export const SECTIONS: { id: SectionId; label: string; icon: Icon }[] = [
   { id: "pomodoro", label: "Pomodoro", icon: Timer },
@@ -44,6 +45,7 @@ export const SECTIONS: { id: SectionId; label: string; icon: Icon }[] = [
   { id: "sources", label: "Connected sources", icon: Globe },
   { id: "account", label: "Account", icon: User },
   { id: "privacy", label: "Privacy", icon: Lock },
+  { id: "help", label: "Help and feedback", icon: CircleHelp },
 ];
 
 export const sectionDomId = (id: SectionId) => `settings-${id}`;
@@ -551,6 +553,15 @@ export function PrivacySection({ variant }: { variant: Variant }) {
       </p>
       <DeleteDataSheet open={sheet} onClose={() => setSheet(false)} />
       <LegalSheet doc={doc} onClose={() => setDoc(null)} />
+    </Section>
+  );
+}
+
+/** Desktop: the same help and feedback form phones open from More. */
+export function HelpSection({ variant }: { variant: Variant }) {
+  return (
+    <Section id="help" variant={variant} title="Help and feedback" desc="How CLR works, and a way to tell us about a problem or an idea.">
+      <HelpAndFeedback />
     </Section>
   );
 }

@@ -88,6 +88,19 @@ sign_ins_table = Table(
     sqlite_autoincrement=True,
 )
 
+feedback_table = Table(
+    "feedback",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, index=True),
+    Column("kind", String(16), nullable=False),           # problem | idea | other
+    Column("message", Text, nullable=False),
+    # The student said CLR may email them about it (their address stays in users).
+    Column("may_contact", Boolean, nullable=False, default=False),
+    Column("client", String(16), nullable=True),          # web | android | ios
+    Column("created_at", Float, nullable=False),
+)
+
 timeline_table = Table(
     "timeline",
     metadata,

@@ -84,12 +84,3 @@
   font-weight: 600;
   flex: none;
 }
-.help {
-  display: grid;
-  gap: var(--space-3);
-  font: var(--text-body);
-  color: var(--ink-muted);
-}
-.help p {
-  margin: 0;
-}

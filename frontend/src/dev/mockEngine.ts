@@ -484,6 +484,12 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (scenario === "offline") throw new TypeError("Failed to fetch");
   if (scenario === "error") return json({ detail: "Internal error" }, 500);
 
+  // Help and feedback: a message of "limit" shows the 5-an-hour state.
+  if (path === "/feedback" && method === "POST") {
+    if (body?.message === "limit") return new Response(JSON.stringify({ detail: "Too many attempts. Please wait and try again." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "1800" } });
+    return json({ received: true, id: 1 }, 201);
+  }
+
   switch (`${method} ${path}`) {
     case "GET /state":
       return json(current);

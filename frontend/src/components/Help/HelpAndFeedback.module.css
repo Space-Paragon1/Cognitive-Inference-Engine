@@ -1,0 +1,110 @@
+.stack {
+  display: grid;
+  gap: var(--space-5);
+}
+.help {
+  display: grid;
+  gap: var(--space-3);
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+.help p {
+  margin: 0;
+}
+.feedback {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: stretch;
+}
+.form > button[type="submit"] {
+  justify-self: start;
+}
+.count {
+  font-size: 13px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Checkbox, as on the sign-up form. */
+.check {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.check input {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.check input:checked + .box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.check input:checked + .box::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  margin-top: -2px;
+  border-left: 2.5px solid var(--on-accent);
+  border-bottom: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg);
+}
+.check input:focus-visible + .box {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sent {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  text-align: center;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+.sent svg {
+  color: var(--accent);
+}
+.sent b {
+  font-size: 15px;
+  color: var(--ink);
+}

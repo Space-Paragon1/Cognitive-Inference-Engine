@@ -23,6 +23,7 @@ from ..auth.ratelimit import default_limiters
 from ..config import config
 from ..db.connection import get_engine, init_db, reset_engine
 from ..db.devices import DevicesDB
+from ..db.feedback import FeedbackStore
 from ..db.pauses import DirectivePauseStore
 from ..db.sessions import TimerSessionStore
 from ..db.sign_ins import SignInsDB
@@ -102,6 +103,7 @@ async def lifespan(app: FastAPI):
     app.state.task_store = TaskStore(engine)
     app.state.session_store = TimerSessionStore(engine)
     app.state.pause_store = DirectivePauseStore(engine)
+    app.state.feedback_store = FeedbackStore(engine)
     app.state.rate_limiters = default_limiters()
     app.state.outbox = outbox_from_env()
     if app.state.outbox.ready or not config.is_production:
@@ -152,7 +154,7 @@ def create_app() -> FastAPI:
     )
 
     from ..auth.router import router as auth_router
-    from .routers import actions, devices, settings, state, telemetry, timeline
+    from .routers import actions, devices, feedback, settings, state, telemetry, timeline
 
     app.include_router(auth_router)
     app.include_router(devices.router)
@@ -161,6 +163,7 @@ def create_app() -> FastAPI:
     app.include_router(actions.router)
     app.include_router(timeline.router)
     app.include_router(settings.router)
+    app.include_router(feedback.router)
 
     @app.get("/health")
     def health(request: Request):

@@ -35,6 +35,9 @@ def test_retention_matches_the_engine():
     assert f"for {config.timeline_downsample_after_days} days, then one a minute" in text
     assert f"Every {config.inference_interval_ms // 1000} seconds while you're using CLR" in text
     assert f"A sign-in: until you sign out there, or {config.sign_in_days} days after" in text
+    # Feedback has no shorter rule, so it falls under "Everything else".
+    assert "<h3>Feedback you send</h3>" in POLICY.read_text()
+    assert "Everything else: until you delete it or your account." in text
 
 
 def test_link_and_code_lifetimes_match():
@@ -60,5 +63,5 @@ def test_everything_the_policy_lists_is_what_deletion_removes():
     names = {t.name for t in USER_TABLES}
     assert names == {
         "timeline", "tasks", "timer_sessions", "directive_pauses", "user_settings",
-        "device_tokens", "pairing_codes", "password_reset_tokens", "sign_ins",
+        "device_tokens", "pairing_codes", "password_reset_tokens", "sign_ins", "feedback",
     }, "a new table holds student data: describe it in the privacy policy"

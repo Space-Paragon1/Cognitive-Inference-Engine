@@ -15,6 +15,7 @@ from sqlalchemy.engine import Engine
 from .connection import (
     device_tokens_table,
     directive_pauses_table,
+    feedback_table,
     pairing_codes_table,
     password_reset_table,
     sign_ins_table,
@@ -37,6 +38,7 @@ USER_TABLES = (
     pairing_codes_table,
     password_reset_table,
     sign_ins_table,
+    feedback_table,
 )
 
 

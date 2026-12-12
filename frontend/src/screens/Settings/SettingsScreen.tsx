@@ -1,6 +1,7 @@
 /* Settings (handoff.md: section nav 3 · cards 9). Changes save on their own; the top
-   bar shows "Saved". Phones get grouped sections, with Privacy and Connected sources
-   as their own pages (#/settings/privacy, #/settings/sources). */
+   bar shows "Saved". Phones get grouped sections, with Privacy, Connected sources
+   and Help and feedback as their own pages (#/settings/privacy, #/settings/sources,
+   #/settings/help). */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronRight, Lock } from "lucide-react";
@@ -12,6 +13,7 @@ import { Cell, ConnectionBanner, Grid, Page, useShell } from "../../components/S
 import {
   AccountSection,
   BlockedSitesSection,
+  HelpSection,
   NotificationSection,
   PomodoroSection,
   PrivacySection,
@@ -87,7 +89,7 @@ export function SettingsScreen({ sub }: { sub: string | null }) {
   // Phones show every section on one page (bar Privacy and Connected sources), so a
   // link to one (#/settings/blocked from the Focus card) scrolls to it once it's there.
   useEffect(() => {
-    if (!mobile || !ready || !isSection(sub) || sub === "privacy" || sub === "sources") return;
+    if (!mobile || !ready || !isSection(sub) || sub === "privacy" || sub === "sources" || sub === "help") return;
     document.getElementById(sectionDomId(sub))?.scrollIntoView({ block: "start" });
   }, [mobile, ready, sub]);
 
@@ -96,6 +98,13 @@ export function SettingsScreen({ sub }: { sub: string | null }) {
       return (
         <Page title="Privacy" banner={banner}>
           <PrivacySection variant="group" />
+        </Page>
+      );
+    }
+    if (sub === "help") {
+      return (
+        <Page title="Help and feedback" banner={banner}>
+          <HelpSection variant="group" />
         </Page>
       );
     }
@@ -186,6 +195,7 @@ function DesktopSettings({ sub, banner }: { sub: string | null; banner: ReactNod
             <SourcesSection variant="card" />
             <AccountSection variant="card" />
             <PrivacySection variant="card" />
+            <HelpSection variant="card" />
           </div>
         </Cell>
       </Grid>
