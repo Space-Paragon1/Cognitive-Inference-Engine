@@ -43,6 +43,34 @@ _RETENTION_EVERY_S = 3600.0
 
 
 # ---------------------------------------------------------------------------
+# Security headers
+# ---------------------------------------------------------------------------
+
+# The engine answers with JSON (and file downloads), never pages, so it allows
+# nothing to load or run and can't be framed. The development docs pages load
+# Swagger UI from a CDN, so they're left alone.
+_API_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+}
+_DOCS = ("/docs", "/redoc", "/openapi.json")
+
+
+def security_headers_for(path: str) -> dict:
+    headers = {} if path.startswith(_DOCS) else dict(_API_HEADERS)
+    if config.is_production:
+        headers["Strict-Transport-Security"] = "max-age=31536000"
+    # Tokens, account details and exports: never kept by a browser or proxy cache.
+    if path.startswith("/auth") or path.startswith("/devices"):
+        headers["Cache-Control"] = "no-store"
+    return headers
+
+
+# ---------------------------------------------------------------------------
 # Background loop: inference ticks, idle-engine eviction, timeline retention
 # ---------------------------------------------------------------------------
 
@@ -90,6 +118,9 @@ async def _background_loop(app: FastAPI, interval_ms: int) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     config.check_secrets()
+    weak = config.weak_secret_warning()
+    if weak:
+        log.warning(weak)
 
     db_path = config.data_dir / config.timeline_db
     engine = get_engine(db_path)
@@ -138,19 +169,33 @@ async def lifespan(app: FastAPI):
 # ---------------------------------------------------------------------------
 
 def create_app() -> FastAPI:
+    # The interactive API docs are for development: a hosted engine doesn't publish them.
+    docs = not config.is_production
     app = FastAPI(
         title="Cognitive Load Router",
         description="Cognitive state API for student productivity",
         version=VERSION,
         lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
     )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for name, value in security_headers_for(request.url.path).items():
+            response.headers.setdefault(name, value)
+        return response
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[o.strip() for o in config.allowed_origins.split(",") if o.strip()],
         allow_methods=["*"],
         allow_headers=["*"],
-        allow_credentials=True,
+        # Sign-ins travel in the Authorization header, never in cookies, so
+        # browsers needn't send credentials across origins.
+        allow_credentials=False,
     )
 
     from ..auth.router import router as auth_router

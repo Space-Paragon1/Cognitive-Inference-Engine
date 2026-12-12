@@ -38,6 +38,15 @@ jobs:
       - name: Tests
         run: pytest -q
 
+      - name: No known vulnerabilities in the engine's packages
+        # Audits what the step above installed (the engine's requirements and the
+        # test tools) against the Python Packaging Advisory Database.
+        # (The runner's Python comes with an old pip and setuptools; update them
+        # first so the audit is about CLR's packages.)
+        run: |
+          python -m pip install --upgrade pip setuptools "pip-audit>=2.7"
+          pip-audit --progress-spinner off
+
       - name: The engine image has time zones
         # Hourly stats are local to the student's time zone (zoneinfo reads the
         # image's tz database), so check the Dockerfile's base image has one.
@@ -74,6 +83,9 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: No known high or critical vulnerabilities in the app's packages
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Browser extension has the current design system
         working-directory: .
@@ -116,8 +128,24 @@ jobs:
           headers / | grep -qi '^x-content-type-options: nosniff'
           headers / | grep -qi '^x-frame-options: DENY'
           headers / | grep -qi '^referrer-policy: strict-origin-when-cross-origin'
-          ! headers / | grep -qi '^server:'
+          # A leading ! doesn't stop the step under set -e, so fail explicitly.
+          if headers / | grep -qi '^server:'; then echo 'Server header sent'; exit 1; fi
+          headers / | grep -qi '^cross-origin-opener-policy: same-origin'
           curl -fs -H 'Accept-Encoding: gzip' -o /dev/null -w '%{size_download} bytes gzipped\n' "http://localhost:8080$asset"
+
+      - name: Content-Security-Policy matches the built page
+        # scripts/csp.mjs allows the inline theme script by its hash; check the
+        # served header holds the hash of the script actually served.
+        run: |
+          set -e
+          csp=$(curl -fsI http://localhost:8080/ | tr -d '\r' | grep -i '^content-security-policy:')
+          echo "$csp"
+          echo "$csp" | grep -q "default-src 'self'"
+          echo "$csp" | grep -q "frame-ancestors 'none'"
+          echo "$csp" | grep -q "connect-src 'self' https://"
+          if echo "$csp" | grep -q "unsafe-"; then echo "unsafe- source in the policy"; exit 1; fi
+          hash=$(curl -fs http://localhost:8080/ | python3 -c "import base64,hashlib,re,sys; s=re.search(r'<script>([\s\S]*?)</script>', sys.stdin.read()).group(1); print(base64.b64encode(hashlib.sha256(s.encode()).digest()).decode())")
+          echo "$csp" | grep -qF "'sha256-$hash'"
 
       - name: Container logs
         if: always()
@@ -140,6 +168,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run package
+          npm audit --omit=dev --audit-level=high
 
       - name: Browser extension and LMS connector scripts parse
         run: |

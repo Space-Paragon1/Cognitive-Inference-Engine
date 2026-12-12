@@ -15,6 +15,8 @@ _CONFIG_FILE = _ROOT / "config.json"
 
 
 DEFAULT_JWT_SECRET = "dev-secret-change-in-production"
+# A hex secret from secrets.token_hex(32) is 64 characters.
+MIN_JWT_SECRET_LENGTH = 32
 
 
 @dataclass
@@ -90,6 +92,16 @@ class Config:
                 "default secret (anyone could forge login tokens). Generate one with:\n"
                 "  python -c \"import secrets; print(secrets.token_hex(32))\""
             )
+
+    def weak_secret_warning(self) -> str | None:
+        """A hosted secret short enough to guess offline (it still starts)."""
+        if self.is_production and len(self.jwt_secret) < MIN_JWT_SECRET_LENGTH:
+            return (
+                f"CLR_JWT_SECRET is shorter than {MIN_JWT_SECRET_LENGTH} characters. Replace it "
+                "with a longer one (everyone will sign in again): "
+                "python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+        return None
 
     @classmethod
     def load(cls) -> "Config":

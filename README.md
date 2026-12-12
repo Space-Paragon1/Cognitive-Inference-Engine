@@ -139,7 +139,7 @@ For local development against your own backend, use `npm run dev` in the browser
 
 ## Authentication
 
-All API endpoints (except `/health`) require a JWT Bearer token.
+All API endpoints (except `/health`) require a JWT Bearer token. Every sign-in, account and pairing route is rate limited, and the engine and web app send security headers (a Content-Security-Policy, HSTS and others): [SECURITY.md](SECURITY.md) lists them all, with how to report a problem. The interactive API docs (`/docs`) are only on a local engine.
 
 **Flow:**
 1. `POST /auth/register` or `POST /auth/login` — receive `access_token`, `expires_in` (900 seconds) and `refresh_token`. Add `"client": "android"` (or `"ios"`) from the apps; browsers are named from their User-Agent.
@@ -234,6 +234,9 @@ npm run cap:android
 
 ```bash
 python scripts/train_estimator.py
+
+# Look for API keys, tokens and passwords in the repository (--history: every commit)
+python scripts/check_secrets.py
 ```
 
 ---

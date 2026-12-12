@@ -43,3 +43,19 @@ config.json
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Secrets: local env files, signing keys (the Android upload key in Phase 5)
+# and certificates. scripts/check_secrets.py checks nothing like them is committed.
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+*.pem
+*.p12
+google-services.json
+GoogleService-Info.plist
+
+# SQLite's side files hold recent writes, student data included.
+data/*.db-wal
+data/*.db-shm

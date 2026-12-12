@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -45,11 +46,25 @@ def hash_password(plain: str) -> str:
     return _ph.hash(plain)
 
 
-def verify_password(plain: str, hashed: str) -> bool:
+def verify_password(plain: str, hashed: Optional[str]) -> bool:
+    """
+    Check a password against its hash. With no hash (no such account) it checks
+    a dummy one and says no, so the answer takes as long either way and its
+    timing doesn't show whether an email has an account.
+    """
     try:
-        return _ph.verify(hashed, plain)
+        return _ph.verify(hashed or _dummy_hash(), plain) and hashed is not None
     except (VerifyMismatchError, VerificationError):
         return False
+
+
+_DUMMY: list = []
+
+
+def _dummy_hash() -> str:
+    if not _DUMMY:
+        _DUMMY.append(_ph.hash(secrets.token_hex(16)))
+    return _DUMMY[0]
 
 
 # ---------------------------------------------------------------------------

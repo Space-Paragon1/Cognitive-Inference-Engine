@@ -7,6 +7,8 @@
   DELETE /devices/{id}           (user)    → revoke a device
   GET    /devices/whoami         (either)  → check which account a token belongs to
   DELETE /devices/self           (device)  → a plugin un-pairs itself
+
+Every route is rate limited: claiming per address, the rest per account.
 """
 
 from __future__ import annotations
@@ -36,10 +38,12 @@ def _out(d: DeviceRecord) -> DeviceOut:
 
 @router.post("/pairing-code", response_model=PairingCodeOut, status_code=201)
 def create_pairing_code(
+    request: Request,
     user: UserRecord = Depends(get_current_user),
     devices: DevicesDB = Depends(_devices),
 ):
     """Create a single-use code the user types into a plugin. Replaces any older code."""
+    enforce(request, "account_user", str(user.id))
     code, expires_at = devices.create_pairing_code(user.id)
     return PairingCodeOut(code=code, expires_at=expires_at)
 
@@ -65,14 +69,17 @@ def claim_device(
 
 @router.get("", response_model=List[DeviceOut])
 def list_devices(
+    request: Request,
     user: UserRecord = Depends(get_current_user),
     devices: DevicesDB = Depends(_devices),
 ):
+    enforce(request, "account_user", str(user.id))
     return [_out(d) for d in devices.list_for_user(user.id)]
 
 
 @router.get("/whoami", response_model=WhoAmIOut)
-def whoami(principal: Principal = Depends(get_principal)):
+def whoami(request: Request, principal: Principal = Depends(get_principal)):
+    enforce(request, "account_user", str(principal.user.id))
     return WhoAmIOut(
         user_email=principal.user.email,
         device=_out(principal.device) if principal.device else None,
@@ -81,9 +88,11 @@ def whoami(principal: Principal = Depends(get_principal)):
 
 @router.delete("/self")
 def unpair_self(
+    request: Request,
     principal: Principal = Depends(get_principal),
     devices: DevicesDB = Depends(_devices),
 ):
+    enforce(request, "account_user", str(principal.user.id))
     if principal.device is None:
         raise HTTPException(status_code=400, detail="Not a device token")
     devices.revoke(principal.user.id, principal.device.id)
@@ -93,9 +102,11 @@ def unpair_self(
 @router.delete("/{device_id}")
 def revoke_device(
     device_id: int,
+    request: Request,
     user: UserRecord = Depends(get_current_user),
     devices: DevicesDB = Depends(_devices),
 ):
+    enforce(request, "account_user", str(user.id))
     if not devices.revoke(user.id, device_id):
         raise HTTPException(status_code=404, detail="Device not found")
     return {"status": "revoked"}

@@ -13,8 +13,13 @@
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		Strict-Transport-Security "max-age=31536000"
+		Cross-Origin-Opener-Policy same-origin
 		-Server
 	}
+
+	# Content-Security-Policy, made at build time from the built page and the
+	# engine's address (frontend/scripts/csp.mjs).
+	import /etc/caddy/csp.caddy
 
 	# Vite puts a content hash in every file under /assets, so they never change.
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"

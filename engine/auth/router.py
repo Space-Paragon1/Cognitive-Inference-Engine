@@ -54,6 +54,17 @@ def _get_sign_ins_db(request: Request) -> SignInsDB:
     return request.app.state.sign_ins_db
 
 
+def _account_user(
+    request: Request, current_user: UserRecord = Depends(get_current_user)
+) -> UserRecord:
+    """
+    The signed-in student, limited per account (generous: the app reads /auth/me
+    on every start). Routes with a tighter limit of their own call enforce().
+    """
+    enforce(request, "account_user", str(current_user.id))
+    return current_user
+
+
 def _tokens(user_id: int, sign_in_id: int, refresh_token: str) -> TokenResponse:
     return TokenResponse(
         access_token=create_access_token(user_id, sign_in_id),
@@ -104,7 +115,7 @@ def login(body: LoginRequest, request: Request, users_db: UsersDB = Depends(_get
     enforce(request, "login_ip", client_ip(request))
     enforce(request, "login_email", email_key)
     user = users_db.get_by_email(body.email)
-    if user is None or not verify_password(body.password, user.hashed_password):
+    if not verify_password(body.password, user.hashed_password if user else None):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -137,6 +148,7 @@ def logout(body: RefreshRequest, request: Request):
     refresh token is the proof, so it works with an expired access token. The
     answer is the same whether or not the sign-in still existed.
     """
+    enforce(request, "logout_ip", client_ip(request))
     request.app.state.sign_ins_db.end_by_token(body.refresh_token)
     return {"signed_out": True}
 
@@ -144,7 +156,7 @@ def logout(body: RefreshRequest, request: Request):
 @router.get("/me/sign-ins", response_model=SignInsOut)
 def list_sign_ins(
     request: Request,
-    current_user: UserRecord = Depends(get_current_user),
+    current_user: UserRecord = Depends(_account_user),
     sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
 ):
     """Where the student is signed in, most recently used first."""
@@ -164,7 +176,7 @@ def list_sign_ins(
 @router.delete("/me/sign-ins/{sign_in_id}")
 def end_sign_in(
     sign_in_id: int,
-    current_user: UserRecord = Depends(get_current_user),
+    current_user: UserRecord = Depends(_account_user),
     sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
 ):
     """Sign out of one place. Its tokens stop working straight away."""
@@ -176,7 +188,7 @@ def end_sign_in(
 @router.post("/me/sign-ins/end-others")
 def end_other_sign_ins(
     request: Request,
-    current_user: UserRecord = Depends(get_current_user),
+    current_user: UserRecord = Depends(_account_user),
     sign_ins_db: SignInsDB = Depends(_get_sign_ins_db),
 ):
     """
@@ -199,14 +211,14 @@ def _user_out(user: UserRecord) -> UserOut:
 
 
 @router.get("/me", response_model=UserOut)
-def me(current_user: UserRecord = Depends(get_current_user)):
+def me(current_user: UserRecord = Depends(_account_user)):
     """Return the currently authenticated user."""
     return _user_out(current_user)
 
 
 @router.post("/me/onboarded", response_model=UserOut)
 def onboarded(
-    current_user: UserRecord = Depends(get_current_user),
+    current_user: UserRecord = Depends(_account_user),
     users_db: UsersDB = Depends(_get_users_db),
 ):
     """

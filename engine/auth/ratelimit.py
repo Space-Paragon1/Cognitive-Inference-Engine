@@ -70,6 +70,10 @@ def default_limiters() -> Dict[str, RateLimiter]:
         # stops a loop. (Guessing a token isn't possible: they are 256-bit.)
         "refresh_token": RateLimiter(30, 15 * 60),
         "feedback_user": RateLimiter(5, 60 * 60),
+        # Signing out is rare, so a whole campus behind one address won't reach it.
+        "logout_ip": RateLimiter(120, 15 * 60),
+        # Reading the account, listing sign-ins, signing out elsewhere: per account.
+        "account_user": RateLimiter(300, 15 * 60),
     }
 
 
