@@ -286,10 +286,12 @@ To create the service, choose **New → GitHub Repo** in the Railway project and
 | Setting | Value |
 |---|---|
 | Source → Root Directory | `/frontend` |
-| Build → Watch Paths | `/frontend/**` and `!/frontend/android/**` |
+| Build → Watch Paths | `**` (see below) |
 | Deploy → Healthcheck Path | `/health` |
 | Networking → Public Networking | **Generate Domain** |
 | Wait for CI | On |
+
+Watch paths: with a Root Directory of `/frontend`, Railway never matched `/frontend/**` (it skipped every web app commit with "watched paths not modified", though its docs say patterns start from the repository root), so the pattern is `**`. If a commit that changes `frontend/` still shows that message on GitHub, deploy it by hand: pretty-grace → Deployments → the skipped commit's menu → **Deploy commit**.
 
 Railway sets `PORT` and Caddy listens on it. An optional `VITE_API_URL` variable builds the app against a different engine; it defaults to the production engine. After the domain exists, add it to the engine's `CLR_ALLOWED_ORIGINS` and set the engine's `APP_URL` to it.
 
