@@ -127,7 +127,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 
 ## Phase 7: Extensions in their stores
 
-- [ ] Browser extension icons and store images
+- [ ] Browser extension icons and store images. Icons done: `npm run icons` draws the browser extension's and LMS connector's toolbar and store icons (16 to 128 px) and the VS Code extension's Marketplace icon from the mark, and CI checks they match it. Store images (screenshots, promo tile) still to make.
 - [ ] Chrome Web Store listing. **You:** developer account.
 - [ ] Firefox version and Firefox Add-ons listing
 - [ ] LMS connector works on a school's own LMS address (not only `*.instructure.com` and the other hosted addresses)

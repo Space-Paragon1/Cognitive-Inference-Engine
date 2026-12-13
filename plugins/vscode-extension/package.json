@@ -3,6 +3,7 @@
   "displayName": "Cognitive Load Router",
   "description": "IDE telemetry plugin for the Cognitive Load Router",
   "publisher": "clr",
+  "icon": "icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",

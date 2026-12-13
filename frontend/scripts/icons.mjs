@@ -18,6 +18,12 @@
  *                                       itself uses the vector in drawable-v24)
  *   drawable, drawable-port-DENSITY, drawable-land-DENSITY: splash.png  the mark, 96 dp, on the app's background
  *
+ * and the extensions' icons (rounded tile):
+ *
+ *   plugins/browser-extension/icons/icon-{16,32,48,128}.png
+ *   plugins/lms-connector/icons/icon-{16,32,48,128}.png
+ *   plugins/vscode-extension/icon.png   256 px, for the Marketplace and Open VSX
+ *
  * Run from frontend/ after changing the mark: npm run icons
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -103,3 +109,18 @@ for (const [name, [w, h]] of Object.entries(PORTRAIT)) {
 writeFileSync(join(res, "drawable/splash.png"), splash(480, 320, 1));
 android += 1;
 console.log(`Wrote ${android} Android icons and splash screens to ${res}`);
+
+// ── Extensions ──────────────────────────────────────────────────────────────
+const plugins = join(frontend, "../plugins");
+let ext = 0;
+for (const name of ["browser-extension", "lms-connector"]) {
+  const dir = join(plugins, name, "icons");
+  mkdirSync(dir, { recursive: true });
+  for (const size of [16, 32, 48, 128]) {
+    writeFileSync(join(dir, `icon-${size}.png`), png(rounded, size));
+    ext += 1;
+  }
+}
+writeFileSync(join(plugins, "vscode-extension/icon.png"), png(rounded, 256));
+ext += 1;
+console.log(`Wrote ${ext} extension icons to ${plugins}`);
