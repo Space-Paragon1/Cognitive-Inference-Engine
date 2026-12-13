@@ -12,7 +12,8 @@
   "permissions": [
     "storage",
     "idle",
-    "alarms"
+    "alarms",
+    "scripting"
   ],
   "host_permissions": [
     "https://cognitive-inference-engine-production.up.railway.app/*",

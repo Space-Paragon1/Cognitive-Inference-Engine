@@ -109,6 +109,8 @@ Open the URL, create an account on the Sign In page, and you are in.
 
 In Firefox (140 or later), build the Firefox version first with `node plugins/scripts/package-browser.mjs`, then open `about:debugging` → **This Firefox** → **Load Temporary Add-on…** and pick `plugins/dist/firefox/browser-extension/manifest.json`. The LMS connector loads the same way from `plugins/lms-connector/` (Chrome) or `plugins/dist/firefox/lms-connector/` (Firefox).
 
+The LMS connector runs on the hosted Canvas (`*.instructure.com`), Blackboard and Moodle addresses. If a school runs its own (like `canvas.yourschool.edu`), add it in the connector's options under **Your school's LMS**: the connector asks the browser for that one site and starts reading it (it recognises Canvas, Blackboard or Moodle from the page). `node plugins/scripts/check-lms-sites.mjs`, run in CI, checks the addresses it accepts and adding and removing them.
+
 It connects to the hosted engine. To use an engine on this computer, set the address in its popup's settings.
 
 `node plugins/scripts/package-browser.mjs` writes the store packages to `plugins/dist/`: a Chrome and a Firefox zip of each extension, from the same files. Only the Firefox manifest differs: its background runs as an event page, and it has an add-on id and declares what it collects (`data_collection_permissions`, which addons.mozilla.org requires). CI builds them on every push (the run's **browser-extensions** artifact).

@@ -7,14 +7,19 @@
  */
 
 // Chrome runs this as a service worker; Firefox as an event page that loads
-// clr-client.js first (its manifest lists both scripts).
-if (typeof importScripts === "function") importScripts("clr-client.js");
+// clr-client.js and lms-sites.js first (its manifest lists them all).
+if (typeof importScripts === "function") importScripts("clr-client.js", "lms-sites.js");
 
 const MAX_BUFFER_SIZE = 500;
 let buffer = [];
 let flushing = false;
 
+// The school LMS addresses the student added (lms-sites.js): registered again
+// when the browser starts or the connector updates, in case they were dropped.
+chrome.runtime.onStartup.addListener(() => clrSyncLmsSites().catch(() => {}));
+
 chrome.runtime.onInstalled.addListener(async (details) => {
+  clrSyncLmsSites().catch(() => {});
   const cfg = await clrGetConfig();
   if (details.reason === "install" && !cfg.deviceToken) {
     chrome.runtime.openOptionsPage();   // first run: ask the student to pair

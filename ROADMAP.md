@@ -130,7 +130,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 - [ ] Browser extension icons and store images. Icons done: `npm run icons` draws the browser extension's and LMS connector's toolbar and store icons (16 to 128 px) and the VS Code extension's Marketplace icon from the mark, and CI checks they match it. Store images (screenshots, promo tile) still to make.
 - [ ] Chrome Web Store listing. **You:** developer account.
 - [ ] Firefox version and Firefox Add-ons listing. Built: `plugins/scripts/package-browser.mjs` packages the browser extension and LMS connector for Firefox 140+ (event-page background, add-on ids, the data-collection declaration) next to the Chrome zips, checked in CI. **You:** try them in Firefox, then make a free addons.mozilla.org account and submit the zips.
-- [ ] LMS connector works on a school's own LMS address (not only `*.instructure.com` and the other hosted addresses)
+- [x] LMS connector works on a school's own LMS address (not only `*.instructure.com` and the other hosted addresses). The connector's options have **Your school's LMS**: the student adds an address, the browser asks for that one site, and the connector registers its content script there (and again when the browser starts). Removing it unregisters the script and gives the permission back. `check-lms-sites.mjs` checks the addresses and the add, sync and remove steps in CI.
 - [ ] LMS connector imports real deadlines (Canvas planner or calendar feed) into the task queue
 - [ ] VS Code Marketplace and Open VSX listings. **You:** publisher accounts (free).
 

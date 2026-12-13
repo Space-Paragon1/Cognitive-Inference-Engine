@@ -1,4 +1,5 @@
-/* global clrGetConfig, clrFetch, clrPair, clrUnpair, clrOriginPattern, clrDeviceName, CLR_DEFAULTS */
+/* global clrGetConfig, clrFetch, clrPair, clrUnpair, clrOriginPattern, clrDeviceName, CLR_DEFAULTS,
+          lmsSite, clrLmsSites, clrAddLmsSite, clrRemoveLmsSite */
 
 const $ = (id) => document.getElementById(id);
 
@@ -64,4 +65,49 @@ $("disconnectBtn").onclick = async () => {
   render();
 };
 
+// ── A school's own LMS address ──────────────────────────────────────────────
+
+async function renderSites(message = "") {
+  $("lmsError").textContent = message;
+  const list = $("lmsList");
+  list.replaceChildren();
+  for (const site of await clrLmsSites()) {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = site.host;
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "Remove";
+    remove.onclick = async () => {
+      await clrRemoveLmsSite(site.id);
+      renderSites();
+    };
+    li.append(name, remove);
+    list.append(li);
+  }
+}
+
+$("addLmsBtn").onclick = () => {
+  const site = lmsSite($("lmsUrl").value);
+  if (site.error) {
+    renderSites(site.error);
+    return;
+  }
+  // Straight from the click, so the browser treats it as the student's choice.
+  chrome.permissions.request({ origins: [site.pattern] }, async (granted) => {
+    if (!granted) {
+      renderSites(`Permission to read ${site.host} was declined.`);
+      return;
+    }
+    try {
+      await clrAddLmsSite(site);
+      $("lmsUrl").value = "";
+      renderSites(`Added. Reload any ${site.host} tab that's open.`);
+    } catch (e) {
+      renderSites(e.message || "Couldn't add it.");
+    }
+  });
+};
+
 render();
+renderSites();

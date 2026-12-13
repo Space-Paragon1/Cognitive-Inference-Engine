@@ -203,6 +203,9 @@ jobs:
       - name: Browser extension passes are counted per session
         run: node plugins/scripts/check-passes.mjs
 
+      - name: LMS connector takes a school's own LMS address
+        run: node plugins/scripts/check-lms-sites.mjs
+
       - name: VS Code status bar clock
         run: node plugins/scripts/check-statusbar.mjs
 
