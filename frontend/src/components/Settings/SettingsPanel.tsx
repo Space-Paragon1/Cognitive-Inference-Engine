@@ -17,7 +17,7 @@ import { fullDate, initials, pct } from "../../lib/format";
 import { dateKey } from "../../lib/insights";
 import { MAX_BLOCKED_SITES, normalizeSite, siteCount } from "../../lib/sites";
 import { saveFile } from "../../lib/files";
-import { notificationPermission, requestNotifications } from "../../lib/notify";
+import { allowExactAlarms, exactAlarmsAllowed, notificationPermission, requestNotifications } from "../../lib/notify";
 import type { NotifyPermission } from "../../lib/notify";
 import { Banner } from "../Banner";
 import { Button } from "../Button";
@@ -285,6 +285,7 @@ export function NotificationSection({ variant }: { variant: Variant }) {
       <div className={styles.rows}>
         <SystemNotificationsRow />
         <Toggle row label="Break prompts" description="When a Pomodoro ends." checked={alerts.breaks} onChange={(v) => setAlerts({ breaks: v })} />
+        {alerts.breaks && <ExactBreaksRow />}
         <Toggle row label="Context changes" description="Deep focus, stuck, recovering." checked={alerts.context} onChange={(v) => setAlerts({ context: v })} />
         <Toggle row label="Overload warnings" description={`When load stays above ${pct(thresholds.fatigue)}. At most every 5 min.`} checked={alerts.overload} onChange={(v) => setAlerts({ overload: v })} />
         <Toggle row label="Vibrate" description="Haptics on timer buttons and alerts." checked={vibrate} onChange={setVibrate} />
@@ -334,6 +335,37 @@ function SystemNotificationsRow() {
           Allow
         </Button>
       )}
+    </div>
+  );
+}
+
+/* Android 14 and later: break notifications can arrive a minute or more late
+   until the student allows CLR's alarms. The row shows only until they do. */
+function ExactBreaksRow() {
+  const [allowed, setAllowed] = useState<boolean | null>(true);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void exactAlarmsAllowed().then((a) => live && setAllowed(a));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (allowed !== false) return null;
+  const allow = async () => {
+    setAsking(true);
+    setAllowed(await allowExactAlarms());
+    setAsking(false);
+  };
+  return (
+    <div className={styles.permRow}>
+      <span className={styles.permText}>
+        <span className={styles.permLabel}>Breaks on time</span>
+        <span className={styles.permDesc}>While CLR is closed, your phone may send break notifications a minute or more late. Allow alarms and reminders for CLR to get them on time.</span>
+      </span>
+      <Button variant="secondary" size="sm" icon={Bell} loading={asking} loadingLabel="Opening…" onClick={allow}>
+        Allow
+      </Button>
     </div>
   );
 }

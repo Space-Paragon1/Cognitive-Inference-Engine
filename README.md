@@ -135,6 +135,8 @@ npm run cap:android
 The `build:mobile` script sets `VITE_API_URL` to the Railway production backend.
 For local development against your own backend, use `npm run dev` in the browser instead.
 
+The timer's end reaches the student even when the app is closed: when the Android app goes to the background with a Pomodoro phase or break running, it schedules "Break time" or "Break is over" for the moment the phase ends (`frontend/src/live/usePhaseEndNotification.ts`), and cancels it when the app comes back, where the in-app alerts take over. A new phase, a pause or a skip from another device while in the background replaces the schedule. It is on time where Android allows exact alarms (`SCHEDULE_EXACT_ALARM`, which Android 14 and later leave off until the student turns on "Alarms & reminders" for CLR), and otherwise can arrive a minute or more late (the emulator allowed up to 40 seconds; a sleeping phone may wait longer). The Breaks switch in Settings → Notifications turns it off.
+
 ---
 
 ## Authentication

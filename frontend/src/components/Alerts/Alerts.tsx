@@ -4,8 +4,12 @@
    - a context toast only after the new context holds for 3 readings (6 s);
    - overload after 3 readings in a row above the fatigue line, then a 5-minute hold;
    - Do Not Disturb mutes everything except the timer ending;
-   - haptics belong to the timer (TimerState), none on context changes. */
+   - haptics belong to the timer (TimerState), none on context changes.
+   On Android the timer ending is scheduled ahead (usePhaseEndNotification), so it
+   arrives with the app closed; there the background phase notices aren't posted
+   again when the app notices the change. */
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Coffee, Wind } from "lucide-react";
 import type { CognitiveContext, CognitiveState } from "../../types";
 import { CTX } from "../../lib/domain";
@@ -16,6 +20,7 @@ import { useLiveTicks } from "../../live/LiveState";
 import { usePrefs } from "../../live/PrefsState";
 import { useSettings } from "../../live/SettingsState";
 import { useTimer } from "../../live/TimerState";
+import { usePhaseEndNotification } from "../../live/usePhaseEndNotification";
 import { BottomSheet } from "../BottomSheet";
 import { Button } from "../Button";
 import { useLayout } from "../Shell";
@@ -41,6 +46,10 @@ const CONTEXT_TOAST: Partial<Record<CognitiveContext, { title: string; body: str
 };
 
 const hidden = () => document.visibilityState === "hidden";
+/** A phase notice while in the background: on Android the scheduled one has it covered. */
+const postPhase = (n: { title: string; body: string }) => {
+  if (!Capacitor.isNativePlatform()) void postNotification({ ...n, tag: "phase" });
+};
 const minutesText = (m: number) => `${m} minute${m === 1 ? "" : "s"}`;
 
 interface BreakPrompt {
@@ -57,6 +66,7 @@ export function Alerts() {
   const { route } = useRoute();
   const mobile = useLayout() === "mobile";
   const [prompt, setPrompt] = useState<BreakPrompt | null>(null);
+  usePhaseEndNotification();
 
   // Latest values for the tick and phase callbacks, without re-subscribing.
   const now = useRef({ toast, timer, thresholds, prefs, route, mobile });
@@ -155,7 +165,7 @@ export function Alerts() {
           const breakMinutes = Math.round((timer.pomodoro?.duration_seconds ?? 300) / 60);
           const session = ch.sessionsCompleted;
           if (hidden()) {
-            void postNotification({ title: "Break time", body: `Focus session ${session} is done. Your ${breakMinutes}-minute break has started.`, tag: "phase" });
+            postPhase({ title: "Break time", body: `Focus session ${session} is done. Your ${breakMinutes}-minute break has started.` });
             return;
           }
           // The Focus screen turns into the break by itself.
@@ -191,12 +201,12 @@ export function Alerts() {
           });
         } else if (ch.standalone && ch.to === "idle") {
           // A break taken outside a Pomodoro is over.
-          if (hidden()) void postNotification({ title: "Break is over", body: "Pick up where you left off when you're ready.", tag: "phase" });
+          if (hidden()) postPhase({ title: "Break is over", body: "Pick up where you left off when you're ready." });
           else if (route !== "focus") toast.show({ key: "phase", tone: "accent", title: "Break is over", body: "Pick up where you left off when you're ready." });
         } else if (brk === false && (ch.from === "short_break" || ch.from === "long_break") && ch.to === "work") {
           const focusMinutes = Math.round((timer.pomodoro?.duration_seconds ?? 1500) / 60);
           setPrompt(null);
-          if (hidden()) void postNotification({ title: "Break is over", body: `Your next ${focusMinutes}-minute focus session has started.`, tag: "phase" });
+          if (hidden()) postPhase({ title: "Break is over", body: `Your next ${focusMinutes}-minute focus session has started.` });
           else if (route !== "focus") toast.show({ key: "phase", tone: "accent", title: "Break is over", body: `Your next ${focusMinutes}-minute focus session has started.` });
         }
       }),

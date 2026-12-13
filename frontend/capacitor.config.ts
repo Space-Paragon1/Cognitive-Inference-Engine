@@ -8,6 +8,13 @@ const config: CapacitorConfig = {
     // Use https scheme on Android so cookies and fetch behave like a real browser
     androidScheme: "https",
   },
+  plugins: {
+    LocalNotifications: {
+      // The CLR mark in one colour (res/drawable/ic_stat_clr.xml), tinted with the brand's indigo.
+      smallIcon: "ic_stat_clr",
+      iconColor: "#6666cc",
+    },
+  },
 };
 
 export default config;

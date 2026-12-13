@@ -112,7 +112,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 
 - [x] Replace Capacitor's leftover icon and splash images. `npm run icons` now draws every Android PNG from the design system's mark too: the rounded and round launcher icons older Android versions use, the adaptive icon's foreground, and the portrait and landscape splash screens (the mark at 96 dp on the app's navy, like the launch theme). CI fails if any icon, web or Android, no longer matches the mark.
 - [ ] Release signing; CI builds a signed App Bundle. Built: every push to `main` builds the release App Bundle with a rising `versionCode` (the run number) and the version from `package.json`, signed with the upload key from four GitHub secrets (or a git-ignored `keystore.properties`) and checked with `jarsigner`, unsigned until the key exists. **You:** create and safely keep the upload key, then add the four secrets (README, Android release signing).
-- [ ] Break notifications while the app is closed, checked on a real phone
+- [ ] Break notifications while the app is closed, checked on a real phone. Built and checked on the Android emulator (Android 16): going to the background schedules the end of the running phase as a notification, coming back cancels it, and with the app's process killed "Break is over" arrived when a one-minute break ended. **You:** run a Pomodoro on your own phone, lock it, and check that "Break time" arrives.
 - [ ] Store listing: screenshots, description, Data safety form, content rating. **You:** Play Console account.
 - [ ] Closed test with at least 12 testers for 14 days. **You:** invite the testers.
 - [ ] Production release

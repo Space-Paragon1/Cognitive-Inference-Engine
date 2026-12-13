@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Status bar and notification icon: the CLR mark in one colour (Android tints
+  it). The same lines and nodes as ic_launcher_foreground, cropped to the mark.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-15">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:pathData="M54,47 L54,31 M47,54 L31,54 M61,54 L77,54 M49,59 L37,72 M59,59 L71,72" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M47,54 A7,7,0,1,0,61,54 A7,7,0,1,0,47,54 Z M49,25 A5,5,0,1,0,59,25 A5,5,0,1,0,49,25 Z M20,54 A5,5,0,1,0,30,54 A5,5,0,1,0,20,54 Z M78,54 A5,5,0,1,0,88,54 A5,5,0,1,0,78,54 Z M28,77 A5,5,0,1,0,38,77 A5,5,0,1,0,28,77 Z M70,77 A5,5,0,1,0,80,77 A5,5,0,1,0,70,77 Z" />
+    </group>
+</vector>
