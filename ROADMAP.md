@@ -110,7 +110,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 
 ## Phase 5: Android on Google Play
 
-- [ ] Replace Capacitor's leftover icon and splash images: the PNG icons older Android versions use, and the splash screens. (Android 8 and later already show the CLR mark through the adaptive icon.) `frontend/scripts/icons.mjs` can generate them from the mark.
+- [x] Replace Capacitor's leftover icon and splash images. `npm run icons` now draws every Android PNG from the design system's mark too: the rounded and round launcher icons older Android versions use, the adaptive icon's foreground, and the portrait and landscape splash screens (the mark at 96 dp on the app's navy, like the launch theme). CI fails if any icon, web or Android, no longer matches the mark.
 - [ ] Release signing; CI builds a signed App Bundle. **You:** create and safely keep the upload key.
 - [ ] Break notifications while the app is closed, checked on a real phone
 - [ ] Store listing: screenshots, description, Data safety form, content rating. **You:** Play Console account.

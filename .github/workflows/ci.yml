@@ -87,6 +87,11 @@ jobs:
       - name: No known high or critical vulnerabilities in the app's packages
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Web and Android icons match the design system's mark
+        run: |
+          npm run icons
+          git diff --exit-code -- public android/app/src/main/res
+
       - name: Browser extension has the current design system
         working-directory: .
         run: |
