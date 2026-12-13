@@ -111,7 +111,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 ## Phase 5: Android on Google Play
 
 - [x] Replace Capacitor's leftover icon and splash images. `npm run icons` now draws every Android PNG from the design system's mark too: the rounded and round launcher icons older Android versions use, the adaptive icon's foreground, and the portrait and landscape splash screens (the mark at 96 dp on the app's navy, like the launch theme). CI fails if any icon, web or Android, no longer matches the mark.
-- [ ] Release signing; CI builds a signed App Bundle. **You:** create and safely keep the upload key.
+- [ ] Release signing; CI builds a signed App Bundle. Built: every push to `main` builds the release App Bundle with a rising `versionCode` (the run number) and the version from `package.json`, signed with the upload key from four GitHub secrets (or a git-ignored `keystore.properties`) and checked with `jarsigner`, unsigned until the key exists. **You:** create and safely keep the upload key, then add the four secrets (README, Android release signing).
 - [ ] Break notifications while the app is closed, checked on a real phone
 - [ ] Store listing: screenshots, description, Data safety form, content rating. **You:** Play Console account.
 - [ ] Closed test with at least 12 testers for 14 days. **You:** invite the testers.

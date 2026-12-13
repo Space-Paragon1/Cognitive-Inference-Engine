@@ -295,6 +295,27 @@ Railway sets `PORT` and Caddy listens on it. An optional `VITE_API_URL` variable
 
 The web app installs from the browser (manifest and icons in `frontend/public`, made by `npm run icons` from `design/assets/Logos/clr-mark.svg`) and opens offline: `frontend/sw/sw.js` saves the app's files, and the build fills in the list and version. The Android and iOS apps don't register it.
 
+### Android release signing
+
+Every push to `main` builds a debug APK and the release App Bundle (`.aab`) that Google Play takes (Actions → **Build Android APK and App Bundle** → the run's artifacts). The bundle's `versionCode` is the run number, so each one is higher than the last, and its version name is `version` in `frontend/package.json`. App icons and splash screens come from `npm run icons`, like the web app's.
+
+The bundle is signed with your **upload key** once the repository has it. Make the key once, on your own computer, and keep the file and its password somewhere safe (a password manager): Google Play only accepts bundles signed with it, and with Play App Signing a lost upload key can be reset but it takes days.
+
+```bash
+keytool -genkeypair -keystore clr-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then add four repository secrets (GitHub → Settings → Secrets and variables → Actions), each typed or pasted into GitHub, never into a file in the repository:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | The key file as text: `base64 -i clr-upload.jks \| pbcopy` copies it |
+| `ANDROID_UPLOAD_STORE_PASSWORD` | The keystore password you chose |
+| `ANDROID_UPLOAD_KEY_ALIAS` | `upload` |
+| `ANDROID_UPLOAD_KEY_PASSWORD` | The key password (the same as the keystore's unless you chose another) |
+
+The next build's bundle is signed and checked with `jarsigner`. To sign a release build on your own computer instead, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `frontend/android/keystore.properties`, which git ignores. Without a key, release builds come out unsigned. `scripts/check_secrets.py` fails if a signing password or key file is ever committed.
+
 ---
 
 ## Troubleshooting

@@ -268,6 +268,7 @@ class TestSecrets:
         "CLR_DATABASE_URL=postgresql://user:password@host:5432/clr",
         "cfg = Config(database_url=\"postgresql://u:p@h/db\")",
         "storePassword System.getenv(\"CLR_STORE_PASSWORD\")",
+        "storePassword signingValue('CLR_UPLOAD_STORE_PASSWORD', 'storePassword')",
         "RESEND_API_KEY=",
         "keyPassword keystoreProperties['keyPassword']",
     ])

@@ -36,10 +36,12 @@ PATTERNS: Dict[str, re.Pattern] = {
         ),
         "JWT secret": r"CLR_JWT_SECRET\s*=\s*['\"]?(?!replace-this|dev-secret)[A-Za-z0-9]{20,}",
         "Postmark token": r"POSTMARK_SERVER_TOKEN\s*=\s*['\"]?[0-9a-f]{8}-[0-9a-f]{4}-",
-        # Gradle: storePassword "…" or = "…", but not one read from a file or the environment.
+        # Gradle: storePassword "…" or = "…", but not one read from a file, the
+        # environment or a function call (signingValue('CLR_…', 'storePassword')).
         "signing password": (
             r"\b(storePassword|keyPassword)\s*[=:]?\s*['\"]?"
-            r"(?!\$|System|keystoreProperties|project\.|findProperty)[^\s'\"]{6,}"
+            r"(?!\$|System|keystoreProperties|project\.|findProperty|[A-Za-z_]\w*\s*\()"
+            r"[^\s'\"]{6,}"
         ),
         "a signed-in token (JWT)": (
             r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"

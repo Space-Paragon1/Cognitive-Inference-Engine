@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and App Bundle
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
         working-directory: frontend
         run: npx cap sync android
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           java-version: 21
@@ -51,4 +51,35 @@ jobs:
         with:
           name: cognitive-load-router-debug
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      # The release App Bundle Google Play takes. It is signed with the upload
+      # key when the repository has the four ANDROID_UPLOAD_* secrets (see the
+      # README's "Android release signing"), and unsigned otherwise.
+      - name: Build release App Bundle
+        working-directory: frontend/android
+        env:
+          CLR_VERSION_CODE: ${{ github.run_number }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          CLR_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          CLR_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          CLR_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export CLR_UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.jks"
+          else
+            echo "::notice::No upload key in the repository's secrets, so the App Bundle is unsigned."
+          fi
+          ./gradlew bundleRelease --no-daemon
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
+            jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          fi
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Upload App Bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-load-router-release-${{ github.run_number }}
+          path: frontend/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
