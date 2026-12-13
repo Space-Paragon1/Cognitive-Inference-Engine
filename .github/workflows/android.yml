@@ -37,6 +37,12 @@ jobs:
         with:
           java-version: 21
           distribution: temurin
+          # Reuses Gradle's downloads between runs, so a build rarely has to
+          # fetch from Maven Central (which rate-limits busy runners).
+          cache: gradle
+          cache-dependency-path: |
+            frontend/android/**/*.gradle*
+            frontend/android/**/gradle-wrapper.properties
 
       - name: Make gradlew executable
         working-directory: frontend/android
