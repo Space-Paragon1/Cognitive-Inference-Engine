@@ -243,7 +243,7 @@ python scripts/check_secrets.py
 
 ## Deployment
 
-Both services run on Railway from this repository, next to a Postgres database. Railway is retiring config files (`railway.json`): new services can't use them, and from 1 December 2026 it stops reading them. So each service's settings live in its **Settings** tab in the Railway dashboard, and the tables below are the record of what they should be.
+Both services run on Railway from this repository, next to a Postgres database. Railway is retiring config files (`railway.json`): new services can't use them, and from 1 January 2027 it stops reading them. So each service's settings live in its **Settings** tab in the Railway dashboard, and the tables below are the record of what they should be.
 
 Live addresses:
 
@@ -274,8 +274,6 @@ Built from the root `Dockerfile`. It runs the database migrations, then the API.
 | `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN` | The email service that sends password-reset emails (an HTTPS API: Railway's Hobby plan blocks SMTP) |
 | `MAIL_FROM` | Who the emails are from, like `CLR <no-reply@yourdomain.com>`; the domain must be verified with the email service |
 | `SMTP_USER`, `SMTP_PASSWORD` (and optionally `SMTP_HOST`, `SMTP_PORT`) | Instead of an email service's API, an SMTP server (Railway Pro only) |
-
-Until those settings are in the dashboard, the root `railway.json` holds them; remove it once they are.
 
 ### Web app
 
