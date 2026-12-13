@@ -70,7 +70,7 @@ Status: the web app is live at https://pretty-grace-production-e75e9439.up.railw
 - [x] Extensions default to the hosted engine and web app, so students don't type addresses. CI checks that the extensions' addresses agree. The desktop agent defaults to the hosted engine too (it was missed at first), and CI checks it with the others.
 - [x] The engine's Railway settings (watch paths, health check, restart policy) entered in its dashboard and the root `railway.json` removed, before Railway stops reading config files on 1 January 2027. The README's Deployment section lists every setting for both services.
 - [x] Engine and web app redeploy only when their own files change. The engine watches its own paths (README, Deployment); the web app watches `**` inside its `/frontend` root directory, and redeployed by itself from a frontend commit (3a2f6cb).
-- [ ] "Wait for CI" on for both services, so Railway deploys only commits that passed CI. On for the web app. **You:** the switch on the engine (Settings → Source → Wait for CI).
+- [x] "Wait for CI" on for both services, so Railway deploys only commits that passed CI.
 - [ ] Custom domain with HTTPS for the app and the engine. **You:** buy the domain and add its DNS records.
 
 ## Phase 3: Finish the engine API
