@@ -6,7 +6,9 @@
  * requests from a content script are subject to the LMS page's CORS rules.
  */
 
-importScripts("clr-client.js");
+// Chrome runs this as a service worker; Firefox as an event page that loads
+// clr-client.js first (its manifest lists both scripts).
+if (typeof importScripts === "function") importScripts("clr-client.js");
 
 const MAX_BUFFER_SIZE = 500;
 let buffer = [];

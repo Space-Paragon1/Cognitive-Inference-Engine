@@ -3,7 +3,9 @@
  * and flushes them to the CLR engine with this device's token.
  */
 
-importScripts("clr-client.js");
+// Chrome runs this as a service worker; Firefox as an event page that loads
+// clr-client.js first (its manifest lists both scripts).
+if (typeof importScripts === "function") importScripts("clr-client.js");
 
 const FLUSH_INTERVAL_MS = 5000;
 const FLUSH_AT = 100;          // flush early once this many events are queued

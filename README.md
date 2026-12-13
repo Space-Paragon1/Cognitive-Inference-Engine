@@ -107,7 +107,11 @@ Open the URL, create an account on the Sign In page, and you are in.
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select `plugins/browser-extension/`
 
+In Firefox (140 or later), build the Firefox version first with `node plugins/scripts/package-browser.mjs`, then open `about:debugging` → **This Firefox** → **Load Temporary Add-on…** and pick `plugins/dist/firefox/browser-extension/manifest.json`. The LMS connector loads the same way from `plugins/lms-connector/` (Chrome) or `plugins/dist/firefox/lms-connector/` (Firefox).
+
 It connects to the hosted engine. To use an engine on this computer, set the address in its popup's settings.
+
+`node plugins/scripts/package-browser.mjs` writes the store packages to `plugins/dist/`: a Chrome and a Firefox zip of each extension, from the same files. Only the Firefox manifest differs: its background runs as an event page, and it has an add-on id and declares what it collects (`data_collection_permissions`, which addons.mozilla.org requires). CI builds them on every push (the run's **browser-extensions** artifact).
 
 During focus mode it blocks the sites on your list, and pages under them. You edit the list in the app (Settings → Blocked sites); new accounts start with a few common ones (YouTube, Reddit, X, Instagram, TikTok, Facebook, Netflix).
 

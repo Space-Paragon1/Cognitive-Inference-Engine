@@ -184,6 +184,16 @@ jobs:
             node --check "$f"
           done
 
+      - name: Browser extension and LMS connector package for Chrome and Firefox
+        run: node plugins/scripts/package-browser.mjs
+
+      - name: Keep the store packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-extensions-${{ github.run_number }}
+          path: plugins/dist/*.zip
+          retention-days: 30
+
       - name: Extensions share the same default addresses
         run: node plugins/scripts/check-defaults.mjs
 
