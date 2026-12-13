@@ -68,9 +68,9 @@ Status: the web app is live at https://pretty-grace-production-e75e9439.up.railw
 - [x] Production engine address built in; engine CORS allows the web app's address and reset emails link to it. `CLR_ALLOWED_ORIGINS` and `APP_URL` are set on the engine service, and signing in from the web app works (checked 6 December 2026).
 - [x] Installable web app: manifest, icons from the design system's mark, theme colour that follows the app's theme, offline app shell (service worker)
 - [x] Extensions default to the hosted engine and web app, so students don't type addresses. CI checks that the extensions' addresses agree. The desktop agent defaults to the hosted engine too (it was missed at first), and CI checks it with the others.
-- [ ] **By 1 December 2026:** the engine's Railway settings (watch paths, health check, restart policy) entered in its dashboard, then the root `railway.json` removed. Railway stops reading config files that day; the web app never could use one, so `frontend/railway.json` is gone and the README's Deployment section lists every setting. **You:** enter the engine's settings from that table.
-- [ ] Engine and web app redeploy only when their own files change. The engine does today through `railway.json`. **You:** the Watch Paths from the README's Deployment section, on both services.
-- [ ] "Wait for CI" on for both services, so Railway deploys only commits that passed CI. **You:** one switch per service.
+- [x] The engine's Railway settings (watch paths, health check, restart policy) entered in its dashboard and the root `railway.json` removed, before Railway stops reading config files on 1 January 2027. The README's Deployment section lists every setting for both services.
+- [x] Engine and web app redeploy only when their own files change. The engine watches its own paths (README, Deployment); the web app watches `**` inside its `/frontend` root directory, and redeployed by itself from a frontend commit (3a2f6cb).
+- [x] "Wait for CI" on for both services, so Railway deploys only commits that passed CI.
 - [ ] Custom domain with HTTPS for the app and the engine. **You:** buy the domain and add its DNS records.
 
 ## Phase 3: Finish the engine API
