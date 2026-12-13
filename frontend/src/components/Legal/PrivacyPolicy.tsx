@@ -105,7 +105,7 @@ export function PrivacyPolicy() {
       <Section id="keep" title="How long it's kept">
         <ul>
           <li>Site and app names from your sources: 30 days.</li>
-          <li>Your load: one entry every 2 seconds for 7 days, then one a minute, for as long as you have an account.</li>
+          <li>Your load: one entry every 2 seconds for 7 days, then one a minute, for 1 year.</li>
           <li>A sign-in: until you sign out there, or 30 days after it was last used.</li>
           <li>Everything else: until you delete it or your account.</li>
           <li>Password-reset links work for 1 hour, email confirmation links for 24 hours, and pairing codes for 10 minutes.</li>

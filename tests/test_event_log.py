@@ -213,11 +213,26 @@ class TestRetention:
         left = {(e.source, e.timestamp) for e in tl.query(limit=100)}
         assert left == {("browser", recent), ("engine", old), ("engine", recent)}
 
+    def test_load_history_past_a_year_is_deleted(self, tl, monkeypatch):
+        now = 1_800_000_000.0
+        old, kept = now - 366 * 86400, now - 364 * 86400
+        for ts in (old, kept):
+            tl.append(TimelineEntry(None, ts, "engine", "inference_tick", 0.5, "x", "{}", USER))
+        tl.append(TimelineEntry(None, old, "engine", "directive", 0.5, "x", "{}", USER))
+        monkeypatch.setattr(config, "load_history_keep_days", 365)
+        monkeypatch.setattr(config, "source_events_keep_days", 0)
+        monkeypatch.setattr(config, "timeline_downsample_after_days", 0)
+        apply_retention(tl, now)
+        left = {(e.event_type, e.timestamp) for e in tl.query(limit=100)}
+        assert left == {("inference_tick", kept), ("directive", old)}
+
     def test_zero_keeps_them(self, tl, monkeypatch):
         tl.append(TimelineEntry(None, 1.0, "browser", "tab_switch", 0.5, "x", "{}", USER))
+        tl.append(TimelineEntry(None, 1.0, "engine", "inference_tick", 0.5, "x", "{}", USER))
         monkeypatch.setattr(config, "source_events_keep_days", 0)
+        monkeypatch.setattr(config, "load_history_keep_days", 0)
         apply_retention(tl, 1_800_000_000.0)
-        assert len(tl.query()) == 1
+        assert len(tl.query()) == 2
 
 
 # ── API ─────────────────────────────────────────────────────────────────────

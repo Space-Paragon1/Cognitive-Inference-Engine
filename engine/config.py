@@ -71,6 +71,11 @@ class Config:
     # are deleted. 0 keeps them.
     source_events_keep_days: int = 30
 
+    # Inference ticks (a student's load history) older than this many days are
+    # deleted. Even thinned to one a minute they are ~80 MB a year per active
+    # student, so without a limit the database grows forever. 0 keeps them.
+    load_history_keep_days: int = 365
+
     # Action thresholds
     high_load_threshold: float = 0.75
     fatigue_threshold: float = 0.85

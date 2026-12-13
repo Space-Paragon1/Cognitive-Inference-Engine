@@ -33,6 +33,8 @@ def test_retention_matches_the_engine():
     config, text = Config(), _text()
     assert f"Site and app names from your sources: {config.source_events_keep_days} days." in text
     assert f"for {config.timeline_downsample_after_days} days, then one a minute" in text
+    assert config.load_history_keep_days == 365
+    assert "then one a minute, for 1 year." in text
     assert f"Every {config.inference_interval_ms // 1000} seconds while you're using CLR" in text
     assert f"A sign-in: until you sign out there, or {config.sign_in_days} days after" in text
     # Feedback has no shorter rule, so it falls under "Everything else".

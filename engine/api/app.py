@@ -75,7 +75,8 @@ def security_headers_for(path: str) -> dict:
 # ---------------------------------------------------------------------------
 
 def apply_retention(timeline: CognitiveTimeline, now: float) -> None:
-    """Thin old inference ticks and delete old source events (see config)."""
+    """Thin old inference ticks, delete the oldest load history and old source
+    events (see config)."""
     days = config.timeline_downsample_after_days
     if days > 0:
         thinned = timeline.downsample_before(now - days * 86400)
@@ -86,6 +87,12 @@ def apply_retention(timeline: CognitiveTimeline, now: float) -> None:
         deleted = timeline.delete_source_events_before(now - keep * 86400)
         if deleted:
             log.info("Timeline retention: deleted %d old source events", deleted)
+    history = config.load_history_keep_days
+    if history > 0:
+        deleted = timeline.delete_inference_ticks_before(now - history * 86400)
+        if deleted:
+            log.info("Timeline retention: deleted %d inference ticks past %d days",
+                     deleted, history)
 
 
 async def _background_loop(app: FastAPI, interval_ms: int) -> None:

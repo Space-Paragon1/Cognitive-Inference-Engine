@@ -231,6 +231,18 @@ class CognitiveTimeline:
             result = conn.execute(t.delete().where(and_(old_ticks, t.c.id.not_in(keep))))
         return result.rowcount or 0
 
+    def delete_inference_ticks_before(self, cutoff_ts: float) -> int:
+        """Delete inference ticks (load history) older than ``cutoff_ts``.
+        Returns the number of rows deleted."""
+        t = timeline_table
+        with self._engine.begin() as conn:
+            result = conn.execute(
+                t.delete().where(
+                    and_(t.c.event_type == "inference_tick", t.c.timestamp < cutoff_ts)
+                )
+            )
+        return result.rowcount or 0
+
     def delete_source_events_before(self, cutoff_ts: float) -> int:
         """Delete source events (every row not written by the engine itself)
         older than ``cutoff_ts``. Returns the number of rows deleted."""
