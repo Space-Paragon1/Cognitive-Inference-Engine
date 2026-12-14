@@ -3,9 +3,9 @@
 
 The account, settings, tasks (done ones too), focus and Pomodoro sessions,
 directive pauses, paired devices, where the student is signed in, the feedback
-they sent, when reset links and pairing codes were made (never the secrets
-themselves) and the whole timeline: the engine's readings and the events the
-extensions sent.
+they sent, their "How loaded do you feel?" check-ins, when reset links and
+pairing codes were made (never the secrets themselves) and the whole timeline:
+the engine's readings and the events the extensions sent.
 
 The timeline is streamed in batches, so a long history never sits in memory.
 Times are Unix seconds (UTC).
@@ -23,6 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 
 from .connection import (
+    check_ins_table,
     device_tokens_table,
     directive_pauses_table,
     feedback_table,
@@ -93,6 +94,7 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
         devices = _mine(conn, device_tokens_table, uid, device_tokens_table.c.created_at)
         sign_ins = _mine(conn, sign_ins_table, uid, sign_ins_table.c.created_at)
         feedback = _mine(conn, feedback_table, uid, feedback_table.c.created_at)
+        check_ins = _mine(conn, check_ins_table, uid, check_ins_table.c.created_at)
         resets = _mine(conn, password_reset_table, uid, password_reset_table.c.expires_at)
         codes = _mine(conn, pairing_codes_table, uid, pairing_codes_table.c.expires_at)
         counted = conn.execute(
@@ -179,6 +181,20 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
                 "created_at": f["created_at"],
             }
             for f in feedback
+        ],
+        "check_ins": [
+            {
+                "created_at": c["created_at"],
+                "felt": c["felt"],
+                "load_score": c["load_score"],
+                "context": c["context"],
+                "confidence": c["confidence"],
+                "estimator": c["estimator"],
+                "features": json.loads(c["features_json"]) if c["features_json"] else None,
+                "prompted": bool(c["prompted"]),
+                "client": c["client"],
+            }
+            for c in check_ins
         ],
         "password_reset_links": [
             {"expires_at": r["expires_at"], "used": bool(r["used"])} for r in resets

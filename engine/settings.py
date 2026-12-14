@@ -38,6 +38,8 @@ DEFAULTS: Dict[str, Any] = {
     "fatigue_threshold":   0.85,     # load >= this → "fatigue / overload"
     "session_gap_minutes": 10,       # idle gap that splits sessions
     "dnd_enabled":         False,    # Do Not Disturb, set with POST /actions/dnd
+    # How often the app asks "How loaded do you feel?" (minutes); 0 = it doesn't.
+    "check_in_every_minutes": 0,
     # Sites focus mode covers when tab blocking is on (and their subdomains).
     "blocked_sites":       DEFAULT_BLOCKED_SITES,
 }

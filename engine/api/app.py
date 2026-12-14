@@ -21,6 +21,7 @@ from ..auth.email import describe as describe_outbox
 from ..auth.email import outbox_from_env
 from ..auth.ratelimit import default_limiters
 from ..config import config
+from ..db.check_ins import CheckInStore
 from ..db.connection import get_engine, init_db, reset_engine
 from ..db.devices import DevicesDB
 from ..db.feedback import FeedbackStore
@@ -142,6 +143,7 @@ async def lifespan(app: FastAPI):
     app.state.session_store = TimerSessionStore(engine)
     app.state.pause_store = DirectivePauseStore(engine)
     app.state.feedback_store = FeedbackStore(engine)
+    app.state.check_in_store = CheckInStore(engine)
     app.state.rate_limiters = default_limiters()
     app.state.outbox = outbox_from_env()
     if app.state.outbox.ready or not config.is_production:
@@ -206,7 +208,16 @@ def create_app() -> FastAPI:
     )
 
     from ..auth.router import router as auth_router
-    from .routers import actions, devices, feedback, settings, state, telemetry, timeline
+    from .routers import (
+        actions,
+        check_ins,
+        devices,
+        feedback,
+        settings,
+        state,
+        telemetry,
+        timeline,
+    )
 
     app.include_router(auth_router)
     app.include_router(devices.router)
@@ -216,6 +227,7 @@ def create_app() -> FastAPI:
     app.include_router(timeline.router)
     app.include_router(settings.router)
     app.include_router(feedback.router)
+    app.include_router(check_ins.router)
 
     @app.get("/health")
     def health(request: Request):

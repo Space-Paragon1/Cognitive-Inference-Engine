@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
@@ -22,6 +22,8 @@ class SettingsPatch(BaseModel):
     high_load_threshold: Optional[float] = Field(None, ge=0.4,  le=0.95)
     fatigue_threshold:   Optional[float] = Field(None, ge=0.5,  le=0.99)
     session_gap_minutes: Optional[int]   = Field(None, ge=2,    le=60)
+    # "How loaded do you feel?": 0 (never asks), or every 30, 60 or 120 minutes.
+    check_in_every_minutes: Optional[Literal[0, 30, 60, 120]] = None
     # The whole list: send every site to keep. Each is cleaned up to its host.
     blocked_sites: Optional[List[str]] = Field(None, max_length=MAX_BLOCKED_SITES)
 

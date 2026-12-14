@@ -4,6 +4,7 @@ export {
   PomodoroSection,
   ThresholdSection,
   SessionSection,
+  CheckInSection,
   BlockedSitesSection,
   NotificationSection,
   SourcesSection,

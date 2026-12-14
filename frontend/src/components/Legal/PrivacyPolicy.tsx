@@ -35,7 +35,7 @@ export function PrivacyPolicy() {
         <p>For each phone, computer or browser you sign in on, CLR keeps a name like "Chrome on macOS", when you signed in there and when that sign-in was last used, so Settings can list them and you can sign out of any. Not your IP address or your browser's full details.</p>
 
         <h3>What you add</h3>
-        <p>Your tasks (title, difficulty, time estimate, tags, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, and the CLR actions you paused.</p>
+        <p>Your tasks (title, difficulty, time estimate, tags, due date and link if they have one, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, and the CLR actions you paused.</p>
 
         <h3>Activity from the sources you connect</h3>
         <p>CLR only gets activity from the extensions and apps you pair with your account. Each sends a little about what you're doing. CLR keeps less than it's sent.</p>
@@ -56,13 +56,16 @@ export function PrivacyPolicy() {
         />
         <SourceData
           name="Learning platform (if you connect one)"
-          sends="The course and page you open on Canvas, Moodle or Blackboard."
-          keeps="The platform's or site's name, and when."
+          sends="The course and page you open on Canvas, Moodle or Blackboard. If you leave deadlines on, what's due in the next 14 days: each assignment's title, course, due time and link."
+          keeps="The platform's or site's name, and when. Deadlines become tasks in your list, with the course as a tag. The calendar address you paste stays in your browser and is never sent to CLR."
         />
-        <p>Typing and scrolling are never stored. Page addresses, page and window titles, file names, course names and commands are used only while CLR works out your load, and are never written to its database.</p>
+        <p>Typing and scrolling are never stored. Page addresses, page and window titles, file names, course names and commands are used only while CLR works out your load, and are never written to its database, apart from the deadlines you import as tasks.</p>
 
         <h3>Your load</h3>
         <p>Every 2 seconds while you're using CLR, it works out a load score and a context (like deep focus) and stores them. These make your history, sessions and insights.</p>
+
+        <h3>How loaded you feel</h3>
+        <p>If you answer "How loaded do you feel?", CLR keeps your answer and when, with what it estimated at that moment: its load score, context and confidence, and the activity rates it worked from (like tab switches a minute and the share of time idle, never content). You can undo an answer right after giving it. The app only asks if you turn this on in Settings.</p>
 
         <h3>Paired devices</h3>
         <p>The name and kind of each extension or agent you pair, and when it was last used. Pairing codes and device keys are stored only as SHA-256 hashes.</p>
@@ -90,6 +93,7 @@ export function PrivacyPolicy() {
           <li>To sign you in, confirm your email, keep your devices paired and reset your password.</li>
           <li>To keep CLR safe and working, like limiting repeated attempts and fixing problems.</li>
           <li>To read your feedback and, if you asked, answer it.</li>
+          <li>To check and improve how CLR estimates load. Your check-in answers and the activity rates next to them can train CLR's estimator for everyone, without your email or anything else that names you. Deleting your account deletes your answers, but an estimator already trained isn't retrained without them.</li>
         </ul>
         <p>
           CLR uses your data to give you the service you signed up for and, for security, because keeping CLR and its users safe is a legitimate interest. Your load is information for you, not a grade. No one else sees it, and CLR makes no decisions about you that have legal or similar effects.

@@ -4,6 +4,7 @@ import { useGaugeState, useLive, useSources } from "../../live/LiveState";
 import { useSettings } from "../../live/SettingsState";
 import { useDirectiveCards } from "../../live/useDirectiveCards";
 import { useToday } from "../../live/useToday";
+import { useCheckIn } from "../../live/useCheckIn";
 import { CTX } from "../../lib/domain";
 import { longDate, minutes } from "../../lib/format";
 import { greeting } from "../../lib/order";
@@ -15,6 +16,7 @@ import { DirectivesFeed } from "../../components/DirectivesFeed";
 import { Confidence, LoadGauge } from "../../components/LoadGauge";
 import { Cell, ConnectionBanner, DndButton, Grid, Page, StartFocusButton, useShell } from "../../components/Shell";
 import { Skeleton, SkeletonLines, SkeletonRegion, SkeletonRow } from "../../components/Skeleton";
+import { CheckInCard, CheckInLink } from "./CheckInCard";
 import { NoDataHero } from "./NoDataHero";
 import { QuickActions } from "./QuickActions";
 import { TodayCard } from "./TodayCard";
@@ -30,6 +32,8 @@ export function NowScreen() {
   const noData = g.load == null && !g.loading && g.status === "live";
   const { today } = useToday();
   const [allOpen, setAllOpen] = useState(false);
+  const checkIn = useCheckIn();
+  const checkInCard = checkIn.open && !noData ? <CheckInCard checkIn={checkIn} /> : null;
 
   const sub = noData
     ? "Let’s get your first reading"
@@ -72,8 +76,9 @@ export function NowScreen() {
     body = (
       <div className={styles.stack}>
         <SkeletonRegion loading={g.loading} label="Loading your load" fallback={<MobileHeroSkeleton />}>
-          <MobileHero />
+          <MobileHero onCheckIn={checkIn.ask} />
         </SkeletonRegion>
+        {checkInCard}
         <QuickActions grid />
         <Card title="What makes up your load" titleId="breakdown-title">
           <LiveBreakdown />
@@ -88,8 +93,9 @@ export function NowScreen() {
       <Grid>
         <Cell span={8}>
           <SkeletonRegion loading={g.loading} label="Loading your load" fallback={<HeroSkeleton />}>
-            <Hero size={layout === "desktop" ? 280 : 240} />
+            <Hero size={layout === "desktop" ? 280 : 240} onCheckIn={checkIn.ask} />
           </SkeletonRegion>
+          {checkInCard}
           <div className={styles.pair}>
             <QuickActions />
             <TodayCard />
@@ -142,7 +148,7 @@ function pausedText(g: { load: number | null; status: string }): string | null {
 }
 
 /** Desktop hero: the 280px gauge, the context, its blurb, confidence and the breakdown. */
-function Hero({ size }: { size: number }) {
+function Hero({ size, onCheckIn }: { size: number; onCheckIn: () => void }) {
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const ctx = CTX[g.context];
@@ -168,6 +174,7 @@ function Hero({ size }: { size: number }) {
           </h2>
           <p className={styles.blurb}>{paused ?? ctx.blurb}</p>
           {!paused && <Confidence value={g.confidence} />}
+          {!paused && g.load != null && <CheckInLink onClick={onCheckIn} />}
         </div>
         <hr className={styles.divider} />
         <LiveBreakdown />
@@ -176,7 +183,7 @@ function Hero({ size }: { size: number }) {
   );
 }
 
-function MobileHero() {
+function MobileHero({ onCheckIn }: { onCheckIn: () => void }) {
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const sources = useSources();
@@ -195,6 +202,7 @@ function MobileHero() {
       />
       <p className={styles.mobileBlurb}>{pausedText(g) ?? ctx.blurb}</p>
       {!pausedText(g) && <Confidence value={g.confidence} />}
+      {!pausedText(g) && g.load != null && <CheckInLink onClick={onCheckIn} />}
       <ConnectionStatus status={g.status} sources={sources} lastSeenSeconds={seen} kinds={["browser", "vscode", "lms"]} />
     </section>
   );

@@ -3,10 +3,11 @@
    last change); notifications, vibration and the theme are kept on this device. */
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Bell, CircleHelp, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
+import { Bell, CircleHelp, MessageCircleQuestion, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
-import { HttpError, engineUrlForPlugins, sendEmailConfirmation } from "../../api/client";
+import { HttpError, engineUrlForPlugins, listCheckIns, sendEmailConfirmation } from "../../api/client";
+import { CHECK_IN_INTERVALS, intervalLabel } from "../../lib/checkIn";
 import { exportMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { useSettings } from "../../live/SettingsState";
@@ -34,12 +35,13 @@ import { SignInsList } from "./SignInsList";
 import { HelpAndFeedback } from "../Help";
 import styles from "./SettingsPanel.module.css";
 
-export type SectionId = "pomodoro" | "thresholds" | "sessions" | "blocked" | "notifications" | "sources" | "account" | "privacy" | "help";
+export type SectionId = "pomodoro" | "thresholds" | "sessions" | "checkins" | "blocked" | "notifications" | "sources" | "account" | "privacy" | "help";
 
 export const SECTIONS: { id: SectionId; label: string; icon: Icon }[] = [
   { id: "pomodoro", label: "Pomodoro", icon: Timer },
   { id: "thresholds", label: "Load thresholds", icon: Gauge },
   { id: "sessions", label: "Sessions", icon: HistoryIcon },
+  { id: "checkins", label: "Check-ins", icon: MessageCircleQuestion },
   { id: "blocked", label: "Blocked sites", icon: ShieldBan },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "sources", label: "Connected sources", icon: Globe },
@@ -181,6 +183,43 @@ export function SessionSection({ variant }: { variant: Variant }) {
           onChange={(v) => update({ session_gap_minutes: v })}
           onReset={() => update({ session_gap_minutes: defaults.session_gap_minutes })}
         />
+      </div>
+    </Section>
+  );
+}
+
+/** How often the app asks "How loaded do you feel?", and how many answers CLR has. */
+export function CheckInSection({ variant }: { variant: Variant }) {
+  const { settings, update } = useSettings();
+  const [total, setTotal] = useState<number | null>(null);
+  useEffect(() => {
+    let gone = false;
+    listCheckIns(1)
+      .then((r) => !gone && setTotal(r.total))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, []);
+  if (!settings) return null;
+  return (
+    <Section
+      id="checkins"
+      variant={variant}
+      title="Check-ins"
+      desc="Now asks “How loaded do you feel?” every so often, never during focus. Your answers help CLR estimate your load better."
+    >
+      <div className={styles.single}>
+        <SegmentedControl
+          size="sm"
+          label="Ask me"
+          value={String(settings.check_in_every_minutes) as `${number}`}
+          onChange={(v) => update({ check_in_every_minutes: Number(v) })}
+          options={CHECK_IN_INTERVALS.map((m) => ({ value: String(m) as `${number}`, label: m === 0 ? "Off" : `Every ${intervalLabel(m)}` }))}
+        />
+        <p className={styles.desc}>
+          {total == null ? "You can also check in any time from Now: “Does this feel right?”." : `${total === 0 ? "No" : total} ${total === 1 ? "answer" : "answers"} so far. You can also check in any time from Now: “Does this feel right?”.`}
+        </p>
       </div>
     </Section>
   );

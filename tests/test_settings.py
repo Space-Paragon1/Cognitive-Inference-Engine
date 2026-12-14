@@ -66,6 +66,7 @@ class TestSettingsDefaults:
             "session_gap_minutes",
             "dnd_enabled",
             "blocked_sites",
+            "check_in_every_minutes",
         }
         assert set(DEFAULTS.keys()) == expected
 

@@ -20,6 +20,7 @@ import {
   SECTIONS,
   SaveStatus,
   SessionSection,
+  CheckInSection,
   SettingsNav,
   SourcesSection,
   ThresholdSection,
@@ -60,6 +61,7 @@ function EngineSections({ variant }: { variant: "card" | "group" }) {
       <PomodoroSection variant={variant} />
       <ThresholdSection variant={variant} />
       <SessionSection variant={variant} />
+      <CheckInSection variant={variant} />
       <BlockedSitesSection variant={variant} />
     </>
   );

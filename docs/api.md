@@ -500,5 +500,20 @@ The signed-in student's own settings. Paired devices can't read or change them (
 | `fatigue_threshold` | 0.5 to 0.99, above `high_load_threshold` | 0.85 |
 | `session_gap_minutes` | 2 to 60 | 10 |
 | `blocked_sites` | up to 100 sites | `youtube.com`, `reddit.com`, `x.com`, `instagram.com`, `tiktok.com`, `facebook.com`, `netflix.com` |
+| `check_in_every_minutes` | `0`, `30`, `60` or `120` | 0 (the app doesn't ask) |
 
 `blocked_sites` replaces the whole list, so send every site to keep (`[]` blocks nothing). Each entry is cleaned up to its host: `https://www.Reddit.com/r/all` is stored as `reddit.com`, and repeats are dropped. An entry that isn't a site address (`"reddit"`, `"localhost"`) refuses the whole update with 422 and names it. Do Not Disturb has its own route ([above](#do-not-disturb)) and can't be changed here.
+
+`check_in_every_minutes` is how often the app's Now screen asks "How loaded do you feel?" ([check-ins](#check-ins)). It never asks during focus mode or a Pomodoro focus phase, or without a live reading, and waits the whole interval after the last check-in from any device or after "Not now" on that device.
+
+## Check-ins
+
+"How loaded do you feel?" answers, kept as labels for checking and retraining the estimator. Each one stores the answer next to what CLR estimated at that moment: its load score, context, confidence, which estimator made it (`ml` or `v1`) and the eight activity rates it worked from (tab switches a minute, share of time idle and so on, never content). With no live reading only the answer is kept. Signed-in students only: paired devices get 403. At most 30 an hour.
+
+| Endpoint | Method | Body | Description |
+|---|---|---|---|
+| `/check-ins` | POST | `{"felt": 1-5, "prompted": false, "client": "web" \| "android" \| "ios"}` | Keep an answer (1 very light, 3 steady, 5 overloaded). `prompted` says the app asked rather than the student choosing to. Answers 201 with `{id, created_at, felt, load_score, context, prompted}` |
+| `/check-ins` | GET | `?since=<epoch s>&limit=1-500` (default 50) | `{"check_ins": [...], "total": n}`, newest first; `total` counts them all |
+| `/check-ins/{id}` | DELETE | — | Undo one (204), or 404 if it isn't the student's |
+
+They're in the data export (with the activity rates) and deleted with the account. `CheckInStore.labelled()` reads every answer that has a reading, oldest first, for training.
