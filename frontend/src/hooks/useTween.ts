@@ -3,6 +3,15 @@ import { usePrefersReducedMotion } from "./useMediaQuery";
 
 const easeOut = (k: number) => 1 - Math.pow(1 - k, 3);
 
+/** The value ``t`` ms into a tween from ``from`` to ``to`` that started at ``t0``.
+ * A frame's timestamp can be a little earlier than ``t0`` (it is when the frame
+ * began, and the tween may start later in that frame): that counts as the start,
+ * not as negative progress, which the cubic would fling far past ``from``. */
+export function tweenAt(from: number, to: number, t0: number, t: number, duration: number): { value: number; done: boolean } {
+  const k = Math.min(1, Math.max(0, (t - t0) / duration));
+  return k >= 1 ? { value: to, done: true } : { value: from + (to - from) * easeOut(k), done: false };
+}
+
 /**
  * Tween a 0–1 value the way handoff.md asks: 600 ms ease-out, retarget from the
  * current value when a new tick lands mid-tween, ignore changes under 1 point,
@@ -34,11 +43,10 @@ export function useTween(target: number | null, duration = 600, minDelta = 0.01)
     if (frame.current) cancelAnimationFrame(frame.current);
     const t0 = performance.now();
     const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / duration);
-      const v = from + (target - from) * easeOut(k);
+      const { value: v, done } = tweenAt(from, target, t0, t, duration);
       current.current = v;
       setValue(v);
-      frame.current = k < 1 ? requestAnimationFrame(step) : null;
+      frame.current = done ? null : requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
   }, [target, duration, minDelta, reduce]);
