@@ -120,9 +120,9 @@ Google Play and the App Store require account deletion and a privacy policy befo
 ## Phase 6: iOS on the App Store
 
 - [ ] **You:** Xcode installed and Apple Developer Program joined
-- [ ] iOS project added (`npx cap add ios`): icon, splash, safe areas, status bar, keyboard, haptics, notifications
-- [ ] Tested on the iOS Simulator and a real iPhone
-- [ ] CI builds the iOS app
+- [x] iOS project added (`npx cap add ios`): icon, splash, safe areas, status bar, keyboard, haptics, notifications. `frontend/ios` uses Swift Package Manager (no CocoaPods) with the app's five plugins (app, haptics, local notifications, splash screen, status bar), so haptics, notifications and the status bar work through the same code as on Android. `npm run icons` draws the 1024 px app icon and the launch screens from the mark, without an alpha channel, and CI checks they match it. The web app already pads for the notch and home indicator (`viewport-fit=cover` and `safe-area-inset`), and the iOS web view resizes for the keyboard by itself. `Info.plist` says the app uses no non-exempt encryption, which saves a question on every TestFlight upload.
+- [ ] Tested on the iOS Simulator and a real iPhone. CI opens it on a simulator on every push (above). **You:** install Xcode, then try it on a simulator by hand and on your own iPhone (a free Apple account can run it on your own phone for 7 days at a time).
+- [x] CI builds the iOS app. `.github/workflows/ios.yml` builds it for the Simulator on GitHub's macOS machines on every push to `main` and every pull request, checks `cap sync` leaves the project as committed, opens it on an iPhone simulator, checks it's still running 20 seconds later, and keeps the build and a screenshot. Signed builds for TestFlight wait for the Apple Developer Program.
 - [ ] TestFlight beta, then App Store review (privacy labels, account deletion)
 
 ## Phase 7: Extensions in their stores

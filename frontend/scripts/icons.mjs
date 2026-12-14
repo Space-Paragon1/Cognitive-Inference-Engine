@@ -18,6 +18,11 @@
  *                                       itself uses the vector in drawable-v24)
  *   drawable, drawable-port-DENSITY, drawable-land-DENSITY: splash.png  the mark, 96 dp, on the app's background
  *
+ * and the iOS app's, in ios/App/App/Assets.xcassets (no alpha channel, which the App Store refuses):
+ *
+ *   AppIcon.appiconset/AppIcon-512@2x.png       full-bleed, 1024 px; iOS rounds the corners itself
+ *   Splash.imageset/splash-2732x2732{-2,-1,}.png the mark, about 96 pt, on the app's background (1x, 2x, 3x)
+ *
  * and the extensions' icons (rounded tile):
  *
  *   plugins/browser-extension/icons/icon-{16,32,48,128}.png
@@ -27,6 +32,7 @@
  * Run from frontend/ after changing the mark: npm run icons
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
@@ -109,6 +115,62 @@ for (const [name, [w, h]] of Object.entries(PORTRAIT)) {
 writeFileSync(join(res, "drawable/splash.png"), splash(480, 320, 1));
 android += 1;
 console.log(`Wrote ${android} Android icons and splash screens to ${res}`);
+
+// ── iOS ─────────────────────────────────────────────────────────────────────
+// Resvg writes RGBA; the App Store refuses an icon with an alpha channel, so
+// these are written as RGB PNGs.
+const CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function chunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([len, body, crc]);
+}
+function rgbPng(svgText, w) {
+  const img = new Resvg(svgText, { fitTo: { mode: "width", value: w } }).render();
+  const { width, height, pixels } = img;
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const o = y * (width * 3 + 1);
+    rows[o] = 0; // no filter
+    for (let x = 0, i = y * width * 4, j = o + 1; x < width; x++, i += 4, j += 3) {
+      rows[j] = pixels[i];
+      rows[j + 1] = pixels[i + 1];
+      rows[j + 2] = pixels[i + 2];
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(rows, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+const assets = join(frontend, "ios/App/App/Assets.xcassets");
+writeFileSync(join(assets, "AppIcon.appiconset/AppIcon-512@2x.png"), rgbPng(mark, 1024));
+const SPLASH = 2732;
+for (const [file, scale] of [["splash-2732x2732-2.png", 1], ["splash-2732x2732-1.png", 2], ["splash-2732x2732.png", 3]]) {
+  const size = 96 * scale;
+  const body = `<rect width="${SPLASH}" height="${SPLASH}" fill="${BG}"/>` +
+    `<g transform="translate(${(SPLASH - size) / 2} ${(SPLASH - size) / 2}) scale(${size / 108})">${art}</g>`;
+  writeFileSync(join(assets, "Splash.imageset", file), rgbPng(svg(SPLASH, SPLASH, body), SPLASH));
+}
+console.log(`Wrote the iOS icon and 3 splash screens to ${assets}`);
 
 // ── Extensions ──────────────────────────────────────────────────────────────
 const plugins = join(frontend, "../plugins");

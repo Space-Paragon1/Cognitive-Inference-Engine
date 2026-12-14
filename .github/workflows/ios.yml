@@ -1,0 +1,82 @@
+name: Build the iOS app and open it on the Simulator
+
+# Builds the iOS app for the Simulator (no signing, so no Apple account is
+# needed), opens it on an iPhone simulator, checks it starts and stays up, and
+# keeps a screenshot. App Store builds need the Apple Developer Program and
+# signing (ROADMAP, Phase 6).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build the web app with the hosted engine's address
+        working-directory: frontend
+        run: npx vite build
+        env:
+          VITE_API_URL: https://cognitive-inference-engine-production.up.railway.app
+
+      - name: Copy it into the iOS project
+        working-directory: frontend
+        run: |
+          npx cap sync ios
+          # cap sync rewrites Package.swift from the installed plugins: it must match the one in git.
+          git diff --exit-code -- ios
+
+      - name: Build for the Simulator
+        working-directory: frontend/ios/App
+        run: |
+          version=$(node -p "require('../../package.json').version")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+
+      - name: Open it on an iPhone simulator
+        working-directory: frontend/ios/App
+        run: |
+          set -e
+          udid=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const phones = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, l]) => l).filter((x) => /^iPhone/.test(x.name));
+            if (!phones.length) process.exit(1);
+            console.log(phones[phones.length - 1].udid);')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$udid" com.cognitiveloadrouter.app
+          sleep 20
+          # Still running 20 seconds later, so it didn't crash on start.
+          xcrun simctl spawn "$udid" launchctl list | grep -q 'UIKitApplication:com.cognitiveloadrouter.app'
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/ios-simulator.png"
+
+      - name: Upload the Simulator build and screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cognitive-load-router-ios-simulator-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/ios-simulator.png
+            frontend/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: ignore
+          retention-days: 14

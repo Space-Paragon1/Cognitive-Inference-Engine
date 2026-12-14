@@ -152,6 +152,19 @@ For local development against your own backend, use `npm run dev` in the browser
 
 The timer's end reaches the student even when the app is closed: when the Android app goes to the background with a Pomodoro phase or break running, it schedules "Break time" or "Break is over" for the moment the phase ends (`frontend/src/live/usePhaseEndNotification.ts`), and cancels it when the app comes back, where the in-app alerts take over. A new phase, a pause or a skip from another device while in the background replaces the schedule. It is on time where Android allows exact alarms (`SCHEDULE_EXACT_ALARM`, which Android 14 and later leave off until the student turns on "Alarms & reminders" for CLR), and otherwise can arrive a minute or more late (the emulator allowed up to 40 seconds; a sleeping phone may wait longer). The Breaks switch in Settings → Notifications turns it off.
 
+### 6. Build the iOS app
+
+The iOS project is in `frontend/ios` (Capacitor, with Swift Package Manager, so no CocoaPods). It needs the full Xcode from the Mac App Store:
+
+```bash
+cd frontend
+npm run cap:ios   # builds the web app, copies it into ios/ and opens Xcode
+```
+
+Then pick an iPhone simulator and press Run. `npm run icons` draws the app icon and launch screens from the CLR mark too (`ios/App/App/Assets.xcassets`, without the alpha channel the App Store refuses).
+
+Without Xcode on your Mac, CI does it: `.github/workflows/ios.yml` builds the app for the Simulator on GitHub's macOS machines on every push to `main`, opens it on an iPhone simulator, checks it is still running 20 seconds later, and keeps the build and a screenshot as the run's artifact. That build is unsigned; TestFlight and the App Store need the Apple Developer Program and signing.
+
 ---
 
 ## Authentication
