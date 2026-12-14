@@ -28,6 +28,15 @@
 	@fresh path / /index.html /sw.js /manifest.webmanifest
 	header @fresh Cache-Control "no-cache"
 
+	# The desktop agent (a copy of engine/telemetry/desktop_agent.py): saved as a
+	# file, never shown as a page, and always the current version.
+	@downloads path /downloads/*
+	header @downloads {
+		Content-Type "text/x-python; charset=utf-8"
+		Content-Disposition attachment
+		Cache-Control "no-cache"
+	}
+
 	# Railway's health check.
 	handle /health {
 		respond "ok" 200

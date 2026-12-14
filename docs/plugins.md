@@ -91,31 +91,45 @@ directives are read every 10 seconds and just after a phase ends.
 
 ## Desktop Agent
 
-The desktop agent reports which app is in front and when you're idle, at the OS level: no browser or IDE needed. It's a Python program in this repository (no extra packages) that runs in a terminal.
+The desktop agent reports which app is in front and when you're idle, at the OS level, for apps outside Chrome and VS Code. It's one Python file with no extra packages (Python 3.9 or newer), served by the web app at `/downloads/clr-desktop-agent.py`.
 
-### Pair and run
+### Pair, and start at login
 
-Get a code in the CLR app (Settings → Connected sources → Desktop agent → Connect), then, from the repository:
-
-```bash
-python -m engine.telemetry.desktop_agent --pair XXXX-XXXX
-```
-
-It reports to the hosted engine, like the extensions (CI checks the address matches theirs). For an engine on this computer add `--url http://127.0.0.1:8765`, or set `CLR_ENGINE_URL`. The address and device token are saved in `~/.config/clr/desktop-agent.json` (`%APPDATA%\clr\` on Windows), so afterwards it's just:
+In the CLR app, open Settings → Connected sources → Desktop agent → Connect. Under the pairing code it links the download and shows the command to run in the folder you saved it to:
 
 ```bash
-python -m engine.telemetry.desktop_agent
+python3 clr-desktop-agent.py --pair XXXX-XXXX --install
 ```
 
-It reports while it runs; Ctrl+C stops it. `python start.py --agent` starts a local engine and the agent together, and the agent then reports to that local engine unless it was paired with another.
+(`py` instead of `python3` on Windows.) `--pair` saves the engine address and device token to `~/.config/clr/desktop-agent.json` (`%APPDATA%\clr\` on Windows). `--install` copies the agent to that folder and starts it now and at every login:
 
-On macOS, the first run asks to let your terminal control **System Events** (that's how it reads the front app's name). Without it, the agent sends idle time only.
+| Platform | Start at login |
+|---|---|
+| macOS | `~/Library/LaunchAgents/app.clr.desktop-agent.plist`, loaded with `launchctl`; output in `~/Library/Logs/clr-desktop-agent.log` |
+| Windows | `CLR desktop agent.cmd` in the Startup folder, run with `pythonw` (no console window) |
+| Linux | `~/.config/autostart/clr-desktop-agent.desktop` |
+
+Other options:
+
+| Option | What it does |
+|---|---|
+| `--uninstall` | Stops it, takes it out of login and deletes the installed copy. The pairing stays, so `--install` needs no new code. |
+| `--status` | Whether it's paired, running and starting at login, and which engine it reports to |
+| `--stop` | Stops the running agent (it starts again at the next login if installed) |
+| `--url` | Another engine (`http://127.0.0.1:8765` for one on this computer, or `CLR_ENGINE_URL`). The app adds it to the command when it isn't talking to the hosted engine. |
+| `--interval` | How often it checks, in seconds (default 1) |
+
+Only one agent runs at a time: it holds `127.0.0.1:47219` (`CLR_AGENT_PORT`), which also answers `--status` and `--stop`, so starting a second copy (from a terminal while the login one runs, say) does nothing. It keeps a short log in CLR's folder (`desktop-agent.log`, never the token or what's in a window).
+
+Run it without `--install` to report only while that terminal is open; Ctrl+C stops it. From the repository, `python -m engine.telemetry.desktop_agent` is the same program, and `python start.py --agent` starts a local engine and the agent together (the agent then reports to that local engine unless it was paired with another).
+
+On macOS, the first run asks to let it control **System Events** (that's how it reads the front app's name). Without it, the agent sends idle time only.
 
 ### What it collects
 
 | Signal | Platform API | Event |
 |---|---|---|
-| The front app's name | Win32 `GetForegroundWindow` / macOS `osascript` | `WINDOW_FOCUS` |
+| The front app's name | Win32 `GetForegroundWindow` / macOS `osascript` / Linux `xdotool` | `WINDOW_FOCUS` |
 | No keyboard or mouse input for 60 s, and back | Win32 `GetLastInputInfo` / macOS `ioreg` (`HIDIdleTime`) / Linux `xprintidle` | `MOUSE_IDLE` / `MOUSE_ACTIVE` |
 
 ### Platform support
@@ -124,19 +138,18 @@ On macOS, the first run asks to let your terminal control **System Events** (tha
 |---|---|
 | Windows | App name, window title and idle time (`ctypes`, no extra packages) |
 | macOS | App name and idle time |
-| Linux | Idle time only, with `xprintidle` installed; no app names yet |
+| Linux (X11) | App name, window title and idle time, with `xdotool` and `xprintidle` installed. Wayland doesn't let apps see the window in front, so there it sends nothing. |
 
 The engine keeps each app switch and idle spell in your event log with the
-app's name only. The Windows window title helps with the load estimate and
-isn't stored.
+app's name only. Window titles help with the load estimate and aren't stored.
 
-### Options
+### The download
+
+`engine/telemetry/desktop_agent.py` is the source; `frontend/public/downloads/clr-desktop-agent.py` is the copy the web app serves (as a download, never cached). `tests/test_desktop_agent.py` fails if they differ, and checks the copy runs on its own outside the repository. After changing the agent:
 
 ```bash
-python -m engine.telemetry.desktop_agent --url http://127.0.0.1:8765 --interval 1.0
+cp engine/telemetry/desktop_agent.py frontend/public/downloads/clr-desktop-agent.py
 ```
-
-`--interval` is how often it checks, in seconds (default 1).
 
 ---
 

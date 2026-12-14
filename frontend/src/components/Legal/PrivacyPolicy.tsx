@@ -131,7 +131,7 @@ export function PrivacyPolicy() {
             <b>Delete it.</b> Settings → Privacy → Delete my data, or <a href={publicUrl("/delete-account")}>delete your account on the web</a> without the app.
           </li>
           <li>
-            <b>Stop collecting it.</b> Remove a device in Settings → Connected sources, turn off telemetry in the VS Code extension, or quit the desktop agent.
+            <b>Stop collecting it.</b> Remove a device in Settings → Connected sources, turn off telemetry in the VS Code extension, or run the desktop agent with <code>--uninstall</code> so it stops and no longer starts at login.
           </li>
         </ul>
         <p>

@@ -41,10 +41,12 @@ const props = pkg.contributes.configuration.properties;
 const ts = "plugins/vscode-extension/src/extension.ts";
 const content = "plugins/browser-extension/content.js";
 const agent = "engine/telemetry/desktop_agent.py";
+const appAgent = "frontend/src/lib/desktopAgent.ts";
 
 const expect = [
   [content, pick(content, /const DEFAULT_ENGINE = "([^"]+)"/, "DEFAULT_ENGINE"), engine],
   [agent, pick(agent, /^DEFAULT_ENGINE_URL = "([^"]+)"/m, "DEFAULT_ENGINE_URL"), engine],
+  [appAgent, pick(appAgent, /AGENT_DEFAULT_ENGINE = "([^"]+)"/, "AGENT_DEFAULT_ENGINE"), engine],
   [content, pick(content, /const DEFAULT_DASHBOARD = "([^"]+)"/, "DEFAULT_DASHBOARD"), web],
   [ts, pick(ts, /const DEFAULT_ENGINE_URL = "([^"]+)"/, "DEFAULT_ENGINE_URL"), engine],
   [ts, pick(ts, /const DEFAULT_DASHBOARD_URL = "([^"]+)"/, "DEFAULT_DASHBOARD_URL"), web],

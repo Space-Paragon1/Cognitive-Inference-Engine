@@ -142,7 +142,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 - [ ] AI-written weekly reflection with "Not helpful" feedback
 - [ ] Push notifications from the engine (FCM and APNs) for breaks and overload
 - [ ] The phone as a source: Android usage access, opt-in only
-- [ ] A desktop agent for apps outside Chrome and VS Code (the engine already reads desktop events)
+- [x] A desktop agent for apps outside Chrome and VS Code (the engine already reads desktop events). One Python file with no extra packages, downloaded from the web app (`/downloads/clr-desktop-agent.py`). Connecting it in the app shows the download and one command, `python3 clr-desktop-agent.py --pair <code> --install`, which pairs it and starts it now and at every login (a LaunchAgent on macOS, the Startup folder on Windows, XDG autostart on Linux). `--uninstall`, `--status` and `--stop` too, and only one copy runs at a time. Linux now reads the app in front through `xdotool`. Tested in `tests/test_desktop_agent.py` (login entries for each system, install and uninstall, one copy at a time, Linux, and that the download is the engine's copy and runs on its own) and the app's `desktopAgent.test.ts`; paired and run end to end against a local engine.
 
 ## Phase 9: Launch
 

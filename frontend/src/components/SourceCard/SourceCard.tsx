@@ -5,6 +5,7 @@ import { SOURCES } from "../../lib/domain";
 import { mmss } from "../../lib/format";
 import { Button } from "../Button";
 import { Spinner } from "../Spinner";
+import { DesktopAgentSetup } from "./DesktopAgentSetup";
 import styles from "./SourceCard.module.css";
 
 type Props = SourceCardProps & {
@@ -89,6 +90,7 @@ export function SourceCard({
               <span aria-hidden="true">{code}</span>
               <Button variant="ghost" iconOnly icon={copied ? Check : Copy} aria-label={copied ? "Copied" : "Copy code"} onClick={copy} />
             </div>
+            {kind === "desktop" && code && left > 0 && <DesktopAgentSetup code={code} />}
             <div className={styles.between}>
               <span className={styles.waiting} role="status">
                 <span>
