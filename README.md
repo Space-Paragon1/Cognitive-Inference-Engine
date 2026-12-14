@@ -111,6 +111,13 @@ In Firefox (140 or later), build the Firefox version first with `node plugins/sc
 
 The LMS connector runs on the hosted Canvas (`*.instructure.com`), Blackboard and Moodle addresses. If a school runs its own (like `canvas.yourschool.edu`), add it in the connector's options under **Your school's LMS**: the connector asks the browser for that one site and starts reading it (it recognises Canvas, Blackboard or Moodle from the page). `node plugins/scripts/check-lms-sites.mjs`, run in CI, checks the addresses it accepts and adding and removing them.
 
+The connector also puts the student's deadlines in their task list: anything due in the next 14 days that isn't handed in, with a due label and a link back to the LMS. Anything due within a day goes to the top of the queue, whatever the load.
+
+- **Canvas** works on its own while the student is signed in: the connector reads their Canvas planner (the To Do list) at most every 30 minutes.
+- **Moodle, Blackboard and others:** paste the LMS's calendar address (iCal) in the connector's options under **Deadlines**. It is read every hour. The address is private to the student, so it stays in the browser and is never sent to the engine.
+
+Marking a deadline done or deleting it sticks; importing again won't bring it back. `node plugins/scripts/check-deadlines.mjs`, run in CI, checks the Canvas and calendar parsing (time zones included) and the import.
+
 It connects to the hosted engine. To use an engine on this computer, set the address in its popup's settings.
 
 `node plugins/scripts/package-browser.mjs` writes the store packages to `plugins/dist/`: a Chrome and a Firefox zip of each extension, from the same files. Only the Firefox manifest differs: its background runs as an event page, and it has an add-on id and declares what it collects (`data_collection_permissions`, which addons.mozilla.org requires). CI builds them on every push (the run's **browser-extensions** artifact).
@@ -460,6 +467,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/tasks/{id}` | PATCH, DELETE | Edit or delete a task |
 | `/actions/tasks/{id}/complete`, `/reopen` | POST | Mark done (kept as history) or put back |
 | `/actions/tasks/completed` | GET | Done tasks, most recent first (`?since=`) |
+| `/actions/tasks/import` | POST | Deadlines from the LMS connector |
 | `/actions/pomodoro` | GET | Pomodoro state (paired devices can read it too) |
 | `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
 | `/actions/pomodoro/stop` | POST | Stop Pomodoro |

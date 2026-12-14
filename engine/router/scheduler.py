@@ -5,10 +5,14 @@ current cognitive load, applying the principle of optimal difficulty matching.
 High load  → easy/review tasks first
 Medium load → medium tasks
 Low load   → hard/new-concept tasks
+
+Whatever the load, tasks due within a day come first, soonest first.
 """
 
 from __future__ import annotations
 
+import math
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import List, Optional
@@ -32,6 +36,17 @@ class Task:
     tags: List[str] = field(default_factory=list)
     # When it was marked done (epoch seconds); None while it is in the queue.
     completed_at: Optional[float] = None
+    # When it is due (epoch seconds), e.g. an assignment imported from the LMS.
+    due_at: Optional[float] = None
+    # Where to open it (the assignment page in the LMS).
+    url: Optional[str] = None
+
+
+# Tasks due within this many seconds (or already overdue) go to the top.
+DUE_SOON_SECONDS = 24 * 3600
+
+# Ids the LMS connector gives the deadlines it imports.
+IMPORTED_PREFIX = "lms-"
 
 
 class TaskScheduler:
@@ -47,10 +62,19 @@ class TaskScheduler:
         self._settings = settings or defaults_provider
 
     def reorder(
-        self, tasks: List[Task], load_score: float, defer_hard: bool = True
+        self,
+        tasks: List[Task],
+        load_score: float,
+        defer_hard: bool = True,
+        now: Optional[float] = None,
     ) -> List[Task]:
         """``defer_hard=False`` (the student undid "Hard tasks deferred") keeps
-        the normal order at high load instead of moving hard tasks down."""
+        the normal order at high load instead of moving hard tasks down.
+
+        Tasks due within a day come first, soonest first, whatever the load:
+        a deadline matters more than the best difficulty for right now. Among
+        the rest, the load decides, and a dated task goes before an undated one
+        of the same difficulty."""
         if not tasks:
             return []
 
@@ -73,7 +97,15 @@ class TaskScheduler:
                               Difficulty.REVIEW, Difficulty.EASY]
 
         rank = {d: i for i, d in enumerate(priority_order)}
-        return sorted(tasks, key=lambda t: rank.get(t.difficulty, 99))
+        soon = (time.time() if now is None else now) + DUE_SOON_SECONDS
+
+        def key(t: Task):
+            due = t.due_at if t.due_at is not None else math.inf
+            if due <= soon:
+                return (0, due, 0)
+            return (1, rank.get(t.difficulty, 99), due)
+
+        return sorted(tasks, key=key)
 
     def suggest_pomodoro_duration(self, load_score: float) -> int:
         """Return recommended focus interval in minutes based on load."""

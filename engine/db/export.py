@@ -125,6 +125,9 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
                 "tags": _json(t["tags_json"], []),
                 "created_at": t["created_at"],
                 "completed_at": t["completed_at"],
+                "due_at": t["due_at"],
+                "url": t["url"],
+                "dismissed_at": t["dismissed_at"],
             }
             for t in tasks
         ],

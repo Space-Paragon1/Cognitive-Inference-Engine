@@ -1,3 +1,4 @@
+import { CalendarClock } from "lucide-react";
 import type { CognitiveContext } from "../../types";
 import { CTX } from "../../lib/domain";
 import type { OrderRule } from "../../lib/order";
@@ -11,7 +12,8 @@ const ROWS: { rule: OrderRule; ctx: CognitiveContext; title: string }[] = [
   { rule: "low", ctx: "recovering", title: "Low load" },
 ];
 
-/** The three ordering rules, with the one in force marked. ``kept``: load is
+/** The three ordering rules, with the one in force marked, and the deadline
+ * rule that outranks them. ``kept``: load is
  * high but the student undid "Hard tasks deferred", so the normal rule holds. */
 export function HowOrderWorks({ current, kept = false, bare = false }: { current: OrderRule | null; kept?: boolean; bare?: boolean }) {
   const list = (
@@ -33,6 +35,16 @@ export function HowOrderWorks({ current, kept = false, bare = false }: { current
           </li>
         );
       })}
+      <li className={styles.due}>
+        <span className={styles.icon} aria-hidden="true">
+          <CalendarClock size={16} />
+        </span>
+        <span>
+          <b>Due within a day</b>
+          <br />
+          <span className={styles.muted}>First, whatever your load</span>
+        </span>
+      </li>
     </ul>
   );
   if (bare) return list;

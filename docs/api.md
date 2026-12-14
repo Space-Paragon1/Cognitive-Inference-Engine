@@ -231,13 +231,14 @@ Sessions are saved, so one that is running carries on, with its passes, after th
 
 | Endpoint | Method | Body | Description |
 |---|---|---|---|
-| `/actions/tasks` | GET | — | The queue: open tasks, ordered for the current load |
+| `/actions/tasks` | GET | — | The queue: open tasks, ordered for the current load. Anything due within a day comes first |
 | `/actions/tasks` | POST | task object | Add a task, or replace the one with the same id. Adding a done task's id puts it back in the queue |
 | `/actions/tasks/{id}` | PATCH | some task fields | Change the title, difficulty, estimate (1 to 480 minutes) or tags. Only the fields sent change |
 | `/actions/tasks/{id}/complete` | POST | — | Mark it done. It leaves the queue and is kept with `completed_at`. Completing it again keeps the first time |
 | `/actions/tasks/{id}/reopen` | POST | — | Put a done task back in the queue (Undo) |
 | `/actions/tasks/completed` | GET | — | Done tasks, most recent first. `?since=` (epoch seconds) and `?limit=` (1 to 500, default 100) |
-| `/actions/tasks/{id}` | DELETE | — | Delete a task for good, open or done |
+| `/actions/tasks/{id}` | DELETE | — | Delete a task for good, open or done. An imported deadline (`lms-…`) is hidden instead, so importing again doesn't bring it back |
+| `/actions/tasks/import` | POST | `{"items": [deadline, …]}` | The LMS connector's deadlines (see below). Answers `{"added": n, "updated": n}` |
 
 The routes that name a task answer 404 for an id the student doesn't have.
 
@@ -249,11 +250,34 @@ The routes that name a task answer 404 for an id the student doesn't have.
   "difficulty": "hard",
   "estimated_minutes": 25,
   "tags": ["algorithms", "cs"],
-  "completed_at": null
+  "completed_at": null,
+  "due_at": 1799999999,
+  "url": "https://school.instructure.com/courses/7/assignments/41"
 }
 ```
 
-`difficulty` values: `easy` `medium` `hard` `review`. `completed_at` is when it was marked done (epoch seconds), or null while it is in the queue.
+`difficulty` values: `easy` `medium` `hard` `review`. `completed_at` is when it was marked done (epoch seconds), or null while it is in the queue. `due_at` (epoch seconds) and `url` (`https://` or `http://` only) are optional.
+
+**Order.** A task due within 24 hours, or overdue, goes to the top whatever the load, soonest first. The rest follow the load rule, and within a difficulty a task with a due date goes before one without, soonest first.
+
+**Importing deadlines.** `POST /actions/tasks/import` takes up to 200 deadlines from the student's LMS. It takes the student's sign-in or a paired LMS connector's token; another kind of paired device (a browser extension, say) gets 403.
+
+```json
+{
+  "items": [
+    {
+      "id": "lms-canvas-1a2b3c4d-quiz-9",
+      "title": "Weekly quiz",
+      "due_at": 1799999999,
+      "url": "https://school.instructure.com/courses/8/quizzes/9",
+      "kind": "quiz",
+      "course": "PHYS 101"
+    }
+  ]
+}
+```
+
+`id` starts with `lms-` and has lowercase letters, digits and hyphens only. `kind` is `assignment` (medium, 50 min), `quiz` (hard, 30 min), `exam` (hard, 60 min) or `discussion` (easy, 25 min); that sets a new task's difficulty and estimate, tagged `lms` and the course. Importing again changes only the title, due time and link, so a difficulty or estimate the student changed stays. A deadline they marked done stays done, and one they deleted stays deleted (unless they add it again by hand).
 
 The apps show "Done today" by asking for `/actions/tasks/completed?since=` with midnight in the student's own time zone.
 

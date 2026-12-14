@@ -44,6 +44,10 @@ export interface Task {
   tags: string[];
   /** When it was marked done (epoch seconds); null or absent while in the queue. */
   completed_at?: number | null;
+  /** When it is due (epoch seconds), e.g. an assignment imported from the LMS. */
+  due_at?: number | null;
+  /** Where to open it (the assignment page in the LMS). */
+  url?: string | null;
 }
 
 /** The fields of a task that can be edited. */

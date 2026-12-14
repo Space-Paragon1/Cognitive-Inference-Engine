@@ -1,5 +1,6 @@
 /* global clrGetConfig, clrFetch, clrPair, clrUnpair, clrOriginPattern, clrDeviceName, CLR_DEFAULTS,
-          lmsSite, clrLmsSites, clrAddLmsSite, clrRemoveLmsSite */
+          lmsSite, clrLmsSites, clrAddLmsSite, clrRemoveLmsSite,
+          clrDeadlineSettings, clrSaveDeadlineSettings, clrFeedAddress, clrSyncFeed */
 
 const $ = (id) => document.getElementById(id);
 
@@ -109,5 +110,68 @@ $("addLmsBtn").onclick = () => {
   });
 };
 
+// ── Deadlines ──────────────────────────────────────────────────────────────
+
+function ago(ms) {
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h} h ago` : new Date(ms).toLocaleDateString();
+}
+
+function describeLast(last) {
+  if (!last) return "";
+  if (last.error) return `${last.source}, ${ago(last.at)}: ${last.error}`;
+  const n = last.found;
+  const what = n === 1 ? "1 deadline" : `${n} deadlines`;
+  const fresh = last.added ? `, ${last.added} new` : "";
+  return `${last.source}, ${ago(last.at)}: ${n ? what : "nothing due"} in the next 14 days${fresh}.`;
+}
+
+async function renderDeadlines(message = "") {
+  const d = await clrDeadlineSettings();
+  $("deadlinesOn").checked = d.enabled;
+  $("feedUrl").value = d.feedUrl;
+  $("removeFeedBtn").classList.toggle("hidden", !d.feedUrl);
+  $("feedError").textContent = message;
+  $("deadlineStatus").textContent = d.enabled ? describeLast(d.last) : "";
+}
+
+$("deadlinesOn").onchange = async () => {
+  await clrSaveDeadlineSettings({ enabled: $("deadlinesOn").checked });
+  renderDeadlines();
+};
+
+$("saveFeedBtn").onclick = () => {
+  const feed = clrFeedAddress($("feedUrl").value);
+  if (feed.error) {
+    renderDeadlines(feed.error);
+    return;
+  }
+  // Straight from the click, so the browser treats it as the student's choice.
+  chrome.permissions.request({ origins: [feed.pattern] }, async (granted) => {
+    if (!granted) {
+      renderDeadlines("Permission to read the calendar address was declined.");
+      return;
+    }
+    await clrSaveDeadlineSettings({ feedUrl: feed.url });
+    $("saveFeedBtn").disabled = true;
+    $("feedError").textContent = "Reading your calendar…";
+    try {
+      const result = await clrSyncFeed();
+      renderDeadlines(result && result.error ? result.error : "");
+    } finally {
+      $("saveFeedBtn").disabled = false;
+    }
+  });
+};
+
+$("removeFeedBtn").onclick = async () => {
+  await clrSaveDeadlineSettings({ feedUrl: "", last: null });
+  renderDeadlines();
+};
+
 render();
 renderSites();
+renderDeadlines();

@@ -141,6 +141,33 @@
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dueSoon {
+  color: var(--caution);
+  font-weight: 600;
+}
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+}
+.open:hover {
+  text-decoration: underline;
+}
+.open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .tag {
   display: inline-flex;
   align-items: center;
