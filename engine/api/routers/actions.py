@@ -20,6 +20,8 @@ from ...api.schemas import (
     ActiveActionsOut,
     BreakRequest,
     CompletedTasksOut,
+    DeadlinesImportOut,
+    DeadlinesIn,
     DirectivePauseIn,
     DirectivePauseOut,
     DnDOut,
@@ -37,7 +39,7 @@ from ...api.schemas import (
     TimerSessionOut,
     TimerSessionsOut,
 )
-from ...auth.service import get_current_user
+from ...auth.service import Principal, get_current_user, get_principal
 from ...config import config
 from ...db.users import UserRecord
 from ...router.pauses import KNOWN_ACTIONS, paused_directive
@@ -280,9 +282,55 @@ def add_task(task: TaskIn, engine: UserEngine = Depends(user_engine)):
         difficulty=difficulty,
         estimated_minutes=task.estimated_minutes,
         tags=task.tags,
+        due_at=task.due_at,
+        url=task.url,
     )
     engine.task_queue.add_task(t)
     return TaskOut(**t.__dict__)
+
+
+# What a deadline from the LMS becomes in the queue: its difficulty and estimate.
+_DEADLINE_KINDS = {
+    "quiz": (Difficulty.HARD, 30),
+    "exam": (Difficulty.HARD, 60),
+    "assignment": (Difficulty.MEDIUM, 50),
+    "discussion": (Difficulty.EASY, 25),
+}
+
+
+@router.post("/tasks/import", response_model=DeadlinesImportOut)
+def import_deadlines(
+    body: DeadlinesIn,
+    principal: Principal = Depends(get_principal),
+    engine: UserEngine = Depends(principal_engine),
+):
+    """Put assignments, quizzes and discussions from the student's LMS in the
+    queue, with their due date and a link. The LMS connector sends them; the
+    signed-in student may too.
+
+    Importing the same deadline again (same ``id``) updates its title, due date
+    and link only: a task the student marked done stays done, and their own
+    difficulty, estimate and tags stay. Tasks due within a day go to the top of
+    the queue."""
+    if principal.device is not None and principal.device.kind != "lms":
+        raise HTTPException(status_code=403, detail="Only the LMS connector can import deadlines")
+    tasks = []
+    for item in body.items:
+        difficulty, minutes = _DEADLINE_KINDS[item.kind]
+        course = (item.course or "").strip()[:40]
+        tasks.append(
+            Task(
+                id=item.id,
+                title=item.title.strip(),
+                difficulty=difficulty,
+                estimated_minutes=minutes,
+                tags=["lms", course] if course else ["lms"],
+                due_at=item.due_at,
+                url=item.url,
+            )
+        )
+    added, updated = engine.task_queue.import_deadlines(tasks)
+    return DeadlinesImportOut(added=added, updated=updated)
 
 
 @router.get("/tasks/completed", response_model=CompletedTasksOut)

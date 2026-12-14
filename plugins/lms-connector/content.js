@@ -198,3 +198,39 @@ document.addEventListener("click", (e) => {
 
 // Flush on unload
 window.addEventListener("beforeunload", () => { flush(); });
+
+// ── Deadlines (Canvas) ─────────────────────────────────────────────────────
+
+// Canvas's planner (the student's To Do list) for the next 14 days, read with
+// the student's own Canvas sign-in. The background worker says whether it's
+// time (at most every 30 minutes, only when paired and turned on), then turns
+// it into tasks (deadlines.js).
+function readCanvasPlanner() {
+  if (detectPlatform() !== "canvas") return;
+  try {
+    chrome.runtime.sendMessage({ type: "CLR_CANVAS_WANTED" }, async (reply) => {
+      if (chrome.runtime.lastError || !reply || !reply.want) return;
+      const start = new Date();
+      const end = new Date(start.getTime() + 14 * 86400000);
+      const path = "/api/v1/planner/items?per_page=100"
+        + `&start_date=${encodeURIComponent(start.toISOString())}`
+        + `&end_date=${encodeURIComponent(end.toISOString())}`;
+      // Firefox: content.fetch asks as the page does, with its Canvas sign-in.
+      const pageFetch = typeof content !== "undefined" && content && content.fetch
+        ? content.fetch.bind(content) : fetch;
+      try {
+        const res = await pageFetch(path, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (!res.ok) return;
+        // Canvas starts JSON with "while(1);" for pages signed in with a cookie.
+        const items = JSON.parse((await res.text()).replace(/^while\(1\);/, ""));
+        if (Array.isArray(items)) chrome.runtime.sendMessage({ type: "CLR_CANVAS_PLANNER", items });
+      } catch (_) {
+        // Not signed in, or Canvas changed: nothing to import this time.
+      }
+    });
+  } catch (_) {
+    // Extension reloaded under this page.
+  }
+}
+
+readCanvasPlanner();

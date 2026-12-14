@@ -103,6 +103,25 @@ let tasks: Task[] =
         { id: "t2", title: "Reply to group project thread", difficulty: "easy", estimated_minutes: 10, tags: ["CS 310"] },
         { id: "t3", title: "Read chapter 7: memory hierarchies", difficulty: "medium", estimated_minutes: 35, tags: ["CS 310"] },
         { id: "t4", title: "Review lecture notes from Tuesday", difficulty: "review", estimated_minutes: 20, tags: [] },
+        // Deadlines the LMS connector imported (POST /actions/tasks/import).
+        {
+          id: "lms-canvas-demo-quiz-9",
+          title: "Weekly quiz: cache coherence",
+          difficulty: "hard",
+          estimated_minutes: 30,
+          tags: ["lms", "CS 310"],
+          due_at: Date.now() / 1000 + 5 * 3600,
+          url: "https://canvas.instructure.com/courses/1/quizzes/9",
+        },
+        {
+          id: "lms-canvas-demo-assignment-41",
+          title: "Essay draft: industrial revolution",
+          difficulty: "medium",
+          estimated_minutes: 50,
+          tags: ["lms", "HIST 101"],
+          due_at: Date.now() / 1000 + 4 * 86400,
+          url: "https://canvas.instructure.com/courses/2/assignments/41",
+        },
       ];
 
 let focus: FocusState = { active: false, elapsed_minutes: 0, duration_minutes: 50, block_tabs: true, reason: "", passes_used: 0, passes_left: 3, passes: {} };

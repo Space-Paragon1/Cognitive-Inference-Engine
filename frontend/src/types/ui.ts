@@ -183,6 +183,10 @@ export interface TaskRowProps {
   difficulty: Difficulty;
   minutes: number;
   tags?: string[];
+  /** When it is due (epoch seconds); shown as "Due Fri 5:00 PM". */
+  due?: number | null;
+  /** Where to open it, e.g. the assignment in the LMS. Web addresses only. */
+  url?: string | null;
   /** The task CLR recommends now. At most one per list. */
   recommended?: boolean;
   /** Places moved in the last reorder (+ up, − down). Shows an arrow chip for 4s. */

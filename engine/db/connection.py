@@ -163,6 +163,12 @@ tasks_table = Table(
     Column("created_at", Float, nullable=False),
     # Done tasks are kept (with when they were done) instead of deleted.
     Column("completed_at", Float, nullable=True),
+    # When it is due and where to open it (deadlines imported from the LMS).
+    Column("due_at", Float, nullable=True),
+    Column("url", Text, nullable=True),
+    # An imported deadline the student deleted: kept (hidden) so importing
+    # again doesn't bring it back.
+    Column("dismissed_at", Float, nullable=True),
     UniqueConstraint("user_id", "task_id", name="uq_tasks_user_task"),
     Index("idx_tasks_user_completed", "user_id", "completed_at"),
 )
@@ -244,6 +250,9 @@ def reset_engine() -> None:
 # gets them here; on Railway, Alembic migrations add them first.
 _ADDED_COLUMNS = [
     ("tasks", "completed_at", "FLOAT"),
+    ("tasks", "due_at", "FLOAT"),
+    ("tasks", "url", "TEXT"),
+    ("tasks", "dismissed_at", "FLOAT"),
     ("users", "onboarded_at", "FLOAT"),
     ("users", "email_verified_at", "FLOAT"),
 ]

@@ -50,6 +50,8 @@ export function UpNextCard() {
               difficulty={next.difficulty}
               minutes={next.estimated_minutes}
               tags={next.tags}
+              due={next.due_at}
+              url={next.url}
               recommended={g.load != null}
               onToggleDone={done}
               onStart={async () => {
@@ -57,7 +59,7 @@ export function UpNextCard() {
                 navigate("focus");
               }}
             />
-            <p className={styles.why}>{upNextWhy(g.load, thresholds.high, g.confidence, deferHard)}</p>
+            <p className={styles.why}>{upNextWhy(g.load, thresholds.high, g.confidence, deferHard, next.due_at ?? null)}</p>
           </>
         ) : (
           <EmptyState

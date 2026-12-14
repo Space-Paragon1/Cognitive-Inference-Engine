@@ -45,6 +45,25 @@ describe("orderTasks", () => {
     orderTasks(tasks, 0.8, HIGH);
     expect(tasks).toEqual(copy);
   });
+  // The same cases as tests/test_deadlines.py TestOrder, so the app and the engine agree.
+  const NOW = 1_800_000_000;
+  const DAY = 24 * 3600;
+  const d = (id: string, difficulty: "easy" | "medium" | "hard" | "review", due_at?: number) => ({ id, difficulty, due_at });
+
+  it("puts a task due within a day first, even at high load", () => {
+    expect(orderTasks([d("easy", "easy"), d("exam", "hard", NOW + 3600)], 0.9, HIGH, true, NOW).map((x) => x.id)).toEqual(["exam", "easy"]);
+  });
+  it("orders due-soon tasks soonest first and counts overdue ones", () => {
+    const list = [d("later", "easy", NOW + 20 * 3600), d("overdue", "hard", NOW - 3600), d("soon", "medium", NOW + 3600)];
+    expect(orderTasks(list, 0.2, HIGH, true, NOW).map((x) => x.id)).toEqual(["overdue", "soon", "later"]);
+  });
+  it("leaves a far deadline to the load order", () => {
+    expect(orderTasks([d("easy", "easy"), d("hard", "hard", NOW + 5 * DAY)], 0.9, HIGH, true, NOW).map((x) => x.id)).toEqual(["easy", "hard"]);
+  });
+  it("puts a dated task before an undated one of the same difficulty", () => {
+    const list = [d("plain", "medium"), d("dated", "medium", NOW + 4 * DAY), d("sooner", "medium", NOW + 2 * DAY)];
+    expect(orderTasks(list, 0.5, HIGH, true, NOW).map((x) => x.id)).toEqual(["sooner", "dated", "plain"]);
+  });
 });
 
 describe("pomodoroMinutes", () => {
@@ -66,6 +85,21 @@ describe("whyLine", () => {
   });
   it("flags a rough estimate", () => {
     expect(whyLine(25, 0.5, HIGH, FATIGUE, 0.3)).toMatch(/rough estimate\.$/);
+  });
+});
+
+describe("upNextWhy for a deadline", () => {
+  const NOW = new Date(2027, 0, 13, 9, 0).getTime() / 1000;
+  it("says it is due soon whatever the load", () => {
+    const due = new Date(2027, 0, 13, 17, 0).getTime() / 1000;
+    expect(upNextWhy(0.9, HIGH, 1, true, due, NOW)).toMatch(/^Due today .+, so it goes first whatever your load\.$/);
+    expect(upNextWhy(null, HIGH, 1, true, due, NOW)).toMatch(/^Due today/);
+  });
+  it("says when it is overdue", () => {
+    expect(upNextWhy(0.5, HIGH, 1, true, NOW - 60, NOW)).toBe("It is overdue, so it goes first whatever your load.");
+  });
+  it("falls back to the load when the deadline is far", () => {
+    expect(upNextWhy(0.2, HIGH, 1, true, NOW + 5 * 24 * 3600, NOW)).toBe(upNextWhy(0.2, HIGH));
   });
 });
 

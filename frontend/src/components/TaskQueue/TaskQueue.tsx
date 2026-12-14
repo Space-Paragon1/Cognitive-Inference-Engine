@@ -205,6 +205,8 @@ export function TaskQueue({ onAdd, bare = false, onWhy }: Props) {
                 difficulty={t.difficulty}
                 minutes={t.estimated_minutes}
                 tags={t.tags}
+                due={t.due_at}
+                url={t.url}
                 recommended={i === 0 && effective === "auto" && !noData}
                 moved={moved[t.id]}
                 onToggleDone={done}

@@ -1,8 +1,11 @@
 /* Load-aware task order, mirroring engine/router/scheduler.py so the UI and the
    engine agree: at or above the high-load threshold easy and review come first;
-   under 40% hard comes first; otherwise medium first with hard close behind. */
+   under 40% hard comes first; otherwise medium first with hard close behind.
+   Whatever the load, a task due within a day (or overdue) goes first, soonest
+   first, and a dated task goes before an undated one of the same difficulty. */
 import type { Task } from "../types";
 import type { Difficulty } from "../types/ui";
+import { dueLabel, isDueSoon } from "./due";
 
 export type OrderRule = "high" | "normal" | "low";
 
@@ -20,12 +23,22 @@ const RANK: Record<OrderRule, Record<Difficulty, number>> = {
   low: { hard: 0, medium: 1, review: 2, easy: 3 },
 };
 
-/** Stable sort by the rule for this load. */
-export function orderTasks<T extends Pick<Task, "difficulty">>(tasks: T[], load: number, high: number, deferHard = true): T[] {
+/** Stable sort: due within a day first (soonest first), then by the rule for this load. */
+export function orderTasks<T extends Pick<Task, "difficulty" | "due_at">>(
+  tasks: T[],
+  load: number,
+  high: number,
+  deferHard = true,
+  now = Date.now() / 1000,
+): T[] {
   const rank = RANK[orderRule(load, high, deferHard)];
+  const key = (t: T): [number, number, number] => {
+    const due = t.due_at ?? Infinity;
+    return isDueSoon(t.due_at, now) ? [0, due, 0] : [1, rank[t.difficulty], due];
+  };
   return tasks
-    .map((t, i) => ({ t, i }))
-    .sort((a, b) => rank[a.t.difficulty] - rank[b.t.difficulty] || a.i - b.i)
+    .map((t, i) => ({ t, i, k: key(t) }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || (a.k[2] === b.k[2] ? 0 : a.k[2] < b.k[2] ? -1 : 1) || a.i - b.i)
     .map((x) => x.t);
 }
 
@@ -54,8 +67,22 @@ export function whyLine(minutes: number, load: number | null, high: number, fati
   return `${minutes} min because your load is ${band} (${v}%).${rough}`;
 }
 
-/** The line under Up next: why this task comes first right now. */
-export function upNextWhy(load: number | null, high: number, confidence = 1, deferHard = true): string {
+/** The line under Up next: why this task comes first right now. ``due`` is the
+ * task's due time: one due within a day leads whatever the load. */
+export function upNextWhy(
+  load: number | null,
+  high: number,
+  confidence = 1,
+  deferHard = true,
+  due: number | null = null,
+  now = Date.now() / 1000,
+): string {
+  if (due != null && isDueSoon(due, now)) {
+    const { text, tone } = dueLabel(due, now);
+    return tone === "overdue"
+      ? "It is overdue, so it goes first whatever your load."
+      : `${text}, so it goes first whatever your load.`;
+  }
   if (load == null) return "Tasks still work without sources. They reorder once CLR can read your load.";
   const v = `${Math.round(load * 100)}%`;
   const rough = confidence < 0.5 ? " The order may shift as CLR learns how you work today." : "";

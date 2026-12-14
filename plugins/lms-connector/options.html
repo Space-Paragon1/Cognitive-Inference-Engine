@@ -34,6 +34,8 @@
     #lmsList li { display: flex; justify-content: space-between; align-items: center; gap: 8px;
       font-size: 13px; padding: 6px 0; border-bottom: 1px solid #1f1f3a; }
     #lmsList li button { margin-top: 0; padding: 4px 10px; font-size: 12px; }
+    label.check { display: flex; gap: 8px; align-items: center; font-size: 13px; opacity: 1; margin-top: 10px; }
+    label.check input { width: auto; }
   </style>
 </head>
 <body>
@@ -69,8 +71,27 @@
     <ul id="lmsList"></ul>
   </section>
 
+  <section id="deadlines">
+    <h2>Deadlines</h2>
+    <p>CLR puts what is due in the next 14 days in your task list, with anything due
+       within a day on top. Canvas works on its own while you are signed in to it.
+       For Moodle, Blackboard or another LMS, paste your calendar address: find
+       "Export calendar" or "Calendar feed" in your LMS. It is private to you, so it
+       stays in this browser and is never sent to CLR.</p>
+    <label class="check"><input type="checkbox" id="deadlinesOn" /> Put my deadlines in my CLR task list</label>
+    <label for="feedUrl">Calendar address (iCal)</label>
+    <div class="row">
+      <input id="feedUrl" type="url" spellcheck="false" placeholder="https://…/calendar.ics" />
+      <button id="saveFeedBtn">Save</button>
+    </div>
+    <button class="secondary hidden" id="removeFeedBtn">Remove calendar address</button>
+    <div class="error" id="feedError"></div>
+    <p class="status" id="deadlineStatus"></p>
+  </section>
+
   <script src="clr-client.js"></script>
   <script src="lms-sites.js"></script>
+  <script src="deadlines.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

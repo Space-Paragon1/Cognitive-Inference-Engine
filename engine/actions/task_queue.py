@@ -10,9 +10,9 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
-from ..router.scheduler import Difficulty, Task, TaskScheduler
+from ..router.scheduler import IMPORTED_PREFIX, Difficulty, Task, TaskScheduler
 from ..settings import SettingsProvider
 
 if TYPE_CHECKING:
@@ -42,6 +42,8 @@ class TaskQueueManager:
         self._tasks = self._reorder()
         # Done tasks when there is no store (unit tests); the store keeps them otherwise.
         self._done: Dict[str, Task] = {}
+        # Imported deadlines deleted when there is no store (the store keeps them hidden).
+        self._dismissed: set = set()
 
     @property
     def _persistent(self) -> bool:
@@ -57,6 +59,7 @@ class TaskQueueManager:
             self._store.upsert(self._user_id, task)
         with self._lock:
             self._done.pop(task.id, None)
+            self._dismissed.discard(task.id)
             self._tasks = [t for t in self._tasks if t.id != task.id] + [task]
             self._tasks = self._reorder()
 
@@ -66,6 +69,8 @@ class TaskQueueManager:
             before = len(self._tasks)
             self._tasks = [t for t in self._tasks if t.id != task_id]
             found = len(self._tasks) < before or self._done.pop(task_id, None) is not None
+            if found and task_id.startswith(IMPORTED_PREFIX):
+                self._dismissed.add(task_id)
         if self._persistent:
             found = self._store.delete(self._user_id, task_id) or found
         return found
@@ -77,6 +82,37 @@ class TaskQueueManager:
             return next((t for t in self._tasks if t.id == task_id), None) or self._done.get(
                 task_id
             )
+
+    def import_deadlines(self, tasks: List[Task]) -> Tuple[int, int]:
+        """Add deadlines from the LMS that are new and update the title, due date
+        and link of ones already here, open or done. A done task stays done, and
+        the student's own difficulty, estimate and tags are kept. Returns
+        (added, updated). One the student deleted stays deleted."""
+        if self._persistent:
+            added, updated = self._store.import_deadlines(self._user_id, tasks)
+            with self._lock:
+                self._tasks = self._store.list(self._user_id)
+                self._tasks = self._reorder()
+            return added, updated
+        added = updated = 0
+        with self._lock:
+            for task in tasks:
+                fields = dict(title=task.title, due_at=task.due_at, url=task.url)
+                if task.id in self._dismissed:
+                    continue
+                if task.id in self._done:
+                    self._done[task.id] = replace(self._done[task.id], **fields)
+                    updated += 1
+                elif any(t.id == task.id for t in self._tasks):
+                    self._tasks = [
+                        replace(t, **fields) if t.id == task.id else t for t in self._tasks
+                    ]
+                    updated += 1
+                else:
+                    self._tasks.append(replace(task, completed_at=None))
+                    added += 1
+            self._tasks = self._reorder()
+        return added, updated
 
     def update_task(self, task_id: str, fields: Dict[str, Any]) -> Optional[Task]:
         """Change a task's title, difficulty, estimate or tags. None if there is no such task."""

@@ -4,9 +4,9 @@ Pydantic schemas for the FastAPI local API.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # ── Telemetry ──────────────────────────────────────────────────────────────
 
@@ -131,12 +131,30 @@ class TimerSessionsOut(BaseModel):
 
 # ── Tasks ──────────────────────────────────────────────────────────────────
 
+def _web_link(url: Optional[str]) -> Optional[str]:
+    """The apps show a task's link as a link: http(s) only, never javascript: and the like."""
+    if url is None:
+        return None
+    url = url.strip()
+    if not url:
+        return None
+    if not url.lower().startswith(("https://", "http://")):
+        raise ValueError("The link must start with https:// or http://")
+    return url
+
+
 class TaskIn(BaseModel):
     id: str
     title: str
     difficulty: str = Field(..., description="easy | medium | hard | review")
     estimated_minutes: int = 25
     tags: List[str] = Field(default_factory=list)
+    due_at: Optional[float] = Field(None, description="When it is due (epoch seconds)")
+    url: Optional[str] = Field(
+        None, max_length=2000, description="Where to open it (http or https)"
+    )
+
+    _check_url = field_validator("url")(_web_link)
 
 
 class TaskOut(BaseModel):
@@ -147,6 +165,39 @@ class TaskOut(BaseModel):
     tags: List[str]
     completed_at: Optional[float] = Field(
         None, description="When it was marked done (epoch seconds); null while in the queue"
+    )
+    due_at: Optional[float] = Field(None, description="When it is due (epoch seconds)")
+    url: Optional[str] = Field(None, description="Where to open it, e.g. the assignment in the LMS")
+
+
+class DeadlineIn(BaseModel):
+    """One assignment, quiz or discussion from the student's LMS."""
+    id: str = Field(
+        ...,
+        pattern=r"^lms-[a-z0-9][a-z0-9-]{0,120}$",
+        description="Stable id from the connector, starting with lms-: importing again updates it",
+    )
+    title: str = Field(..., min_length=1, max_length=500)
+    due_at: float = Field(..., description="When it is due (epoch seconds)")
+    url: Optional[str] = Field(
+        None, max_length=2000, description="The assignment page (http or https)"
+    )
+    kind: Literal["assignment", "quiz", "exam", "discussion"] = "assignment"
+    course: Optional[str] = Field(
+        None, max_length=200, description="The course name, kept as a tag"
+    )
+
+    _check_url = field_validator("url")(_web_link)
+
+
+class DeadlinesIn(BaseModel):
+    items: List[DeadlineIn] = Field(..., max_length=200)
+
+
+class DeadlinesImportOut(BaseModel):
+    added: int = Field(..., description="New tasks put in the queue")
+    updated: int = Field(
+        ..., description="Tasks already here whose title, due date or link were refreshed"
     )
 
 

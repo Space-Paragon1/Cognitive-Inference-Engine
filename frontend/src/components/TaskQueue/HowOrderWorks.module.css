@@ -21,6 +21,12 @@
   background: var(--c-soft);
   color: var(--c);
 }
+.due {
+  --c: var(--caution);
+  --c-soft: var(--caution-soft);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .muted {
   color: var(--ink-muted);
 }

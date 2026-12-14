@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, Check, Clock, EllipsisVertical, Hash, Play } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CalendarClock, Check, Clock, EllipsisVertical, ExternalLink, Hash, Play } from "lucide-react";
+import { dueFull, dueLabel, safeLink } from "../../lib/due";
 import type { TaskRowProps } from "../../types/ui";
 import { Button } from "../Button";
 import { DifficultyChip } from "../DifficultyChip";
@@ -8,13 +9,16 @@ import styles from "./TaskRow.module.css";
 
 const SWIPE_DONE_PX = 96;
 
-/** One task: a real checkbox, title, difficulty, estimate and tags. Swipe right to complete on touch. */
+/** One task: a real checkbox, title, difficulty, estimate, due date, tags and
+ * a link to open it. Swipe right to complete on touch. */
 export function TaskRow({
   id,
   title,
   difficulty,
   minutes,
   tags = [],
+  due = null,
+  url = null,
   recommended = false,
   moved,
   done = false,
@@ -23,6 +27,8 @@ export function TaskRow({
   onMenu,
 }: TaskRowProps) {
   const [dx, setDx] = useState(0);
+  const dueAt = due != null && !done ? dueLabel(due) : null;
+  const link = safeLink(url);
   const start = useRef<{ x: number; y: number; id: number; horizontal: boolean | null } | null>(null);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -78,7 +84,7 @@ export function TaskRow({
           {recommended && (
             <span className={styles.flag}>
               <ArrowRight size={13} aria-hidden="true" />
-              Best fit right now
+              {dueAt && dueAt.tone !== "later" ? "Due soon" : "Best fit right now"}
             </span>
           )}
           <p className={styles.title}>{title}</p>
@@ -88,6 +94,19 @@ export function TaskRow({
               <Clock size={14} aria-hidden="true" />
               {minutes} min
             </span>
+            {dueAt && due != null && (
+              <span className={[styles.due, dueAt.tone !== "later" && styles.dueSoon].filter(Boolean).join(" ")} title={dueFull(due)}>
+                <CalendarClock size={14} aria-hidden="true" />
+                {dueAt.text}
+                <span className="sr-only">, {dueFull(due)}</span>
+              </span>
+            )}
+            {link && (
+              <a className={styles.open} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${title}`}>
+                <ExternalLink size={13} aria-hidden="true" />
+                Open
+              </a>
+            )}
             {tags.map((t) => (
               <span key={t} className={styles.tag}>
                 <Hash size={11} aria-hidden="true" />

@@ -206,6 +206,9 @@ jobs:
       - name: LMS connector takes a school's own LMS address
         run: node plugins/scripts/check-lms-sites.mjs
 
+      - name: LMS connector imports deadlines from Canvas and calendar feeds
+        run: node plugins/scripts/check-deadlines.mjs
+
       - name: VS Code status bar clock
         run: node plugins/scripts/check-statusbar.mjs
 
