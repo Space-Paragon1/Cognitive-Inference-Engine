@@ -228,6 +228,9 @@ jobs:
       - name: LMS connector imports deadlines from Canvas and calendar feeds
         run: node plugins/scripts/check-deadlines.mjs
 
+      - name: Store images meet the Chrome, Firefox and Edge rules
+        run: node plugins/scripts/check-store-images.mjs
+
       - name: VS Code status bar clock
         run: node plugins/scripts/check-statusbar.mjs
 
