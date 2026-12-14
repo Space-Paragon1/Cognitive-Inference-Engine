@@ -89,7 +89,7 @@ export function PrivacyPolicy() {
       <Section id="use" title="How CLR uses it">
         <ul>
           <li>To estimate your load and act on it: your timers, task order and notifications, and blocking the sites on your list during focus mode.</li>
-          <li>To show you your history, sessions and insights.</li>
+          <li>To show you your history, sessions and insights, and what load is usual for you, worked out from your own last 14 days.</li>
           <li>To sign you in, confirm your email, keep your devices paired and reset your password.</li>
           <li>To keep CLR safe and working, like limiting repeated attempts and fixing problems.</li>
           <li>To read your feedback and, if you asked, answer it.</li>

@@ -191,6 +191,31 @@ class CognitiveTimeline:
         with self._engine.connect() as conn:
             return [Tick(r.timestamp, r.load_score, r.context) for r in conn.execute(stmt)]
 
+    def minute_loads(
+        self, since: float, until: float, user_id: Optional[int] = None
+    ) -> List[Tuple[int, float]]:
+        """The average load of each observed minute in the range, oldest first, as
+        (minute number since the epoch, average). Recent ticks come every couple of
+        seconds and old ones one a minute, so this counts every minute once."""
+        t = timeline_table
+        minute = cast(t.c.timestamp / 60, Integer)
+        filters = [
+            t.c.source == "engine",
+            t.c.event_type == "inference_tick",
+            t.c.timestamp >= since,
+            t.c.timestamp <= until,
+        ]
+        if user_id is not None:
+            filters.append(t.c.user_id == user_id)
+        stmt = (
+            select(minute.label("minute"), func.avg(t.c.load_score).label("load"))
+            .where(and_(*filters))
+            .group_by(minute)
+            .order_by(minute)
+        )
+        with self._engine.connect() as conn:
+            return [(int(r.minute), float(r.load)) for r in conn.execute(stmt)]
+
     def load_during(
         self, since: float, until: float, user_id: Optional[int] = None
     ) -> Optional[Tuple[float, str]]:

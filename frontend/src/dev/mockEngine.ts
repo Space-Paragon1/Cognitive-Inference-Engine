@@ -550,6 +550,24 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   switch (`${method} ${path}`) {
     case "GET /state":
       return json(current);
+    case "GET /timeline/baseline": {
+      // ?baseline=learning shows the state before there's enough history.
+      const base = { window_days: 14, needed_minutes: 120, needed_days: 3 };
+      if (scenario === "nodata" || new URLSearchParams(window.location.search).get("baseline") === "learning") {
+        return json({ ...base, ready: false, minutes: 45, days: 1, low: null, usual: null, high: null, p90: null, suggested_thresholds: null });
+      }
+      return json({
+        ...base,
+        ready: true,
+        minutes: 1840,
+        days: 11,
+        low: 0.38,
+        usual: 0.46,
+        high: 0.55,
+        p90: 0.63,
+        suggested_thresholds: { high_load_threshold: 0.65, fatigue_threshold: 0.75 },
+      });
+    }
     case "GET /timeline/load-history": {
       if (scenario === "nodata") return json({ scores: [], window_seconds: 300, count: 0 });
       const scores = Array.from({ length: 150 }, (_, i) => Math.max(0.05, band.base + Math.sin((i - 150) / 4) * 0.04 + Math.sin((i - 150) / 11) * 0.03));

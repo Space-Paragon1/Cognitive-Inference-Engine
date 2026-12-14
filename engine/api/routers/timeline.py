@@ -12,10 +12,17 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from ...api.schemas import DailyStatsOut, HourlyStatsOut, SessionSummaryOut, TimelineEntryOut
+from ...api.schemas import (
+    BaselineOut,
+    DailyStatsOut,
+    HourlyStatsOut,
+    SessionSummaryOut,
+    TimelineEntryOut,
+)
 from ...auth.service import get_current_user
 from ...config import config
 from ...db.users import UserRecord
+from ...telemetry.baseline import WINDOW_DAYS, compute_baseline
 
 router = APIRouter(prefix="/timeline", tags=["timeline"])
 
@@ -54,6 +61,40 @@ def query_timeline(
         )
         for e in entries
     ]
+
+
+@router.get("/baseline", response_model=BaselineOut)
+def baseline(
+    days: int = Query(default=WINDOW_DAYS, ge=7, le=30, description="Days of history to use"),
+    user: UserRecord = Depends(get_current_user),
+    timeline=Depends(_get_timeline),
+):
+    """
+    The student's usual load: the quartiles and 90th percentile of their observed
+    minutes over the last ``days`` days, with thresholds suggested from them.
+    Not ready (no figures) until there are 2 hours of readings over 3 days.
+    """
+    now = time.time()
+    b = compute_baseline(
+        timeline.minute_loads(now - days * 86400, now, user_id=user.id), now, days
+    )
+    return BaselineOut(
+        ready=b.ready,
+        window_days=b.window_days,
+        minutes=b.minutes,
+        days=b.days,
+        needed_minutes=b.needed_minutes,
+        needed_days=b.needed_days,
+        low=b.low,
+        usual=b.usual,
+        high=b.high,
+        p90=b.p90,
+        suggested_thresholds=(
+            {"high_load_threshold": b.suggested_high, "fatigue_threshold": b.suggested_fatigue}
+            if b.ready
+            else None
+        ),
+    )
 
 
 @router.get("/load-history")

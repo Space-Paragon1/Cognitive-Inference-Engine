@@ -139,6 +139,23 @@ export interface Settings {
   check_in_every_minutes: number;
 }
 
+/** GET /timeline/baseline: the load that's usual for this student, from their last two weeks. */
+export interface Baseline {
+  /** Enough readings yet: needed_minutes over needed_days. */
+  ready: boolean;
+  window_days: number;
+  minutes: number;
+  days: number;
+  needed_minutes: number;
+  needed_days: number;
+  /** Quartiles and 90th percentile of their minute loads; null until ready. */
+  low: number | null;
+  usual: number | null;
+  high: number | null;
+  p90: number | null;
+  suggested_thresholds: { high_load_threshold: number; fatigue_threshold: number } | null;
+}
+
 /** A "How loaded do you feel?" answer, kept with what CLR estimated then. */
 export interface CheckIn {
   id: number;

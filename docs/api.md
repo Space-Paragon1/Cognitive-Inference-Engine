@@ -430,6 +430,40 @@ Returns an array of recent load scores for charting.
 }
 ```
 
+### `GET /timeline/baseline`
+
+The student's personal baseline: what load is usual for them, from their own
+last `days` days (default 14, 7 to 30). Every observed minute counts once, so
+recent readings (one every 2 seconds) don't outweigh older ones (thinned to one
+a minute). Until there are 2 hours of readings over 3 different days it isn't
+`ready` and the figures are `null`; `minutes` and `days` say how far it has got.
+Days are 24-hour stretches back from now, so no time zone is needed. Signed-in
+students only. Nothing new is stored: it's worked out from the timeline each time.
+
+**Response**
+```json
+{
+  "ready": true,
+  "window_days": 14,
+  "minutes": 1840,
+  "days": 11,
+  "needed_minutes": 120,
+  "needed_days": 3,
+  "low": 0.38,
+  "usual": 0.46,
+  "high": 0.55,
+  "p90": 0.63,
+  "suggested_thresholds": {"high_load_threshold": 0.65, "fatigue_threshold": 0.75}
+}
+```
+
+`low`, `usual` and `high` are the 25th, 50th and 75th percentiles of the
+student's minute averages; the app draws `low` to `high` on the gauge and says
+whether a reading is higher than usual, usual or lower. `suggested_thresholds`
+puts high load at `p90` (where only 1 in 10 of their minutes goes) to the
+nearest 5%, kept between 50% and 90%, and fatigue 10 points above it (at most
+99%). Settings offers them as "Use these"; they're never applied on their own.
+
 ### `GET /timeline/stats/hourly`
 
 Minutes observed and minutes in deep focus for each hour of the student's day,

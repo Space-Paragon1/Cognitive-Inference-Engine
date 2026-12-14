@@ -479,6 +479,7 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/actions/dnd` | GET, POST | Read or set Do Not Disturb (stored per student) |
 | `/timeline` | GET | Query cognitive timeline |
 | `/timeline/load-history` | GET | Rolling load score array |
+| `/timeline/baseline` | GET | The student's usual load from their last 14 days, with thresholds fitted to it |
 | `/timeline/sessions` | GET | Detected work sessions |
 | `/timeline/stats/daily` | GET | Per-day productivity stats, days in the student's time zone (`?tz=`) |
 | `/timeline/stats/hourly` | GET | Focus by local hour, in the student's time zone (`?tz=`) |

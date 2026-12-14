@@ -367,3 +367,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Load thresholds: "Fitted to you" from the personal baseline. */
+.fit {
+  margin: 0;
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+.fit strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.fitRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5, 16px);
+  flex-wrap: wrap;
+}

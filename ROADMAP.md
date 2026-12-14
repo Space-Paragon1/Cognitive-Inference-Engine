@@ -138,7 +138,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 
 - [x] Optional "How loaded do you feel?" check-ins in the app, saved as labels. Off until the student picks how often in Settings (every 30 minutes, hour or 2 hours); Now never asks during focus or without a live reading, and "Does this feel right?" under the reading checks in any time. Each answer (1 very light to 5 overloaded) is kept by `POST /check-ins` with CLR's load score, context, confidence, estimator and the eight activity rates at that moment, so it can label training data. Undo, export and account deletion cover them, and the privacy policy says so. Tested in `tests/test_check_ins.py` and the app's `checkIn.test.ts`.
 - [ ] Retrain the estimator on real labelled data and publish its accuracy against the simulated model
-- [ ] A personal baseline for each student
+- [x] A personal baseline for each student. `GET /timeline/baseline` works out what load is usual for the student from their own last 14 days, counting every observed minute once, and is ready after 2 hours of readings over 3 days. Now draws the usual range (the middle half of their minutes) just outside the gauge's arc and says whether a reading is higher than usual, usual or lower; before it's ready it shows how far it has got. Settings → Load thresholds offers thresholds fitted to the student (high load where only 1 in 10 of their minutes goes), with Undo, and never applies them by itself. Tested in `tests/test_baseline.py` and the app's `baseline.test.ts`.
 - [ ] AI-written weekly reflection with "Not helpful" feedback
 - [ ] Push notifications from the engine (FCM and APNs) for breaks and overload
 - [ ] The phone as a source: Android usage access, opt-in only

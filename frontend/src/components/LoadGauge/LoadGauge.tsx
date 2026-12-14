@@ -19,6 +19,8 @@ type Props = LoadGaugeProps & {
   showNumber?: boolean;
   /** Pill variant: make it a button (the mobile top bar opens Now). */
   onClick?: () => void;
+  /** Hero: the student's usual range (middle half of their minutes), drawn just outside the arc. */
+  usual?: { low: number; high: number } | null;
 };
 
 const DEFAULT_THRESHOLDS = { high: 0.7, fatigue: 0.85 };
@@ -47,6 +49,7 @@ function HeroGauge({
   status = "live",
   lastReadingAt,
   showPill = true,
+  usual,
 }: Props) {
   const maskId = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const shown = useTween(load == null ? null : clamp01(load));
@@ -121,6 +124,22 @@ function HeroGauge({
           {!empty && circle(styles.halo, { strokeWidth: sw + 10, strokeDasharray: dash })}
           {!empty && circle(styles.arc, { strokeWidth: sw, strokeDasharray: dash })}
           {!empty && circle(styles.dots, { strokeWidth: sw * 0.7, strokeDasharray: "0.001 3.2", mask: `url(#${maskId})` })}
+          {usual && (
+            <circle
+              className={styles.usual}
+              cx="100"
+              cy="100"
+              r={84 + sw / 2 + 4}
+              fill="none"
+              pathLength={100}
+              transform="rotate(135 100 100)"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeDasharray={`${Math.max(0.6, 75 * (clamp01(usual.high) - clamp01(usual.low))).toFixed(2)} 100`}
+              strokeDashoffset={(-75 * clamp01(usual.low)).toFixed(2)}
+              data-testid="usual-band"
+            />
+          )}
           {ticks}
         </svg>
         <div className={styles.center}>

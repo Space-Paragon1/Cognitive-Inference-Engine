@@ -5,6 +5,9 @@ import { useSettings } from "../../live/SettingsState";
 import { useDirectiveCards } from "../../live/useDirectiveCards";
 import { useToday } from "../../live/useToday";
 import { useCheckIn } from "../../live/useCheckIn";
+import { useBaseline } from "../../live/useBaseline";
+import { VS_USUAL_LABEL, learningText, usualRange, usualText, vsUsual } from "../../lib/baseline";
+import type { Baseline } from "../../types";
 import { CTX } from "../../lib/domain";
 import { longDate, minutes } from "../../lib/format";
 import { greeting } from "../../lib/order";
@@ -33,6 +36,7 @@ export function NowScreen() {
   const { today } = useToday();
   const [allOpen, setAllOpen] = useState(false);
   const checkIn = useCheckIn();
+  const baseline = useBaseline();
   const checkInCard = checkIn.open && !noData ? <CheckInCard checkIn={checkIn} /> : null;
 
   const sub = noData
@@ -76,7 +80,7 @@ export function NowScreen() {
     body = (
       <div className={styles.stack}>
         <SkeletonRegion loading={g.loading} label="Loading your load" fallback={<MobileHeroSkeleton />}>
-          <MobileHero onCheckIn={checkIn.ask} />
+          <MobileHero onCheckIn={checkIn.ask} baseline={baseline} />
         </SkeletonRegion>
         {checkInCard}
         <QuickActions grid />
@@ -93,7 +97,7 @@ export function NowScreen() {
       <Grid>
         <Cell span={8}>
           <SkeletonRegion loading={g.loading} label="Loading your load" fallback={<HeroSkeleton />}>
-            <Hero size={layout === "desktop" ? 280 : 240} onCheckIn={checkIn.ask} />
+            <Hero size={layout === "desktop" ? 280 : 240} onCheckIn={checkIn.ask} baseline={baseline} />
           </SkeletonRegion>
           {checkInCard}
           <div className={styles.pair}>
@@ -148,7 +152,24 @@ function pausedText(g: { load: number | null; status: string }): string | null {
 }
 
 /** Desktop hero: the 280px gauge, the context, its blurb, confidence and the breakdown. */
-function Hero({ size, onCheckIn }: { size: number; onCheckIn: () => void }) {
+/** "Higher than usual for you · Usually 38–52%", or how far CLR has got learning it. */
+function UsualLine({ load, baseline }: { load: number | null; baseline: Baseline | null }) {
+  if (load == null || !baseline) return null;
+  const vs = vsUsual(load, baseline);
+  return (
+    <p className={styles.usual} data-vs={vs ?? "learning"}>
+      {vs ? (
+        <>
+          <strong>{VS_USUAL_LABEL[vs]}</strong> · <span className={styles.nowrap}>{usualText(baseline)}</span>
+        </>
+      ) : (
+        learningText(baseline)
+      )}
+    </p>
+  );
+}
+
+function Hero({ size, onCheckIn, baseline }: { size: number; onCheckIn: () => void; baseline: Baseline | null }) {
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const ctx = CTX[g.context];
@@ -164,6 +185,7 @@ function Hero({ size, onCheckIn }: { size: number; onCheckIn: () => void }) {
         thresholds={thresholds}
         status={g.status}
         lastReadingAt={g.lastReadingAt}
+        usual={usualRange(baseline)}
       />
       <div className={styles.heroText}>
         <div className={[styles.ctx, g.status !== "live" && styles.stale].filter(Boolean).join(" ")}>
@@ -174,6 +196,7 @@ function Hero({ size, onCheckIn }: { size: number; onCheckIn: () => void }) {
           </h2>
           <p className={styles.blurb}>{paused ?? ctx.blurb}</p>
           {!paused && <Confidence value={g.confidence} />}
+          {!paused && <UsualLine load={g.load} baseline={baseline} />}
           {!paused && g.load != null && <CheckInLink onClick={onCheckIn} />}
         </div>
         <hr className={styles.divider} />
@@ -183,7 +206,7 @@ function Hero({ size, onCheckIn }: { size: number; onCheckIn: () => void }) {
   );
 }
 
-function MobileHero({ onCheckIn }: { onCheckIn: () => void }) {
+function MobileHero({ onCheckIn, baseline }: { onCheckIn: () => void; baseline: Baseline | null }) {
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const sources = useSources();
@@ -199,9 +222,11 @@ function MobileHero({ onCheckIn }: { onCheckIn: () => void }) {
         thresholds={thresholds}
         status={g.status}
         lastReadingAt={g.lastReadingAt}
+        usual={usualRange(baseline)}
       />
       <p className={styles.mobileBlurb}>{pausedText(g) ?? ctx.blurb}</p>
       {!pausedText(g) && <Confidence value={g.confidence} />}
+      {!pausedText(g) && <UsualLine load={g.load} baseline={baseline} />}
       {!pausedText(g) && g.load != null && <CheckInLink onClick={onCheckIn} />}
       <ConnectionStatus status={g.status} sources={sources} lastSeenSeconds={seen} kinds={["browser", "vscode", "lms"]} />
     </section>
