@@ -32,7 +32,6 @@
  * Run from frontend/ after changing the mark: npm run icons
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
@@ -137,6 +136,75 @@ function chunk(type, data) {
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([len, body, crc]);
 }
+// Node's zlib output differs between versions and machines, and CI checks that
+// the committed images match this script byte for byte, so the pixels are
+// compressed here: one deflate block with the fixed codes, where each run
+// repeats the pixel to the left or the row above. Every zlib reads it.
+const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+function lastBelow(table, v) {
+  let i = table.length - 1;
+  while (table[i] > v) i--;
+  return i;
+}
+function zlibDeflate(data, stride) {
+  const out = [];
+  let acc = 0;
+  let nbits = 0;
+  const bits = (value, n) => { // least significant bit first
+    for (let k = 0; k < n; k++) {
+      acc |= ((value >>> k) & 1) << nbits;
+      if (++nbits === 8) { out.push(acc); acc = 0; nbits = 0; }
+    }
+  };
+  const code = (value, n) => { // Huffman codes go most significant bit first
+    for (let k = n - 1; k >= 0; k--) bits((value >>> k) & 1, 1);
+  };
+  const symbol = (s) => {
+    if (s < 144) code(0x30 + s, 8);
+    else if (s < 256) code(0x190 + s - 144, 9);
+    else if (s < 280) code(s - 256, 7);
+    else code(0xc0 + s - 280, 8);
+  };
+  const runAt = (i, d) => {
+    if (i < d) return 0;
+    let n = 0;
+    while (n < 258 && i + n < data.length && data[i + n] === data[i + n - d]) n++;
+    return n;
+  };
+  out.push(0x78, 0x01);
+  bits(1, 1); // the last block
+  bits(1, 2); // fixed codes
+  for (let i = 0; i < data.length; ) {
+    const left = runAt(i, 3);
+    const up = left === 258 ? 0 : runAt(i, stride);
+    const [len, dist] = up > left ? [up, stride] : [left, 3];
+    if (len < 3) {
+      symbol(data[i]);
+      i += 1;
+      continue;
+    }
+    const l = lastBelow(LEN_BASE, len);
+    symbol(257 + l);
+    bits(len - LEN_BASE[l], LEN_EXTRA[l]);
+    const d = lastBelow(DIST_BASE, dist);
+    code(d, 5);
+    bits(dist - DIST_BASE[d], DIST_EXTRA[d]);
+    i += len;
+  }
+  symbol(256);
+  if (nbits) out.push(acc);
+  let a = 1;
+  let b = 0;
+  for (const x of data) {
+    a = (a + x) % 65521;
+    b = (b + a) % 65521;
+  }
+  out.push(b >>> 8, b & 0xff, a >>> 8, a & 0xff);
+  return Buffer.from(out);
+}
 function rgbPng(svgText, w) {
   const img = new Resvg(svgText, { fitTo: { mode: "width", value: w } }).render();
   const { width, height, pixels } = img;
@@ -157,7 +225,7 @@ function rgbPng(svgText, w) {
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(rows, { level: 9 })),
+    chunk("IDAT", zlibDeflate(rows, width * 3 + 1)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
