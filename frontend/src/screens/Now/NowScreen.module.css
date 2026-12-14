@@ -101,3 +101,17 @@
     transition: none;
   }
 }
+
+/* "Higher than usual for you · Usually 38–52%" under the confidence. */
+.usual {
+  margin: 8px 0 0;
+  font: var(--text-body-sm);
+  color: var(--ink-subtle);
+}
+.usual strong {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.nowrap {
+  white-space: nowrap;
+}

@@ -270,6 +270,23 @@ class HourlyStatsOut(BaseModel):
     avg_load_score: float
 
 
+class BaselineOut(BaseModel):
+    ready: bool = Field(description="Enough history for a baseline (2 h over 3 days)")
+    window_days: int
+    minutes: int = Field(description="Observed minutes in the window")
+    days: int = Field(description="24-hour stretches in the window with readings")
+    needed_minutes: int
+    needed_days: int
+    low: Optional[float] = Field(default=None, description="25th percentile of minute loads")
+    usual: Optional[float] = Field(default=None, description="Median minute load")
+    high: Optional[float] = Field(default=None, description="75th percentile of minute loads")
+    p90: Optional[float] = Field(default=None, description="90th percentile of minute loads")
+    suggested_thresholds: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="high_load_threshold and fatigue_threshold fitted to the student",
+    )
+
+
 # ── Pomodoro ───────────────────────────────────────────────────────────────
 
 class PomodoroStateOut(BaseModel):

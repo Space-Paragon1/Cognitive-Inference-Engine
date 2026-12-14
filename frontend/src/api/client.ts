@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import type { ActiveActions, AuthUser, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
+import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -368,6 +368,10 @@ export async function sendFeedback(kind: FeedbackKind, message: string, mayConta
   });
   if (!res.ok) throw httpError(res);
 }
+
+// ── Personal baseline ──────────────────────────────────────────────────────
+
+export const getBaseline = () => get<Baseline>("/timeline/baseline");
 
 // ── Check-ins ──────────────────────────────────────────────────────────────
 

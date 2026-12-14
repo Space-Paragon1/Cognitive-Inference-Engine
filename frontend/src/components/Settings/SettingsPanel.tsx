@@ -8,6 +8,8 @@ import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
 import { HttpError, engineUrlForPlugins, listCheckIns, sendEmailConfirmation } from "../../api/client";
 import { CHECK_IN_INTERVALS, intervalLabel } from "../../lib/checkIn";
+import { baselinePct, suggestionDiffers } from "../../lib/baseline";
+import { useBaseline } from "../../live/useBaseline";
 import { exportMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { useSettings } from "../../live/SettingsState";
@@ -115,6 +117,46 @@ export function PomodoroSection({ variant }: { variant: Variant }) {
   );
 }
 
+/** "Fit to my usual": thresholds from the student's own last two weeks (GET /timeline/baseline). */
+function FitToUsual({ high, fatigue }: { high: number; fatigue: number }) {
+  const baseline = useBaseline();
+  const { update } = useSettings();
+  const toast = useToast();
+  if (!baseline) return null;
+  const s = baseline.suggested_thresholds;
+  if (!baseline.ready || !s) {
+    return (
+      <p className={styles.fit}>
+        After {baseline.needed_minutes / 60} hours of readings over {baseline.needed_days} days, CLR can suggest thresholds that fit how you usually work.
+      </p>
+    );
+  }
+  const why = baseline.p90 != null ? ` Over the last ${baseline.window_days} days, 1 in 10 of your minutes was above ${baselinePct(baseline.p90)}.` : "";
+  if (!suggestionDiffers(baseline, { high: high / 100, fatigue: fatigue / 100 })) {
+    return <p className={styles.fit}>These fit how you usually work.{why}</p>;
+  }
+  const use = () => {
+    update({ high_load_threshold: s.high_load_threshold, fatigue_threshold: s.fatigue_threshold });
+    toast.show({
+      key: "thresholds-fitted",
+      title: "Thresholds fitted to you",
+      body: `High load from ${baselinePct(s.high_load_threshold)}, fatigue from ${baselinePct(s.fatigue_threshold)}.`,
+      tone: "positive",
+      actions: [{ label: "Undo", onClick: () => update({ high_load_threshold: high / 100, fatigue_threshold: fatigue / 100 }) }],
+    });
+  };
+  return (
+    <div className={styles.fitRow}>
+      <p className={styles.fit}>
+        <strong>Fitted to you:</strong> high load from {baselinePct(s.high_load_threshold)}, fatigue from {baselinePct(s.fatigue_threshold)}.{why}
+      </p>
+      <Button variant="secondary" size="sm" onClick={use}>
+        Use these
+      </Button>
+    </div>
+  );
+}
+
 export function ThresholdSection({ variant }: { variant: Variant }) {
   const { settings, defaults, update } = useSettings();
   if (!settings || !defaults) return null;
@@ -162,6 +204,7 @@ export function ThresholdSection({ variant }: { variant: Variant }) {
           onReset={() => update({ fatigue_threshold: Math.max(Math.round(defaults.fatigue_threshold * 100), high + 1) / 100 })}
         />
       </div>
+      <FitToUsual high={high} fatigue={fatigue} />
     </Section>
   );
 }
