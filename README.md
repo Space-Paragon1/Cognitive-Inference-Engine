@@ -179,7 +179,7 @@ The reset link is valid for **1 hour**, and a newer link replaces it. Checking a
 
 **Help and feedback:** `POST /feedback` `{"kind": "problem" | "idea" | "other", "message", "may_contact", "client"}` keeps a student's feedback (up to 2,000 characters, 5 an hour) with their account, so it's exported and deleted with it. Paired devices can't send it. To read it, open the `feedback` table in Railway's database view, or run `python scripts/feedback.py` (`--days 7`, `--limit 200`) with `CLR_DATABASE_URL` set; it shows the student's email only when they ticked "CLR can email me about this".
 
-**Export my data:** `GET /auth/me/export` downloads everything CLR stores about the signed-in student as one JSON file: the account (never the password hash), settings, tasks (done ones too), focus and Pomodoro sessions, directive pauses, paired devices (never their tokens), sign-ins, feedback, when reset links and pairing codes were made (never the codes) and the whole timeline, one entry per line. `GET /auth/me/export/timeline.csv` gives the timeline as CSV, with the site or app name in its own column. Both stream, so a long history never sits in memory, and together they allow 10 downloads an hour per student. Paired devices can't use them.
+**Export my data:** `GET /auth/me/export` downloads everything CLR stores about the signed-in student as one JSON file: the account (never the password hash), settings, tasks (done ones too), focus and Pomodoro sessions, directive pauses, paired devices (never their tokens), sign-ins, feedback, check-ins, when reset links and pairing codes were made (never the codes) and the whole timeline, one entry per line. `GET /auth/me/export/timeline.csv` gives the timeline as CSV, with the site or app name in its own column. Both stream, so a long history never sits in memory, and together they allow 10 downloads an hour per student. Paired devices can't use them.
 
 **Delete my data and account:** `POST /auth/me/delete` with `{"password"}` removes the account and everything CLR stores about it (timeline, tasks, sessions, directive pauses, settings, paired devices, pairing codes and reset links) in one transaction. The password is asked for again: a wrong one gets 403 and removes nothing, and there are 5 tries per 15 minutes. The student's running engine is stopped first, so their paired devices and open `/state/ws` connections stop at once (the socket closes with 4001). Ids are never given out again, and a token issued before an account existed isn't accepted for it. Paired devices can't call it. In the app it's Settings → Privacy → Delete my data; without the app, the web app's `/delete-account` page signs in just for this and deletes the account (link the store listings to it).
 
@@ -485,6 +485,8 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 | `/settings` | GET | Read current user settings + defaults |
 | `/settings` | PUT | Update one or more settings (partial patch), including the blocked-sites list |
 | `/feedback` | POST | Send feedback from Help and feedback (5 an hour) |
+| `/check-ins` | POST, GET | "How loaded do you feel?" answers, kept with CLR's estimate then (30 an hour) |
+| `/check-ins/{id}` | DELETE | Undo a check-in |
 
 ---
 

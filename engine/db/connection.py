@@ -101,6 +101,25 @@ feedback_table = Table(
     Column("created_at", Float, nullable=False),
 )
 
+# "How loaded do you feel?" check-ins: what the student said, next to what CLR
+# estimated and the rhythm features it estimated from, as labels for retraining.
+check_ins_table = Table(
+    "check_ins",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, index=True),
+    Column("created_at", Float, nullable=False),
+    Column("felt", Integer, nullable=False),               # 1 very light … 5 overloaded
+    Column("load_score", Float, nullable=True),            # CLR's estimate; null: no reading
+    Column("context", String(32), nullable=True),
+    Column("confidence", Float, nullable=True),
+    Column("estimator", String(8), nullable=True),         # ml | v1
+    Column("features_json", Text, nullable=True),          # the estimator's inputs then
+    # The app asked (true), or the student checked in on their own.
+    Column("prompted", Boolean, nullable=False, default=False),
+    Column("client", String(16), nullable=True),           # web | android | ios
+)
+
 timeline_table = Table(
     "timeline",
     metadata,

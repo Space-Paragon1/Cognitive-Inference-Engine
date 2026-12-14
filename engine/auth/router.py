@@ -276,8 +276,8 @@ def delete_my_account(
     """
     Delete the account and everything CLR stores about it: the timeline, tasks,
     sessions, settings, directive pauses, paired devices (their tokens stop
-    working), pairing codes and reset links. Needs the password again; at most
-    5 tries in 15 minutes. Cannot be undone.
+    working), pairing codes, reset links, feedback and check-ins. Needs the
+    password again; at most 5 tries in 15 minutes. Cannot be undone.
     """
     enforce(request, "delete_user", str(current_user.id))
     if not verify_password(body.password, current_user.hashed_password):

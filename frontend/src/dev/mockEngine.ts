@@ -11,6 +11,7 @@
 import { normalizeSite } from "../lib/sites";
 import type {
   ActionDirective,
+  CheckIn,
   CognitiveContext,
   CognitiveState,
   DailyStats,
@@ -97,8 +98,13 @@ const settings: Settings = {
   fatigue_threshold: 0.85,
   session_gap_minutes: 10,
   blocked_sites: ["youtube.com", "reddit.com", "x.com", "instagram.com", "tiktok.com", "facebook.com", "netflix.com"],
+  check_in_every_minutes: 0,
 };
 const defaults: Settings = { ...settings, blocked_sites: [...settings.blocked_sites] };
+
+/** "How loaded do you feel?" answers, newest last. */
+const checkIns: CheckIn[] = [];
+let checkInId = 0;
 
 let tasks: Task[] =
   scenario === "empty" || scenario === "nodata"
@@ -512,6 +518,33 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (path === "/feedback" && method === "POST") {
     if (body?.message === "limit") return new Response(JSON.stringify({ detail: "Too many attempts. Please wait and try again." }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "1800" } });
     return json({ received: true, id: 1 }, 201);
+  }
+
+  // Check-ins: kept with the reading at that moment.
+  if (path === "/check-ins" && method === "POST") {
+    const felt = Number(body?.felt);
+    if (!(felt >= 1 && felt <= 5)) return json({ detail: "felt must be 1 to 5" }, 422);
+    const active = current.load_score > 0 && current.confidence > 0;
+    const made: CheckIn = {
+      id: ++checkInId,
+      created_at: Date.now() / 1000,
+      felt,
+      load_score: active ? current.load_score : null,
+      context: active ? current.context : null,
+      prompted: !!body?.prompted,
+    };
+    checkIns.push(made);
+    return json(made, 201);
+  }
+  if (path === "/check-ins" && method === "GET") {
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    return json({ check_ins: [...checkIns].reverse().slice(0, limit), total: checkIns.length });
+  }
+  if (path.startsWith("/check-ins/") && method === "DELETE") {
+    const at = checkIns.findIndex((c) => c.id === Number(path.split("/").pop()));
+    if (at < 0) return json({ detail: "No such check-in" }, 404);
+    checkIns.splice(at, 1);
+    return new Response(null, { status: 204 });
   }
 
   switch (`${method} ${path}`) {

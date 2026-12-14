@@ -13,6 +13,7 @@ from typing import Dict
 from sqlalchemy.engine import Engine
 
 from .connection import (
+    check_ins_table,
     device_tokens_table,
     directive_pauses_table,
     feedback_table,
@@ -39,6 +40,7 @@ USER_TABLES = (
     password_reset_table,
     sign_ins_table,
     feedback_table,
+    check_ins_table,
 )
 
 

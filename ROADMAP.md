@@ -136,7 +136,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 
 ## Phase 8: Smarter CLR
 
-- [ ] Optional "How loaded do you feel?" check-ins in the app, saved as labels
+- [x] Optional "How loaded do you feel?" check-ins in the app, saved as labels. Off until the student picks how often in Settings (every 30 minutes, hour or 2 hours); Now never asks during focus or without a live reading, and "Does this feel right?" under the reading checks in any time. Each answer (1 very light to 5 overloaded) is kept by `POST /check-ins` with CLR's load score, context, confidence, estimator and the eight activity rates at that moment, so it can label training data. Undo, export and account deletion cover them, and the privacy policy says so. Tested in `tests/test_check_ins.py` and the app's `checkIn.test.ts`.
 - [ ] Retrain the estimator on real labelled data and publish its accuracy against the simulated model
 - [ ] A personal baseline for each student
 - [ ] AI-written weekly reflection with "Not helpful" feedback

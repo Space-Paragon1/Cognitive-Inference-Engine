@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import type { ActiveActions, AuthUser, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
+import type { ActiveActions, AuthUser, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -368,6 +368,24 @@ export async function sendFeedback(kind: FeedbackKind, message: string, mayConta
   });
   if (!res.ok) throw httpError(res);
 }
+
+// ── Check-ins ──────────────────────────────────────────────────────────────
+
+/** "How loaded do you feel?" (1 to 5), kept with CLR's estimate right now. Throws HttpError (429 after 30 an hour). */
+export async function postCheckIn(felt: number, prompted: boolean): Promise<CheckIn> {
+  const res = await authFetch(`${BASE}/check-ins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ felt, prompted, client: clientName() }),
+  });
+  if (!res.ok) throw httpError(res);
+  return res.json() as Promise<CheckIn>;
+}
+
+/** The newest check-ins (newest first) and how many there are in all. */
+export const listCheckIns = (limit = 1) => get<{ check_ins: CheckIn[]; total: number }>(`/check-ins?limit=${limit}`);
+
+export const undoCheckIn = (id: number) => del(`/check-ins/${id}`);
 
 // ── State ──────────────────────────────────────────────────────────────────
 

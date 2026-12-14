@@ -12,6 +12,7 @@ import json
 import logging
 import threading
 import time
+from dataclasses import asdict
 from typing import Callable, Optional, Sequence
 
 from ..config import config
@@ -58,6 +59,7 @@ class TelemetryAggregator:
         self._latest_estimate: Optional[LoadEstimate] = None
         self._latest_context: CognitiveContext = CognitiveContext.UNKNOWN
         self._active = False
+        self._latest_features: Optional[SignalFeatures] = None
         self._listeners: list[Callable] = []
         self._lock = threading.Lock()
         self._event_log = EventLog(user_id)
@@ -125,6 +127,7 @@ class TelemetryAggregator:
 
         self._latest_estimate = estimate
         self._latest_context = context
+        self._latest_features = features if active else None
         self._active = active
 
         # Only persist ticks while the user is actually being observed, so an
@@ -188,6 +191,25 @@ class TelemetryAggregator:
             "estimator": "ml" if self._estimator.using_ml_model else "v1",
             "active": self._active,
             "sources": sources,
+        }
+
+    def label_snapshot(self) -> dict:
+        """What CLR estimated just now and the features it estimated from, to keep
+        next to a "How loaded do you feel?" check-in. ``active`` is False (and
+        there are no features) when there's no reading."""
+        state = self.current_state()
+        features = self._latest_features
+        return {
+            "active": bool(state["active"]),
+            "load_score": state["load_score"],
+            "context": state["context"],
+            "confidence": state["confidence"],
+            "estimator": state["estimator"],
+            "features": (
+                {k: round(float(v), 6) for k, v in asdict(features).items() if k != "timestamp"}
+                if features is not None
+                else None
+            ),
         }
 
     def register_listener(self, fn: Callable) -> None:

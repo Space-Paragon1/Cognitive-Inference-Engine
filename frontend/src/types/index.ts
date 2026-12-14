@@ -135,6 +135,21 @@ export interface Settings {
   session_gap_minutes: number;
   /** Sites focus mode blocks when tab blocking is on, as bare hosts ("reddit.com"). */
   blocked_sites: string[];
+  /** How often the app asks "How loaded do you feel?" (minutes): 0 (never), 30, 60 or 120. */
+  check_in_every_minutes: number;
+}
+
+/** A "How loaded do you feel?" answer, kept with what CLR estimated then. */
+export interface CheckIn {
+  id: number;
+  created_at: number;
+  /** 1 very light … 5 overloaded */
+  felt: number;
+  /** CLR's load then; null if it had no reading. */
+  load_score: number | null;
+  context: string | null;
+  /** The app asked, or the student checked in on their own. */
+  prompted: boolean;
 }
 
 export interface SettingsResponse {
