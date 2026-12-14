@@ -1,0 +1,24 @@
+{
+  "note": "The store listings' text. node store/check.mjs checks each field against the store's limit. Paste them into Play Console and App Store Connect.",
+  "googlePlay": {
+    "title": "CLR: Cognitive Load Router",
+    "shortDescription": "Study with your brain, not against it: live load, sized breaks, focus mode.",
+    "fullDescription": "CLR (Cognitive Load Router) estimates how mentally loaded you are while you study, from how you work, never what you work on. Then it adjusts around you.\n\nWHAT IT DOES\n• Shows your load live: a gauge from 0 to 100%, and whether you're in deep focus, shallow work, stuck, fatigued or recovering.\n• Times your breaks: Pomodoros from 10 to 35 minutes, sized to your load, with a notification when a break starts or ends, even with the app closed.\n• Protects deep focus: focus mode blocks the sites you choose in the browser extension and silences CLR's own alerts.\n• Orders your tasks: easier work first when you're loaded, harder work when you're fresh, and anything due within a day at the top. Deadlines can come straight from Canvas or your school's calendar.\n• Learns what's usual for you: after a few days it shows your usual range, and can suggest load thresholds fitted to you.\n• Asks how you feel, if you want: \"How loaded do you feel?\" check-ins help it estimate better.\n\nWHERE THE SIGNALS COME FROM\nYou connect what you use: the browser extension, the VS Code extension, the desktop agent, your learning platform, and, on Android, this phone (which app is in front and when the screen turns on or off, off until you turn it on). CLR reads rhythm, like tab switches and idle time. It never reads page text, what you type, or what's inside an app.\n\nYOUR DATA\nYou can download everything CLR keeps about you, or delete your account and all of it, from Settings. The privacy policy says exactly what each source sends and what CLR keeps.\n\nCLR is a study aid. It isn't a medical device and doesn't diagnose anything.",
+    "category": "Productivity",
+    "tags": ["Productivity", "Education"],
+    "contactEmail": "alexaumeasa4dev@gmail.com",
+    "privacyPolicyUrl": "https://pretty-grace-production-e75e9439.up.railway.app/privacy",
+    "accountDeletionUrl": "https://pretty-grace-production-e75e9439.up.railway.app/delete-account"
+  },
+  "appStore": {
+    "name": "CLR: Cognitive Load Router",
+    "subtitle": "Study with your brain",
+    "promotionalText": "See how loaded you are while you study, take breaks sized to it, and let CLR order your tasks: easier work when you're loaded, harder when you're fresh.",
+    "description": "CLR (Cognitive Load Router) estimates how mentally loaded you are while you study, from how you work, never what you work on. Then it adjusts around you.\n\n• Your load, live: a gauge from 0 to 100%, and whether you're in deep focus, shallow work, stuck, fatigued or recovering.\n• Breaks sized to your load: Pomodoros from 10 to 35 minutes, with a notification when a break starts or ends.\n• Focus mode: blocks the sites you choose in the CLR browser extension and silences CLR's own alerts.\n• Tasks in the right order: easier work first when you're loaded, harder work when you're fresh, and anything due within a day at the top. Deadlines can come from Canvas or your school's calendar.\n• What's usual for you: after a few days CLR shows your usual range and can suggest thresholds fitted to you.\n• Check-ins, if you want them: \"How loaded do you feel?\" helps CLR estimate better.\n\nThe signals come from what you connect on your computer: the browser extension, the VS Code extension, the desktop agent and your learning platform. CLR reads rhythm, like tab switches and idle time, never page text or what you type.\n\nYou can download everything CLR keeps about you, or delete your account and all of it, from Settings.\n\nCLR is a study aid. It isn't a medical device and doesn't diagnose anything.",
+    "keywords": "study,focus,pomodoro,timer,students,productivity,breaks,attention,deep work,tasks,deadlines,canvas",
+    "primaryCategory": "Education",
+    "secondaryCategory": "Productivity",
+    "supportUrl": "https://github.com/Space-Paragon1/Cognitive-Inference-Engine",
+    "privacyPolicyUrl": "https://pretty-grace-production-e75e9439.up.railway.app/privacy"
+  }
+}

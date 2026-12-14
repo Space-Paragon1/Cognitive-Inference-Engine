@@ -177,6 +177,18 @@ async def lifespan(app: FastAPI):
 # App factory
 # ---------------------------------------------------------------------------
 
+# The Android and iPhone apps' own origins (Capacitor's web views), always
+# allowed so the apps work whatever CLR_ALLOWED_ORIGINS says. Sign-ins travel
+# in the Authorization header, so CORS guards no credentials.
+APP_ORIGINS = ("https://localhost", "capacitor://localhost")
+
+
+def allowed_origins(configured: str) -> list[str]:
+    """The configured origins (comma-separated), then the apps' own."""
+    origins = [o.strip() for o in configured.split(",") if o.strip()]
+    return origins + [o for o in APP_ORIGINS if o not in origins]
+
+
 def create_app() -> FastAPI:
     # The interactive API docs are for development: a hosted engine doesn't publish them.
     docs = not config.is_production
@@ -199,7 +211,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[o.strip() for o in config.allowed_origins.split(",") if o.strip()],
+        allow_origins=allowed_origins(config.allowed_origins),
         allow_methods=["*"],
         allow_headers=["*"],
         # Sign-ins travel in the Authorization header, never in cookies, so

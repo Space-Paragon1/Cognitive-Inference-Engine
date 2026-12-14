@@ -28,9 +28,10 @@ class Config:
     # API
     api_host: str = "127.0.0.1"
     api_port: int = 8765
-    # Comma-separated list of allowed CORS origins.
-    # Add your Railway domain + Capacitor app origin here in production.
-    # Example: https://myapp.railway.app,capacitor://localhost,http://localhost:5173
+    # Comma-separated list of allowed CORS origins: add the web app's address in
+    # production. The Android and iPhone apps' own origins (https://localhost,
+    # capacitor://localhost) are always allowed (APP_ORIGINS in engine/api/app.py).
+    # Example: https://myapp.railway.app,http://localhost:5173
     allowed_origins: str = "http://localhost:5173,http://localhost:3000,null"
 
     # Inference

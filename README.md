@@ -263,7 +263,16 @@ npm run cap:android
 ### Train the ML load estimator (v2)
 
 ```bash
+# On simulated students (the bundled data/load_estimator.joblib)
 python scripts/train_estimator.py
+
+# On what real students said in "How loaded do you feel?" check-ins: compares what
+# CLR showed, the bundled model and a retrained one (tested on students it never
+# saw), writes the table, and with --save replaces the model only if the retrained
+# one is better and there are at least 200 answers from 10 students.
+# Set CLR_DATABASE_URL to read Railway's database.
+python scripts/retrain_estimator.py --report docs/model-accuracy.md
+python scripts/retrain_estimator.py --save
 
 # Look for API keys, tokens and passwords in the repository (--history: every commit)
 python scripts/check_secrets.py
@@ -299,7 +308,7 @@ Built from the root `Dockerfile`. It runs the database migrations, then the API.
 | `CLR_DATABASE_URL` | `${{Postgres.DATABASE_URL}}`, a reference to the Postgres service |
 | `CLR_JWT_SECRET` | A long random string (`python3 -c "import secrets; print(secrets.token_hex(32))"`) |
 | `CLR_ACCESS_TOKEN_MINUTES`, `CLR_SIGN_IN_DAYS` | Optional: how long access tokens last (15) and how many days unused a sign-in lasts (30). `CLR_JWT_EXPIRE_DAYS` is no longer used and can be removed |
-| `CLR_ALLOWED_ORIGINS` | Comma-separated addresses allowed to call the API: the web app's address, `https://localhost` for the Android app, and any local development addresses |
+| `CLR_ALLOWED_ORIGINS` | Comma-separated addresses allowed to call the API: the web app's address and any local development addresses. The Android and iPhone apps (`https://localhost`, `capacitor://localhost`) are always allowed |
 | `APP_URL` | The web app's address. Password-reset emails link here. |
 | `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN` | The email service that sends password-reset emails (an HTTPS API: Railway's Hobby plan blocks SMTP) |
 | `MAIL_FROM` | Who the emails are from, like `CLR <no-reply@yourdomain.com>`; the domain must be verified with the email service |
@@ -330,6 +339,14 @@ The web app installs from the browser (manifest and icons in `frontend/public`, 
 Every push to `main` builds a debug APK and the release App Bundle (`.aab`) that Google Play takes (Actions → **Build Android APK and App Bundle** → the run's artifacts). The bundle's `versionCode` is the run number, so each one is higher than the last, and its version name is `version` in `frontend/package.json`. App icons and splash screens come from `npm run icons`, like the web app's.
 
 The bundle is signed with your **upload key** once the repository has it. Make the key once, on your own computer, and keep the file and its password somewhere safe (a password manager): Google Play only accepts bundles signed with it, and with Play App Signing a lost upload key can be reset but it takes days.
+
+The quickest way, with the GitHub CLI signed in: it asks for a password, writes the key to `~/clr-keys/clr-upload.jks` (outside the repository) and adds the four secrets below.
+
+```bash
+scripts/android-upload-key.sh
+```
+
+Or by hand:
 
 ```bash
 keytool -genkeypair -keystore clr-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000

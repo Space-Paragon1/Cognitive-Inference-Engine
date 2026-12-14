@@ -214,6 +214,25 @@ class TestHeaders:
         assert r.headers["access-control-allow-origin"] == origin
         assert "access-control-allow-credentials" not in r.headers
 
+    async def test_the_android_and_iphone_apps_are_always_allowed(self, env):
+        _, ac = env
+        for origin in ("https://localhost", "capacitor://localhost"):
+            r = await ac.options(
+                "/auth/login",
+                headers={"Origin": origin, "Access-Control-Request-Method": "POST"},
+            )
+            assert r.headers["access-control-allow-origin"] == origin
+        r = await ac.options(
+            "/auth/login",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+        )
+        assert "access-control-allow-origin" not in r.headers
+
+    def test_app_origins_are_added_once(self):
+        assert app_module.allowed_origins("https://web.example, capacitor://localhost") == [
+            "https://web.example", "capacitor://localhost", "https://localhost",
+        ]
+
 
 class TestProductionApp:
     def test_no_api_docs_when_hosted(self, monkeypatch):

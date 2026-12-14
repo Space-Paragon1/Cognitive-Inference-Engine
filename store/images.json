@@ -1,0 +1,65 @@
+{
+  "note": "Made by store/make-images.mjs; checked by store/check.mjs.",
+  "images": [
+    {
+      "file": "google-play/phone-1.png",
+      "width": 1080,
+      "height": 1920,
+      "alt": "Now: the live load gauge, the state, and what CLR is doing about it"
+    },
+    {
+      "file": "google-play/phone-2.png",
+      "width": 1080,
+      "height": 1920,
+      "alt": "Focus: a Pomodoro sized to your load, with distractions blocked"
+    },
+    {
+      "file": "google-play/phone-3.png",
+      "width": 1080,
+      "height": 1920,
+      "alt": "Tasks: ordered by how loaded you are, deadlines first"
+    },
+    {
+      "file": "google-play/phone-4.png",
+      "width": 1080,
+      "height": 1920,
+      "alt": "History: your load through the day, and your focus sessions"
+    },
+    {
+      "file": "app-store/iphone-6.9-1.png",
+      "width": 1320,
+      "height": 2868,
+      "alt": "Now: the live load gauge, the state, and what CLR is doing about it"
+    },
+    {
+      "file": "app-store/iphone-6.9-2.png",
+      "width": 1320,
+      "height": 2868,
+      "alt": "Focus: a Pomodoro sized to your load, with distractions blocked"
+    },
+    {
+      "file": "app-store/iphone-6.9-3.png",
+      "width": 1320,
+      "height": 2868,
+      "alt": "Tasks: ordered by how loaded you are, deadlines first"
+    },
+    {
+      "file": "app-store/iphone-6.9-4.png",
+      "width": 1320,
+      "height": 2868,
+      "alt": "History: your load through the day, and your focus sessions"
+    },
+    {
+      "file": "google-play/feature-graphic.png",
+      "width": 1024,
+      "height": 500,
+      "alt": "Cognitive Load Router: Study with your brain, not against it."
+    },
+    {
+      "file": "google-play/icon-512.png",
+      "width": 512,
+      "height": 512,
+      "alt": "The CLR mark"
+    }
+  ]
+}

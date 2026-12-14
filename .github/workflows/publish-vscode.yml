@@ -1,0 +1,51 @@
+name: Publish the VS Code extension
+
+# Run by hand (Actions → Publish the VS Code extension → Run workflow) after
+# raising "version" in plugins/vscode-extension/package.json. It publishes to
+# each store whose token is in the repository's secrets and skips the others:
+#
+#   VSCE_PAT  a Visual Studio Marketplace personal access token (free publisher
+#             account; its publisher id must match "publisher" in package.json)
+#   OVSX_PAT  an Open VSX access token (free account at open-vsx.org)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/vscode-extension
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugins/vscode-extension/package-lock.json
+
+      - name: Package
+        run: |
+          npm ci --ignore-scripts
+          npm run package
+
+      - name: Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "::notice::No VSCE_PAT secret, so not published to the Marketplace."; exit 0; fi
+          npx vsce publish --packagePath clr-vscode.vsix
+
+      - name: Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "::notice::No OVSX_PAT secret, so not published to Open VSX."; exit 0; fi
+          npx --yes ovsx@0.10.1 publish clr-vscode.vsix -p "$OVSX_PAT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clr-vscode-published
+          path: plugins/vscode-extension/clr-vscode.vsix
