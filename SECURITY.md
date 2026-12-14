@@ -45,7 +45,7 @@ Limits are kept in the engine's memory, which works for one engine process. Move
 **Dependencies**
 
 - CI fails on known vulnerabilities: `pip-audit` checks the engine's packages, and `npm audit` (high and critical, runtime packages) checks the app and the VS Code extension.
-- Dependabot opens weekly update pull requests for pip, npm, Docker base images and GitHub Actions.
+- Updates are made by hand and committed under the maintainer's name: there is no Dependabot. The CI audits above are what catch a vulnerable package.
 
 **Secrets**
 
