@@ -391,6 +391,12 @@ export const listCheckIns = (limit = 1) => get<{ check_ins: CheckIn[]; total: nu
 
 export const undoCheckIn = (id: number) => del(`/check-ins/${id}`);
 
+// ── Telemetry ──────────────────────────────────────────────────────────────
+
+/** Events this app collects itself (the phone, on Android), sent with the student's sign-in. */
+export const postTelemetry = (events: { source: string; type: string; timestamp?: number; data?: Record<string, unknown> }[]) =>
+  post<{ accepted: number; total: number }>("/telemetry/batch", events);
+
 // ── State ──────────────────────────────────────────────────────────────────
 
 export const getState = () => get<CognitiveState>("/state");

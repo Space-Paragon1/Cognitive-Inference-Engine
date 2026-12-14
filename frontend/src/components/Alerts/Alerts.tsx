@@ -21,6 +21,7 @@ import { usePrefs } from "../../live/PrefsState";
 import { useSettings } from "../../live/SettingsState";
 import { useTimer } from "../../live/TimerState";
 import { usePhaseEndNotification } from "../../live/usePhaseEndNotification";
+import { usePhoneSource } from "../../live/usePhoneSource";
 import { BottomSheet } from "../BottomSheet";
 import { Button } from "../Button";
 import { useLayout } from "../Shell";
@@ -67,6 +68,7 @@ export function Alerts() {
   const mobile = useLayout() === "mobile";
   const [prompt, setPrompt] = useState<BreakPrompt | null>(null);
   usePhaseEndNotification();
+  usePhoneSource();
 
   // Latest values for the tick and phase callbacks, without re-subscribing.
   const now = useRef({ toast, timer, thresholds, prefs, route, mobile });

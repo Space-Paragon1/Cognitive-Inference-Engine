@@ -29,6 +29,8 @@ import { Slider } from "../Slider";
 import { SourceCard } from "../SourceCard";
 import { TextField } from "../TextField";
 import { Toggle } from "../Toggle";
+import { PhoneSourceCard } from "../SourceCard/PhoneSourceCard";
+import { phoneSupported } from "../../lib/phoneUsage";
 import { useToast } from "../Toast";
 import { LegalSheet } from "../Legal";
 import type { LegalDocKind } from "../Legal";
@@ -525,6 +527,7 @@ export function SourcesSection({ variant }: { variant: Variant }) {
     <Section id="sources" variant={variant} plain title="Connected sources" desc="CLR reads how you work, not what you work on.">
       <div className={styles.sources}>
         <SourceList />
+        {phoneSupported() && <PhoneSourceCard />}
         <div className={styles.engine}>
           <span>
             Extensions connect to <code>{url}</code>

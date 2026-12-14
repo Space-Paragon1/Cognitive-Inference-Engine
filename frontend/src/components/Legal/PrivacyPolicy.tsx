@@ -55,6 +55,11 @@ export function PrivacyPolicy() {
           keeps="The app's name, and when you switched or went idle."
         />
         <SourceData
+          name="This phone (Android, if you turn it on)"
+          sends="The name of each app you open, and when the screen turns on or off. It's read from Android's usage history, which you allow in Android's settings, and sent while CLR is open."
+          keeps="The app's name, and when you switched or the screen went off or on."
+        />
+        <SourceData
           name="Learning platform (if you connect one)"
           sends="The course and page you open on Canvas, Moodle or Blackboard. If you leave deadlines on, what's due in the next 14 days: each assignment's title, course, due time and link."
           keeps="The platform's or site's name, and when. Deadlines become tasks in your list, with the course as a tag. The calendar address you paste stays in your browser and is never sent to CLR."
@@ -131,7 +136,7 @@ export function PrivacyPolicy() {
             <b>Delete it.</b> Settings → Privacy → Delete my data, or <a href={publicUrl("/delete-account")}>delete your account on the web</a> without the app.
           </li>
           <li>
-            <b>Stop collecting it.</b> Remove a device in Settings → Connected sources, turn off telemetry in the VS Code extension, or run the desktop agent with <code>--uninstall</code> so it stops and no longer starts at login.
+            <b>Stop collecting it.</b> Remove a device in Settings → Connected sources, turn off telemetry in the VS Code extension, run the desktop agent with <code>--uninstall</code> so it stops and no longer starts at login, or turn off This phone (and CLR's usage access in Android's settings).
           </li>
         </ul>
         <p>

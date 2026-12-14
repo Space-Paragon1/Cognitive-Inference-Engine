@@ -1,6 +1,6 @@
 """
 /telemetry — ingest events from the browser extension, IDE extension,
-desktop agent, and LMS connector.
+desktop agent, LMS connector, and the Android app ("This phone").
 
 Plugins authenticate with a device token (see /devices); the signed-in
 dashboard may also post with its user JWT.
@@ -16,11 +16,12 @@ from ...telemetry.sources.browser import parse_browser_event
 from ...telemetry.sources.desktop import parse_desktop_event
 from ...telemetry.sources.ide import parse_ide_event
 from ...telemetry.sources.lms import parse_lms_event
+from ...telemetry.sources.phone import parse_phone_event
 from ..deps import principal_engine
 
 router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 
-_KNOWN_SOURCES = {"browser", "ide", "desktop", "lms"}
+_KNOWN_SOURCES = {"browser", "ide", "desktop", "lms", "phone"}
 MAX_BATCH_SIZE = 500
 
 
@@ -41,6 +42,8 @@ def _parse_event(source: str, payload: dict):
         return parse_desktop_event(payload)
     if source == "lms":
         return parse_lms_event(payload)
+    if source == "phone":
+        return parse_phone_event(payload)
     return None
 
 

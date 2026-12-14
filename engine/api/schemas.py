@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 # ── Telemetry ──────────────────────────────────────────────────────────────
 
 class TelemetryEventIn(BaseModel):
-    source: str = Field(..., description="browser | ide | desktop")
+    source: str = Field(..., description="browser | ide | desktop | lms | phone")
     type: str   = Field(..., description="Raw event type string from the plugin")
     timestamp: Optional[float] = None
     data: Dict[str, Any] = Field(default_factory=dict)

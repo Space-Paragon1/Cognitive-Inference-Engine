@@ -89,6 +89,25 @@ directives are read every 10 seconds and just after a phase ends.
 
 ---
 
+## This phone (Android)
+
+The CLR Android app can count the phone as a source: which app is in front and when the screen turns on or off, so picking up the phone mid-study shows in the load like switching windows does. It's off until the student turns it on in Settings → Connected sources → **This phone** (shown in the Android app only).
+
+**Turn on** opens Android's **Usage access** list, where the student allows CLR. `PhoneUsagePlugin` (`frontend/android/app/src/main/java/com/cognitiveloadrouter/app/PhoneUsagePlugin.java`) then reads Android's usage history (`UsageStatsManager.queryEvents`). Android keeps that history for days, so nothing runs in the background: when the app opens, comes back to the front, and every minute while it's open, `src/lib/phoneUsage.ts` reads what happened since the last time (at most 23 hours back) and sends it with the student's own sign-in to `POST /telemetry/batch`:
+
+| On the phone | Sent | The engine reads it as |
+|---|---|---|
+| An app comes to the front (not CLR or the home screen) | `APP_FOREGROUND` with the app's name as the launcher shows it, never its package or anything inside it | `window_change` |
+| The screen turns off / on | `SCREEN_OFF` / `SCREEN_ON` | `idle_start` / `idle_end` |
+
+An app reopening straight after itself counts once, and a sync sends at most the newest 100 events (the event log takes 120 a minute). The timeline keeps the app's name and when (`engine/telemetry/sources/phone.py`). **Turn off** stops sending; the student can also take CLR off the Usage access list.
+
+The manifest asks for `PACKAGE_USAGE_STATS` (granted only in Android's settings) and declares `<queries>` for launcher and home apps, so CLR can read app names without asking to see every installed package. For the Play Store's Data safety form, this is "App activity → Other actions/App interactions", collected optionally.
+
+Tested in `tests/test_phone_source.py` and `src/lib/phoneUsage.test.ts`, and on the Android emulator against a local engine: turning it on opened Usage access, and after switching apps and turning the screen off and on, the engine's timeline had each app by name and the screen going off and on.
+
+---
+
 ## Desktop Agent
 
 The desktop agent reports which app is in front and when you're idle, at the OS level, for apps outside Chrome and VS Code. It's one Python file with no extra packages (Python 3.9 or newer), served by the web app at `/downloads/clr-desktop-agent.py`.

@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 
 @dataclass
 class TelemetryEvent:
-    source: str          # "browser" | "ide" | "desktop" | "lms"
+    source: str          # "browser" | "ide" | "desktop" | "lms" | "phone"
     event_type: str      # e.g. "tab_switch", "compile_error", "window_change"
     timestamp: float = field(default_factory=time.time)
     metadata: Dict = field(default_factory=dict)

@@ -69,7 +69,7 @@ def log_metadata(event: TelemetryEvent) -> Dict[str, str]:
     site = site_of(m.get("to_url") or m.get("url"))
     if site:
         return {"site": site}
-    if event.source == "desktop" and event.event_type == "window_change":
+    if event.source in ("desktop", "phone") and event.event_type == "window_change":
         app = _name(m.get("app"), "unknown")
         return {"app": app} if app else {}
     if event.source == "lms":
