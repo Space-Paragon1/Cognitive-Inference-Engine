@@ -6,7 +6,8 @@
    Scenarios: add ?mock=<name> to the URL (remembered in sessionStorage):
      live (default) · high · fatigue · stuck · low · lowconf · nodata · empty
      reconnecting · offline · error
-   ?mockauth=out starts signed out. Sample student: Sam, sam@uni.edu. */
+   ?mockauth=out starts signed out, ?mockauth=in signed in (for headless screenshots:
+   plugins/scripts/store-images.mjs). Sample student: Sam, sam@uni.edu. */
 import { normalizeSite } from "../lib/sites";
 import type {
   ActionDirective,
@@ -41,6 +42,10 @@ const fromUrl = params.get("mock");
 if (fromUrl) sessionStorage.setItem("clr_mock", fromUrl);
 const scenario = (sessionStorage.getItem("clr_mock") ?? "live") as Scenario;
 if (params.get("mockauth") === "out") localStorage.removeItem("clr_token");
+if (params.get("mockauth") === "in" && !localStorage.getItem("clr_token")) {
+  localStorage.setItem("clr_token", "mock-token");
+  localStorage.setItem("clr_refresh", "clr_rt_mock");
+}
 
 const BAND: Record<string, { base: number; ctx: CognitiveContext; conf: number }> = {
   live: { base: 0.62, ctx: "deep_focus", conf: 0.82 },

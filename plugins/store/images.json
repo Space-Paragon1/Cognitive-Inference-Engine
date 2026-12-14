@@ -1,0 +1,59 @@
+{
+  "note": "Made by plugins/scripts/store-images.mjs; checked by check-store-images.mjs.",
+  "images": [
+    {
+      "file": "browser-extension/screenshot-1.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "The CLR popup over a course page: load 63%, deep focus, and what makes it up"
+    },
+    {
+      "file": "browser-extension/screenshot-2.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "Focus mode running in the popup: 18 of 50 minutes, 7 sites blocked"
+    },
+    {
+      "file": "browser-extension/screenshot-3.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "A distracting site paused during focus mode, with Back to work and a five-minute pass"
+    },
+    {
+      "file": "browser-extension/promo-small.png",
+      "width": 440,
+      "height": 280,
+      "alt": "Cognitive Load Router: Focus that fits how loaded you are"
+    },
+    {
+      "file": "browser-extension/marquee.png",
+      "width": 1400,
+      "height": 560,
+      "alt": "Cognitive Load Router: Focus that fits how loaded you are"
+    },
+    {
+      "file": "lms-connector/screenshot-1.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "The CLR task list with a quiz due today on top and an essay due Thursday, each with a link to the LMS"
+    },
+    {
+      "file": "lms-connector/screenshot-2.png",
+      "width": 1280,
+      "height": 800,
+      "alt": "The LMS connector's options: connected, a school's own Canvas address, and deadlines imported 6 minutes ago"
+    },
+    {
+      "file": "lms-connector/promo-small.png",
+      "width": 440,
+      "height": 280,
+      "alt": "CLR LMS Connector: Your deadlines, ordered for how you're doing"
+    },
+    {
+      "file": "lms-connector/marquee.png",
+      "width": 1400,
+      "height": 560,
+      "alt": "CLR LMS Connector: Your deadlines, ordered for how you're doing"
+    }
+  ]
+}

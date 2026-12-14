@@ -118,6 +118,8 @@ The connector also puts the student's deadlines in their task list: anything due
 
 Marking a deadline done or deleting it sticks; importing again won't bring it back. `node plugins/scripts/check-deadlines.mjs`, run in CI, checks the Canvas and calendar parsing (time zones included) and the import.
 
+The store images for both extensions (screenshots, small promo tile and marquee) are in `plugins/store/`; [plugins/store/README.md](plugins/store/README.md) says which goes where. `node plugins/scripts/store-images.mjs` makes them again from the extensions' own pages, so run it after changing the popup, the blocked page or the connector's options. `check-store-images.mjs`, run in CI, checks their sizes and format against the stores' rules.
+
 It connects to the hosted engine. To use an engine on this computer, set the address in its popup's settings.
 
 `node plugins/scripts/package-browser.mjs` writes the store packages to `plugins/dist/`: a Chrome and a Firefox zip of each extension, from the same files. Only the Firefox manifest differs: its background runs as an event page, and it has an add-on id and declares what it collects (`data_collection_permissions`, which addons.mozilla.org requires). CI builds them on every push (the run's **browser-extensions** artifact).
