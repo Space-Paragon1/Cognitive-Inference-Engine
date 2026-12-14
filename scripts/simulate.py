@@ -11,12 +11,17 @@ Usage:
     python scripts/simulate.py --scenario stuck  # specific scenario
     python scripts/simulate.py --loop            # repeat forever
     python scripts/simulate.py --speed 2.0       # 2× faster
+
+Every telemetry route needs a sign-in, so give it an access token (from
+POST /auth/login, or a paired device's token) with --token or CLR_TOKEN.
+Point it at a local engine with --engine; it never defaults to the hosted one.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import time
 import urllib.error
@@ -24,6 +29,14 @@ import urllib.request
 from typing import Iterator
 
 API = "http://127.0.0.1:8765"
+TOKEN = os.environ.get("CLR_TOKEN", "")
+
+
+def _headers() -> dict:
+    headers = {"Content-Type": "application/json"}
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+    return headers
 
 
 # ---------------------------------------------------------------------------
@@ -36,11 +49,17 @@ def _post(path: str, body: list | dict) -> bool:
         req = urllib.request.Request(
             f"{API}{path}",
             data=data,
-            headers={"Content-Type": "application/json"},
+            headers=_headers(),
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=3):
             return True
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            print("  [!] The engine refused the events: pass a token with --token")
+        else:
+            print(f"  [!] The engine answered {e.code}")
+        return False
     except (urllib.error.URLError, OSError) as e:
         print(f"  [!] Engine unreachable: {e}")
         return False
@@ -48,7 +67,8 @@ def _post(path: str, body: list | dict) -> bool:
 
 def _get(path: str) -> dict | None:
     try:
-        with urllib.request.urlopen(f"{API}{path}", timeout=3) as r:
+        req = urllib.request.Request(f"{API}{path}", headers=_headers())
+        with urllib.request.urlopen(req, timeout=3) as r:
             return json.loads(r.read())
     except Exception:
         return None
@@ -362,6 +382,7 @@ def run_scenario(name: str, speed: float) -> None:
 
 
 def main() -> None:
+    global API, TOKEN
     parser = argparse.ArgumentParser(description="CLR Telemetry Simulator")
     parser.add_argument(
         "--scenario",
@@ -371,7 +392,12 @@ def main() -> None:
     )
     parser.add_argument("--loop", action="store_true", help="Repeat indefinitely")
     parser.add_argument("--speed", type=float, default=1.0, help="Speed multiplier (default 1.0)")
+    parser.add_argument("--engine", default=API, help=f"The engine's address (default {API})")
+    parser.add_argument("--token", default=TOKEN, help="Access or device token, or CLR_TOKEN")
     args = parser.parse_args()
+    API, TOKEN = args.engine.rstrip("/"), args.token
+    if not TOKEN:
+        print("[!] No token: the engine will refuse the events. Pass --token or set CLR_TOKEN.")
 
     # Check engine is up
     health = _get("/health")

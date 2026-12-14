@@ -1,0 +1,68 @@
+# Is CLR up? Every 15 minutes, checks the hosted engine and web app
+# (scripts/uptime_check.py). When something is down it opens one issue,
+# "CLR is down", which GitHub emails to the repository's watchers; while it
+# stays down the issue's report is updated quietly, and once CLR is back the
+# issue is closed with a comment.
+#
+# GitHub pauses scheduled workflows in a repository with no activity for 60
+# days; Actions → Uptime → "Enable workflow" turns it back on.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: uptime
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: CLR is down
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the engine and the web app
+        id: check
+        run: |
+          set +e
+          python3 scripts/uptime_check.py --markdown > report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the issue, or update its report
+        if: steps.check.outputs.status != '0'
+        run: |
+          {
+            echo "The uptime check found a problem at $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            cat report.md
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "This issue closes itself once everything is up again."
+          } > body.md
+          open=$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body-file body.md
+          else
+            gh issue edit "$open" --body-file body.md
+          fi
+          exit 1
+
+      - name: Close the issue once everything is up
+        if: steps.check.outputs.status == '0'
+        run: |
+          open=$(gh issue list --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$open" ]; then
+            { echo "Back up at $(date -u '+%Y-%m-%d %H:%M UTC')."; echo; cat report.md; } > back.md
+            gh issue comment "$open" --body-file back.md
+            gh issue close "$open"
+          fi

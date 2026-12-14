@@ -153,7 +153,7 @@ Google Play and the App Store require account deletion and a privacy policy befo
 ## Phase 9: Launch
 
 - [ ] **You:** review the privacy policy and terms to your standard before launch. The facts in `frontend/src/components/Legal/facts.ts` are placeholders from 9 December 2026: who runs CLR (the LICENSE name), the contact email (a Gmail address for now), the governing law (no state named), the server region (check Railway), the email provider (Resend) and backup days (30). Then set `effective` to the launch date and `approved: true`, which takes "Draft" off both pages.
-- [ ] Error monitoring and uptime alerts for the engine and the apps
-- [ ] README, architecture and API docs up to date; interactive API docs published
-- [ ] Demo video, screenshots and a landing page
-- [ ] Versioned releases with a changelog
+- [x] Error monitoring and uptime alerts for the engine and the apps. The engine counts its own failures and the apps' crash reports for an hour and shows them on `/health` with the deployed commit (`engine/api/errors.py`); the apps report crashes without the student's data and show a "Reload" screen instead of a blank page. The Uptime workflow checks the engine and web app every 15 minutes and opens an issue when something is down, closing it once it's back (README → Monitoring). An outside service like Sentry would add stack traces; it needs your free account.
+- [x] README, architecture and API docs up to date; interactive API docs published at `/api-docs/` on the web app, where "Try it" sends real requests to the hosted engine. CI fails if `openapi.json` falls behind the engine, a route has no description, or a route is missing from `docs/api.md`.
+- [ ] Demo video, screenshots and a landing page. Built: the landing page at `/about/` with the store screenshots, and the video's script and shot list in `docs/demo-video.md`. **You (free):** record the video with a demo account.
+- [ ] Versioned releases with a changelog. Built: one version (0.4.0) for the engine and apps, checked in CI by `scripts/check_release.py`; `CHANGELOG.md`; and the Release workflow, which publishes a GitHub release with the downloads when a `v*` tag is pushed (README → Releases). **You (free):** approve the first release, the `v0.4.0` tag, which publishes it on GitHub.

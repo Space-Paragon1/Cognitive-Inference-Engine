@@ -48,6 +48,7 @@ def query_timeline(
     user: UserRecord = Depends(get_current_user),
     timeline=Depends(_get_timeline),
 ):
+    """The student's activity log, newest first: the engine's readings and their sources' events."""
     entries = timeline.query(since=since, until=until, source=source, limit=limit, user_id=user.id)
     return [
         TimelineEntryOut(
@@ -103,6 +104,7 @@ def load_history(
     user: UserRecord = Depends(get_current_user),
     timeline=Depends(_get_timeline),
 ):
+    """The load scores from the last `window_s` seconds, oldest first."""
     scores = timeline.recent_load_scores(window_s=window_s, user_id=user.id)
     return {"scores": scores, "window_seconds": window_s, "count": len(scores)}
 

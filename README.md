@@ -1,77 +1,69 @@
 # Cognitive Load Router
 
-> A local-first cross-application intelligence layer that treats cognitive load as a schedulable system resource and dynamically routes student attention, task difficulty, and interruptions in real time.
+> CLR estimates how mentally loaded a student is while they study, from *how* they work (tab switches, idle time, running their code), never *what* they work on, and routes their attention around it: Pomodoros sized to their load, focus mode, break prompts and the right task next.
+
+- **Web app:** https://pretty-grace-production-e75e9439.up.railway.app
+- **About CLR:** [/about/](https://pretty-grace-production-e75e9439.up.railway.app/about/), the landing page
+- **API:** [/api-docs/](https://pretty-grace-production-e75e9439.up.railway.app/api-docs/), interactive, and [docs/api.md](docs/api.md)
+- **Architecture:** [docs/architecture.md](docs/architecture.md) · **Extensions and sources:** [docs/plugins.md](docs/plugins.md)
+- **What's changed:** [CHANGELOG.md](CHANGELOG.md) · **What's next:** [ROADMAP.md](ROADMAP.md)
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLR Engine (Python)                      │
-│                                                                 │
-│  ┌────────────────┐   ┌────────────────┐   ┌────────────────┐  │
-│  │   Telemetry    │──▶│   Inference    │──▶│    Router      │  │
-│  │   Aggregator   │   │  Load Estimator│   │  Policy Engine │  │
-│  └────────────────┘   └────────────────┘   └────────────────┘  │
-│          ▲                    ▼                     ▼           │
-│  ┌───────┴───────┐   ┌────────────────┐   ┌────────────────┐  │
-│  │   Sources     │   │  CogTimeline   │   │  Action Layer  │  │
-│  │ browser/ide/  │   │  (SQLite)      │   │ focus/notif/   │  │
-│  │ desktop       │   └────────────────┘   │ pomodoro/tasks │  │
-│  └───────────────┘                        └────────────────┘  │
-│                                                                 │
-│  ┌────────────────┐                                            │
-│  │  Auth (JWT)    │  register · login · forgot/reset password  │
-│  └────────────────┘                                            │
-│                                                                 │
-│                    FastAPI  :8765                               │
-└──────────┬──────────────────────────────────────┬──────────────┘
-           │  REST + WebSocket                    │
-  ┌────────▼────────┐                   ┌─────────▼────────┐
-  │ Browser Ext.    │                   │  React Dashboard │
-  │ (Manifest V3)   │                   │  :5173           │
-  └─────────────────┘                   └──────────────────┘
-           │                                      │
-  ┌────────▼────────┐                   ┌─────────▼────────┐
-  │  VSCode Ext.    │                   │  Android App     │
-  │  (TypeScript)   │                   │  (Capacitor 8)   │
-  └─────────────────┘                   └──────────────────┘
+  Sources, each paired with a code      Apps
+  ┌───────────────────────────┐        ┌───────────────────────────┐
+  │ Browser extension         │        │ Web app (React, PWA)      │
+  │ LMS connector             │        │ Android app (Capacitor)   │
+  │ VS Code extension         │        │ iOS app (Capacitor)       │
+  │ Desktop agent             │        └───────────────────────────┘
+  │ This phone (Android)      │
+  └─────────────┬─────────────┘                      │
+                │ telemetry                         │ REST + WebSocket
+                ▼                                   ▼
+  ┌────────────────────────────────────────────────────────────┐
+  │ CLR engine (FastAPI)                                       │
+  │                                                            │
+  │ Telemetry  ─▶  Inference    ─▶  Router  ─▶  Actions        │
+  │ aggregator     load           policy      focus, timers,   │
+  │                estimator      engine      tasks, breaks    │
+  │                                                            │
+  │ One engine per student · accounts · pairing · error log    │
+  └────────────────────────────────────────────────────────────┘
+                              │ SQLAlchemy + Alembic
+                              ▼
+                    Postgres (SQLite when local)
 ```
+
+The engine and the web app run on Railway; GitHub Actions checks every push, builds the Android and iOS apps, checks uptime every 15 minutes and publishes releases. More in [docs/architecture.md](docs/architecture.md).
 
 ## Repository Layout
 
 ```
 .
-├── engine/                  # Python backend
-│   ├── config.py            # Config (env vars or config.json)
-│   ├── main.py              # Entry point (uvicorn)
-│   ├── auth/                # JWT auth — register, login, forgot/reset password
-│   ├── db/                  # SQLite user store + password-reset tokens
-│   ├── inference/           # Load estimator + context classifier
-│   ├── telemetry/           # Aggregator, timeline, source parsers
-│   ├── router/              # Policy engine + task scheduler
-│   ├── actions/             # Focus mode, notifications, pomodoro, tasks
-│   └── api/                 # FastAPI app + routers + schemas
-│
-├── plugins/
-│   ├── browser-extension/   # Chrome/Firefox MV3 extension
-│   └── vscode-extension/    # VSCode extension (TypeScript)
-│
-├── frontend/                # React + Vite dashboard + Android app
-│   ├── src/
-│   │   ├── auth/            # AuthContext — login/register/logout state
-│   │   ├── components/      # LoadGauge, Timeline, TaskQueue, ControlPanel,
-│   │   │                    # LoginPage (incl. forgot/reset password)
-│   │   ├── hooks/           # useCognitiveState, useTimeline
-│   │   ├── api/             # Typed API client (auth, state, timeline, …)
-│   │   └── types/           # Shared TypeScript types
-│   ├── android/             # Capacitor 8 Android project
-│   └── capacitor.config.ts
-│
-├── data/                    # Runtime SQLite DBs (gitignored)
-├── config.json.example      # Configuration template
-└── pyproject.toml
+├── engine/                  # The engine (Python, FastAPI)
+│   ├── api/                 # The app, routers, schemas, error monitoring
+│   ├── auth/                # Accounts: sign-in, refresh, email, rate limits
+│   ├── db/                  # Stores on SQLAlchemy (Postgres or SQLite)
+│   ├── inference/           # Load estimator (bundled ML model or rules), baseline
+│   ├── telemetry/           # Aggregator, timeline, source parsers, desktop agent
+│   ├── router/              # Policy engine and task scheduler
+│   └── actions/             # Focus mode, notifications, Pomodoro, tasks
+├── alembic/                 # Database migrations
+├── frontend/                # The app: React + Vite, and the Capacitor projects
+│   ├── src/                 # Screens, components, live state, API client
+│   ├── public/about/        # The landing page
+│   ├── public/api-docs/     # The interactive API docs and openapi.json
+│   ├── android/             # Android app
+│   └── ios/                 # iOS app
+├── plugins/                 # Browser extension, LMS connector, VS Code extension
+├── store/                   # Google Play and App Store listings and screenshots
+├── scripts/                 # Training, retraining, uptime, releases, checks
+├── tests/                   # Engine tests (pytest)
+├── docs/                    # API, architecture, plugins
+└── .github/workflows/       # CI, Android, iOS, uptime, releases, VS Code publishing
 ```
 
 ## Quick Start
@@ -363,6 +355,27 @@ Then add four repository secrets (GitHub → Settings → Secrets and variables 
 
 The next build's bundle is signed and checked with `jarsigner`. To sign a release build on your own computer instead, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `frontend/android/keystore.properties`, which git ignores. Without a key, release builds come out unsigned. `scripts/check_secrets.py` fails if a signing password or key file is ever committed.
 
+### Monitoring
+
+- **Uptime:** the **Uptime** workflow (`.github/workflows/uptime.yml`) runs `scripts/uptime_check.py` every 15 minutes. It checks the engine's `/health`, the web app, and the desktop agent download, trying each three times. When something is down, or the engine has had more than 5 errors in the last hour, it opens one issue, "CLR is down", which GitHub emails to the repository's watchers. While it stays down the issue's report is updated quietly, and once everything is back the issue is closed. GitHub pauses scheduled workflows in a repository with no activity for 60 days; Actions → Uptime → **Enable workflow** turns it back on. Run it yourself with `python scripts/uptime_check.py`.
+- **Errors:** the engine keeps the last hour of its own failures (requests that ended in a 5xx) and the apps' crash reports in memory (`engine/api/errors.py`) and shows the counts on `/health`, next to the commit Railway deployed. The details are in Railway's logs (search for "Unhandled error" or "App error"). The apps report crashes to `POST /errors` (`frontend/src/lib/errorReports.ts`) with the screen, the error and the version, never the student's data, and show a "Reload" screen instead of a blank page.
+
+### Releases
+
+The engine and the apps share one version, written in five places that `scripts/check_release.py` checks agree on every push: `pyproject.toml`, `VERSION` in `engine/api/app.py`, `frontend/package.json` and its lock file, and `MARKETING_VERSION` in the iOS project. The browser extension, LMS connector and VS Code extension have their own versions.
+
+To make a release:
+
+1. Move what's under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) into a new `## [x.y.z] - YYYY-MM-DD` section.
+2. Change the version in those five places (`python scripts/check_release.py` says which disagree).
+3. Commit, push, then tag and push the tag:
+
+```bash
+git tag v0.4.0 && git push origin v0.4.0
+```
+
+The **Release** workflow checks the tag matches, then publishes a GitHub release with that changelog section as its notes and the downloads attached: the Android app to try on a phone, the browser extension and LMS connector for Chrome and Firefox, the VS Code extension and the desktop agent.
+
 ---
 
 ## Troubleshooting
@@ -417,7 +430,7 @@ pytest tests/test_settings.py -v
 ```
 
 This is expected — `recharts` is a large charting library (~400 kB). The warning does not
-affect functionality for a local-first app. To silence it, raise the limit in
+affect how the app works. To silence it, raise the limit in
 [frontend/vite.config.ts](frontend/vite.config.ts):
 
 ```ts
@@ -456,68 +469,18 @@ The engine falls back to the v1 heuristic estimator until a compatible model exi
 
 ## API Reference
 
-### Auth
+Every route, with its fields and what it answers, is in [docs/api.md](docs/api.md), and interactively at [/api-docs/](https://pretty-grace-production-e75e9439.up.railway.app/api-docs/), where "Try it" sends real requests to the hosted engine. `python scripts/export_openapi.py` writes the description that page reads; CI fails if it falls behind the engine, or if a route is missing from `docs/api.md`.
 
-| Endpoint | Method | Auth | Description |
-|---|---|---|---|
-| `/auth/register` | POST | — | Create account and sign in: access and refresh tokens |
-| `/auth/login` | POST | — | Sign in: access token (15 min) and refresh token |
-| `/auth/refresh` | POST | — | `{"refresh_token"}`: new tokens; 401 once the sign-in has ended |
-| `/auth/logout` | POST | — | `{"refresh_token"}`: sign out here |
-| `/auth/me/sign-ins` | GET | required | Where the student is signed in, with which is this one |
-| `/auth/me/sign-ins/{id}` | DELETE | required | Sign out of one place |
-| `/auth/me/sign-ins/end-others` | POST | required | Sign out everywhere else |
-| `/auth/me` | GET | required | Current user info, with `onboarded_at` and `email_verified_at` |
-| `/auth/me/onboarded` | POST | required | Record that onboarding is finished (on every device) |
-| `/auth/me/export` | GET | required | Everything CLR stores about the student, as a JSON download |
-| `/auth/me/export/timeline.csv` | GET | required | The whole timeline as a CSV download |
-| `/auth/me/delete` | POST | required | `{"password"}`: delete the account and all its data; 403 if the password is wrong |
-| `/auth/me/verify-email/send` | POST | required | Email a new link to confirm the address (5 an hour) |
-| `/auth/verify-email` | POST | — | `{"token"}` from the emailed link: confirms the address; 400 if it no longer works |
-| `/auth/forgot-password` | POST | — | Email a reset link if the address has an account (same answer either way) |
-| `/auth/reset-password/check` | POST | — | `{"token"}`: the account's email and when the link expires; 400 if it no longer works |
-| `/auth/reset-password` | POST | — | Set new password, sign out everywhere else, and sign in |
-| `/health` | GET | — | Engine health + estimator mode |
-
-### Core (all require `Authorization: Bearer <token>`)
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/state` | GET | Current cognitive load snapshot |
-| `/state/ws` | WS | Live state stream (2 s interval) |
-| `/telemetry/event` | POST | Ingest single event |
-| `/telemetry/batch` | POST | Ingest event batch |
-| `/actions/directives` | GET | Active routing directives, and the ones the student paused (paired devices can read them too) |
-| `/actions/directives/{type}/pause` | POST, DELETE | Pause one directive (an hour by default) or end the pause |
-| `/actions/focus` | GET | Focus mode state, with the student's blocked sites |
-| `/actions/focus/start` | POST | Start a focus session |
-| `/actions/focus` | PATCH | Add time to the running session, or switch its tab blocking |
-| `/actions/focus/stop` | POST | End the focus session |
-| `/actions/focus/passes` | POST | Let a blocked site through for 5 minutes (3 per session) |
-| `/actions/focus/passes/{site}` | DELETE | End a pass early |
-| `/actions/tasks` | GET/POST | Task queue |
-| `/actions/tasks/{id}` | PATCH, DELETE | Edit or delete a task |
-| `/actions/tasks/{id}/complete`, `/reopen` | POST | Mark done (kept as history) or put back |
-| `/actions/tasks/completed` | GET | Done tasks, most recent first (`?since=`) |
-| `/actions/tasks/import` | POST | Deadlines from the LMS connector |
-| `/actions/pomodoro` | GET | Pomodoro state (paired devices can read it too) |
-| `/actions/pomodoro/start` | POST | Start adaptive Pomodoro |
-| `/actions/pomodoro/stop` | POST | Stop Pomodoro |
-| `/actions/pomodoro/pause`, `/resume`, `/skip` | POST | Pause or resume the current phase, or end it now |
-| `/actions/pomodoro/break` | POST | Take a break now, with a chosen length |
-| `/actions/sessions` | GET | Focus sessions and Pomodoro runs, newest first (`?since=`) |
-| `/actions/dnd` | GET, POST | Read or set Do Not Disturb (stored per student) |
-| `/timeline` | GET | Query cognitive timeline |
-| `/timeline/load-history` | GET | Rolling load score array |
-| `/timeline/baseline` | GET | The student's usual load from their last 14 days, with thresholds fitted to it |
-| `/timeline/sessions` | GET | Detected work sessions |
-| `/timeline/stats/daily` | GET | Per-day productivity stats, days in the student's time zone (`?tz=`) |
-| `/timeline/stats/hourly` | GET | Focus by local hour, in the student's time zone (`?tz=`) |
-| `/settings` | GET | Read current user settings + defaults |
-| `/settings` | PUT | Update one or more settings (partial patch), including the blocked-sites list |
-| `/feedback` | POST | Send feedback from Help and feedback (5 an hour) |
-| `/check-ins` | POST, GET | "How loaded do you feel?" answers, kept with CLR's estimate then (30 an hour) |
-| `/check-ins/{id}` | DELETE | Undo a check-in |
+| Group | Routes |
+|---|---|
+| Health and errors | `/health`, `/errors` |
+| Accounts | `/auth/*`: register, sign in, refresh, sign-ins, export, delete, email confirmation, password reset |
+| Devices | `/devices/*`: pairing codes and paired sources |
+| Cognitive state | `/state`, and the `/state/ws` WebSocket |
+| Telemetry | `/telemetry/event`, `/telemetry/batch` |
+| Actions | `/actions/*`: directives, focus mode, tasks, Pomodoro, sessions, Do Not Disturb |
+| Timeline | `/timeline/*`: the activity log, load history, baseline, sessions, daily and hourly stats |
+| Settings, check-ins, feedback | `/settings`, `/check-ins`, `/feedback` |
 
 ---
 

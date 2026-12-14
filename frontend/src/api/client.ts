@@ -6,6 +6,8 @@ import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyS
 // In prod (mobile/Railway): requests go directly to the backend — no /api prefix needed.
 const API_ROOT = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 const BASE = API_ROOT || "/api";
+/** Where the engine is: its address, or "/api" through the dev server's proxy. */
+export const API_BASE = BASE;
 
 // ── The sign-in ──────────────────────────────────────────────────────────────
 /* A sign-in is an access token that lasts 15 minutes and a refresh token that

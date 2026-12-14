@@ -76,6 +76,8 @@ def default_limiters() -> Dict[str, RateLimiter]:
         "logout_ip": RateLimiter(120, 15 * 60),
         # Reading the account, listing sign-ins, signing out elsewhere: per account.
         "account_user": RateLimiter(300, 15 * 60),
+        # Crash reports from the apps (engine/api/errors.py): no sign-in needed.
+        "app_error_ip": RateLimiter(30, 60 * 60),
     }
 
 

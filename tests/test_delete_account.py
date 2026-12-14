@@ -160,8 +160,8 @@ class TestApi:
             raise RuntimeError("database down")
 
         monkeypatch.setattr(auth_router, "delete_account", broken)
-        with pytest.raises(RuntimeError):
-            await _delete(client, me)
+        # The engine answers 500 (and counts the error, engine/api/errors.py).
+        assert (await _delete(client, me)).status_code == 500
         assert app.state.users_db.get_by_id(uid) is not None
         assert app.state.engines.get(uid).user_id == uid      # not left closed
         assert (await client.get("/state", headers=me)).status_code == 200

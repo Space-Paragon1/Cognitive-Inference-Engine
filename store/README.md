@@ -43,7 +43,7 @@ not sharing). Nothing is used for ads or sold.
 | App activity → App interactions | Yes: tab and window switches, idle, timers, tasks, load readings | No | App functionality, Analytics (the student's own insights) |
 | App activity → Other user-generated content | Yes: task titles, check-in answers, feedback | Yes | App functionality |
 | App activity → Installed apps / Other actions | Yes, only with This phone on: the name of the app in front and when the screen turns on or off | Yes | App functionality |
-| App info and performance | No | | |
+| App info and performance → Crash logs | Yes: the screen, the error's name and message, the app's version | No | App functionality (fixing problems); not linked to the account |
 | Location, contacts, photos, messages, financial, health | No | | |
 
 **Account deletion URL:** `https://pretty-grace-production-e75e9439.up.railway.app/delete-account`
@@ -82,6 +82,7 @@ for tracking:
 | User Content → Other User Content | Task titles, check-in answers, feedback | App Functionality |
 | Usage Data → Product Interaction | Load readings, timers, focus sessions, events from the sources the student connects | App Functionality, Analytics |
 | Identifiers → User ID | The account id | App Functionality |
+| Diagnostics → Crash Data | The screen, the error's name and message, the app's version (not linked to the student) | App Functionality |
 
 "Data Used to Track You": none. The iOS app has no phone source (Apple doesn't
 let apps read other apps' usage).

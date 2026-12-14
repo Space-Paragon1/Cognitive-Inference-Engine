@@ -10,16 +10,23 @@ import "./styles/global.css";
 import "./mobile.css";
 import { AuthProvider } from "./auth/AuthContext";
 import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { installErrorReports } from "./lib/errorReports";
 
 function boot() {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ErrorBoundary>
     </React.StrictMode>
   );
 }
+
+// Crashes are reported to the engine (lib/errorReports.ts); not while developing.
+if (import.meta.env.PROD) installErrorReports();
 
 // Dev-only mock engine (VITE_MOCK=1 npm run dev); dropped from production builds.
 if (import.meta.env.DEV && import.meta.env.VITE_MOCK === "1") {

@@ -44,8 +44,10 @@
 
 	handle {
 		root * /srv
-		# The app routes with #/ links, so any other path is the app itself.
-		try_files {path} /index.html
+		# The landing page (/about/) and the API docs (/api-docs/) are folders
+		# with an index.html. The app routes with #/ links, so any other path is
+		# the app itself.
+		try_files {path} {path}/index.html /index.html
 		file_server
 	}
 }

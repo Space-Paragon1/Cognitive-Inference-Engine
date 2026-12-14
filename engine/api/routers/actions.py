@@ -263,6 +263,7 @@ def list_sessions(
 
 @router.get("/tasks", response_model=TaskQueueOut)
 def get_tasks(engine: UserEngine = Depends(user_engine)):
+    """The open tasks, in the order the current load suggests, and how long to work next."""
     q = engine.task_queue
     return TaskQueueOut(
         tasks=[TaskOut(**t.__dict__) for t in q.all_tasks()],
@@ -272,6 +273,7 @@ def get_tasks(engine: UserEngine = Depends(user_engine)):
 
 @router.post("/tasks", response_model=TaskOut, status_code=201)
 def add_task(task: TaskIn, engine: UserEngine = Depends(user_engine)):
+    """Add a task to the queue (201). Its difficulty is easy, medium, hard or review."""
     try:
         difficulty = Difficulty(task.difficulty)
     except ValueError:
@@ -402,11 +404,13 @@ def get_pomodoro(engine: UserEngine = Depends(principal_engine)):
 
 @router.post("/pomodoro/stop", response_model=PomodoroStateOut)
 def stop_pomodoro(engine: UserEngine = Depends(user_engine)):
+    """Stop the Pomodoro and go back to idle."""
     return _pomodoro_out(engine.pomodoro.reset())
 
 
 @router.post("/pomodoro/start", response_model=PomodoroStateOut)
 def start_pomodoro(engine: UserEngine = Depends(user_engine)):
+    """Start a focus phase, its length chosen from the current load."""
     load = engine.aggregator.current_state()["load_score"]
     return _pomodoro_out(engine.pomodoro.start_work(load))
 
@@ -436,6 +440,7 @@ def pause_pomodoro(engine: UserEngine = Depends(user_engine)):
 
 @router.post("/pomodoro/resume", response_model=PomodoroStateOut)
 def resume_pomodoro(engine: UserEngine = Depends(user_engine)):
+    """Resume a paused Pomodoro where it left off."""
     _running(engine)
     return _pomodoro_out(engine.pomodoro.resume())
 

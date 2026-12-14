@@ -1,0 +1,83 @@
+# A GitHub release for each version tag. Pushing v0.4.0 (made as the README's
+# "Releases" section says) checks that the tag matches the version everywhere
+# and that CHANGELOG.md has its entry, then publishes a release with that
+# entry as its notes and the downloads attached:
+#
+#   - the Android app to try on a phone (a debug APK; the store build is the
+#     App Bundle from the Android workflow)
+#   - the browser extension and LMS connector for Chrome and Firefox
+#   - the VS Code extension (.vsix)
+#   - the desktop agent
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag matches the version, and the changelog has its entry
+        run: |
+          python3 scripts/check_release.py --tag "$GITHUB_REF_NAME"
+          python3 scripts/check_release.py --tag "$GITHUB_REF_NAME" --notes > notes.md
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Browser extension and LMS connector for Chrome and Firefox
+        run: node plugins/scripts/package-browser.mjs
+
+      - name: VS Code extension
+        working-directory: plugins/vscode-extension
+        run: |
+          npm ci --ignore-scripts
+          npm run package
+
+      - name: Web app build for the Android app
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://cognitive-inference-engine-production.up.railway.app
+        run: |
+          npm ci
+          npx vite build
+          npx cap sync android
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+          cache-dependency-path: |
+            frontend/android/**/*.gradle*
+            frontend/android/**/gradle-wrapper.properties
+
+      - name: Android app
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir out
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk "out/clr-$version-android.apk"
+          cp plugins/dist/*.zip out/
+          cp plugins/vscode-extension/clr-vscode.vsix "out/clr-vscode-$version.vsix"
+          cp frontend/public/downloads/clr-desktop-agent.py out/
+          ls -l out
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --title "CLR $version" \
+            --notes-file notes.md \
+            --verify-tag

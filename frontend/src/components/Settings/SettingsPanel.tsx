@@ -679,6 +679,7 @@ export function HelpSection({ variant }: { variant: Variant }) {
   return (
     <Section id="help" variant={variant} title="Help and feedback" desc="How CLR works, and a way to tell us about a problem or an idea.">
       <HelpAndFeedback />
+      <p className={styles.version}>CLR {__APP_VERSION__}</p>
     </Section>
   );
 }

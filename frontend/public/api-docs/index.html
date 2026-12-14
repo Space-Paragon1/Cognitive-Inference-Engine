@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CLR engine API</title>
+    <meta name="description" content="Every route of the Cognitive Load Router engine, with a way to try each one against the hosted engine." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site/site.css" />
+    <link rel="stylesheet" href="/api-docs/api-docs.css" />
+    <script src="/api-docs/api-docs.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href="/about/"><img src="/icons/icon-192.png" alt="" /><span>Cognitive Load Router</span></a>
+        <nav aria-label="Site">
+          <a href="/about/">About</a>
+          <a href="/api-docs/" aria-current="page">API</a>
+          <a href="/">Open the app</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="wrap docs">
+      <aside class="toc" aria-label="Routes">
+        <label class="filter">
+          <span>Find a route</span>
+          <input id="filter" type="search" placeholder="tasks, pomodoro, /auth…" autocomplete="off" />
+        </label>
+        <nav id="toc"></nav>
+      </aside>
+
+      <main id="main">
+        <h1>CLR engine API</h1>
+        <p id="intro" class="lead">Loading the API description…</p>
+
+        <section class="setup" aria-labelledby="setup-title">
+          <h2 id="setup-title">Try it</h2>
+          <p>
+            "Try it" on each route sends a real request to <code id="engine">the hosted engine</code>.
+            Routes marked <span class="lock">Sign-in</span> need an access token: try
+            <a href="#op-login_auth_login_post">POST /auth/login</a> with your CLR account and its token is filled in here.
+            It stays in this page only and is gone when you close it.
+          </p>
+          <label class="token">
+            <span>Access token</span>
+            <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a token, or sign in below" />
+          </label>
+        </section>
+
+        <div id="ops"></div>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <div class="wrap">
+        <span>Cognitive Load Router</span>
+        <a href="https://github.com/Space-Paragon1/Cognitive-Inference-Engine/blob/main/docs/api.md">The API guide</a>
+        <a href="/api-docs/openapi.json">openapi.json</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </div>
+    </footer>
+  </body>
+</html>

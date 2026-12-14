@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from ..auth.email import describe as describe_outbox
 from ..auth.email import outbox_from_env
@@ -34,10 +36,11 @@ from ..inference.ml_estimator import _MODEL_PATH, load_bundled_model
 from ..runtime import EngineRegistry
 from ..settings import SettingsStore
 from ..telemetry.timeline import CognitiveTimeline
+from .errors import ErrorLog, route_of
 
 log = logging.getLogger(__name__)
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 _EVICT_EVERY_S = 60.0
 _RETENTION_EVERY_S = 3600.0
@@ -202,6 +205,24 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if docs else None,
     )
 
+    app.state.errors = ErrorLog()
+
+    # Registered before the security headers and CORS, so they wrap it and the
+    # 500 it answers with still reaches the app.
+    @app.middleware("http")
+    async def record_errors(request: Request, call_next):
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            request.app.state.errors.record("engine", route_of(request), type(exc).__name__)
+            log.exception("Unhandled error in %s", route_of(request))
+            return JSONResponse({"detail": "Internal server error"}, status_code=500)
+        if response.status_code >= 500:
+            request.app.state.errors.record(
+                "engine", route_of(request), f"HTTP {response.status_code}"
+            )
+        return response
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
@@ -220,6 +241,7 @@ def create_app() -> FastAPI:
     )
 
     from ..auth.router import router as auth_router
+    from .errors import router as errors_router
     from .routers import (
         actions,
         check_ins,
@@ -240,9 +262,11 @@ def create_app() -> FastAPI:
     app.include_router(settings.router)
     app.include_router(feedback.router)
     app.include_router(check_ins.router)
+    app.include_router(errors_router)
 
-    @app.get("/health")
+    @app.get("/health", tags=["health"])
     def health(request: Request):
+        """Is the engine up: its version, estimator, deployed commit and recent errors."""
         estimator = "ml" if load_bundled_model(_MODEL_PATH) is not None else "v1"
         registry = getattr(request.app.state, "engines", None)
         return {
@@ -250,6 +274,10 @@ def create_app() -> FastAPI:
             "version": VERSION,
             "estimator": estimator,
             "active_engines": len(registry) if registry is not None else 0,
+            # The commit Railway deployed, so a rolled-back engine is easy to spot.
+            "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")[:7] or None,
+            # Errors in the last hour, from the engine and from the apps' reports.
+            "errors_last_hour": request.app.state.errors.summary(),
         }
 
     return app

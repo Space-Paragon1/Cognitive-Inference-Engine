@@ -22,6 +22,8 @@ const proxyConfig = {
     Other font alphabets are saved the first time they are used. */
 function isShell(file: string) {
   if (file === "sw.js" || file.endsWith(".map")) return false;
+  // The landing page and API docs are pages of their own, not part of the app.
+  if (/^(about|api-docs|site)\//.test(file)) return false;
   return (
     file === "index.html" ||
     file === "manifest.webmanifest" ||
@@ -68,8 +70,12 @@ function serviceWorker(): Plugin {
   };
 }
 
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
 export default defineConfig({
   plugins: [react(), serviceWorker()],
+  // The release version (package.json), shown in Settings and sent with crash reports.
+  define: { __APP_VERSION__: JSON.stringify(version) },
   server: {
     port: 5173,
     proxy: proxyConfig,

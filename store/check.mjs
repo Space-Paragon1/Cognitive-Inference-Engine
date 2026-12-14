@@ -77,6 +77,15 @@ if (count("google-play/phone-") < 2 || count("google-play/phone-") > 8) fail("Go
 if (count("app-store/iphone-6.9-") < 1 || count("app-store/iphone-6.9-") > 10) fail("App Store Connect takes 1 to 10 iPhone screenshots");
 if (!count("google-play/feature-graphic")) fail("Google Play needs a feature graphic (1024×500)");
 
+// The landing page shows the Play screenshots; its copies must be the same files.
+for (let n = 1; n <= 4; n++) {
+  const copy = join(dir, "..", "frontend/public/about/screens", `phone-${n}.png`);
+  const original = join(dir, `google-play/phone-${n}.png`);
+  if (!existsSync(copy) || !readFileSync(copy).equals(readFileSync(original))) {
+    fail(`frontend/public/about/screens/phone-${n}.png differs from store/google-play/phone-${n}.png. Run node store/make-images.mjs`);
+  }
+}
+
 if (failures) {
   console.error(`\n${failures} problem(s) with the store listings`);
   process.exit(1);

@@ -73,12 +73,14 @@ def list_devices(
     user: UserRecord = Depends(get_current_user),
     devices: DevicesDB = Depends(_devices),
 ):
+    """The student's paired sources (extensions, the desktop agent, the phone), newest first."""
     enforce(request, "account_user", str(user.id))
     return [_out(d) for d in devices.list_for_user(user.id)]
 
 
 @router.get("/whoami", response_model=WhoAmIOut)
 def whoami(request: Request, principal: Principal = Depends(get_principal)):
+    """Whose account a token is for, and which paired device if it is a device token."""
     enforce(request, "account_user", str(principal.user.id))
     return WhoAmIOut(
         user_email=principal.user.email,
@@ -92,6 +94,7 @@ def unpair_self(
     principal: Principal = Depends(get_principal),
     devices: DevicesDB = Depends(_devices),
 ):
+    """A paired source disconnects itself; its token stops working. 400 for a sign-in token."""
     enforce(request, "account_user", str(principal.user.id))
     if principal.device is None:
         raise HTTPException(status_code=400, detail="Not a device token")
@@ -106,6 +109,7 @@ def revoke_device(
     user: UserRecord = Depends(get_current_user),
     devices: DevicesDB = Depends(_devices),
 ):
+    """Disconnect one of the student's paired sources; its token stops working straight away."""
     enforce(request, "account_user", str(user.id))
     if not devices.revoke(user.id, device_id):
         raise HTTPException(status_code=404, detail="Device not found")

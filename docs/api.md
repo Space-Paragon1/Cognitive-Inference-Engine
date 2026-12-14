@@ -1,17 +1,101 @@
 # API Reference
 
-Base URL: `http://127.0.0.1:8765` (local only, never exposed externally)
+Base URL: `https://cognitive-inference-engine-production.up.railway.app` (the hosted engine), or `http://127.0.0.1:8765` when you run it yourself.
 
-Interactive docs: `http://127.0.0.1:8765/docs` (Swagger UI, auto-generated)
+Interactive docs: [`/api-docs/`](https://pretty-grace-production-e75e9439.up.railway.app/api-docs/) on the web app lists every route with its fields, and "Try it" sends real requests to the hosted engine. It reads `frontend/public/api-docs/openapi.json`, which `python scripts/export_openapi.py` writes from the engine (CI fails if it's out of date). A local engine also serves Swagger UI at `http://127.0.0.1:8765/docs`; the hosted one doesn't.
+
+Most routes need a sign-in: `POST /auth/login` (below) gives an access token, sent as `Authorization: Bearer <token>`. Paired sources (the extensions, the desktop agent) send their device token the same way.
 
 ---
 
 ## Health
 
 ### `GET /health`
+
+No sign-in. The uptime check (`scripts/uptime_check.py`) reads it every 15 minutes.
+
 ```json
-{ "status": "ok", "version": "0.1.0" }
+{
+  "status": "ok",
+  "version": "0.4.0",
+  "estimator": "ml",
+  "active_engines": 3,
+  "commit": "fc71c31",
+  "errors_last_hour": { "engine": 0, "apps": 2 }
+}
 ```
+
+| Field | Description |
+|---|---|
+| `estimator` | `ml` with the bundled model, `v1` with the rule-based estimator |
+| `active_engines` | Students with a live engine in memory |
+| `commit` | The commit Railway deployed (`null` when not on Railway) |
+| `errors_last_hour` | The engine's own failures (requests that ended in a 5xx) and the apps' crash reports, kept in memory for an hour |
+
+### `POST /errors`
+
+An app reports a crash (`frontend/src/lib/errorReports.ts`). No sign-in, since an app can fail before or during sign-in; 30 an hour per address. Answers 204. Nothing is saved: the report is counted on `/health` for an hour and written to the log.
+
+```json
+{ "source": "web", "where": "tasks", "kind": "TypeError", "message": "x is undefined", "version": "0.4.0" }
+```
+
+`source` is `web`, `android`, `ios`, `extension`, `vscode` or `desktop` (anything else counts as `web`). `where` is the screen, without ids; the app blanks email addresses and links in `message`.
+
+---
+
+## Accounts
+
+| Endpoint | Method | Sign-in | Description |
+|---|---|---|---|
+| `/auth/register` | POST | — | `{"email", "password"}`: create the account, email a confirmation link, and sign in (access and refresh tokens) |
+| `/auth/login` | POST | — | `{"email", "password"}`: an access token (15 minutes) and a refresh token that keeps the sign-in going |
+| `/auth/refresh` | POST | — | `{"refresh_token"}`: new tokens. The refresh token changes each time; the one just replaced works for 30 more seconds, and using it after that ends the sign-in. 401 once the sign-in has ended |
+| `/auth/logout` | POST | — | `{"refresh_token"}`: sign out here. Its access token stops working too |
+| `/auth/me` | GET | required | The account, with `onboarded_at` and `email_verified_at` |
+| `/auth/me/onboarded` | POST | required | Record that onboarding is finished, so no device shows it again |
+| `/auth/me/sign-ins` | GET | required | Where the student is signed in, most recently used first, marking this one |
+| `/auth/me/sign-ins/{id}` | DELETE | required | Sign out of one place |
+| `/auth/me/sign-ins/end-others` | POST | required | Sign out everywhere else; paired sources stay connected (see Devices) |
+| `/auth/me/export` | GET | required | Everything CLR stores about the student, as one JSON file (10 an hour) |
+| `/auth/me/export/timeline.csv` | GET | required | The whole timeline as CSV (counts towards the same limit) |
+| `/auth/me/delete` | POST | required | `{"password"}`: delete the account and everything stored about it; 403 if the password is wrong |
+| `/auth/me/verify-email/send` | POST | required | Email a new confirmation link (5 an hour) |
+| `/auth/verify-email` | POST | — | `{"token"}` from the emailed link: confirm the address; 400 if the link no longer works |
+| `/auth/forgot-password` | POST | — | `{"email"}`: email a reset link if the account exists. The answer is the same either way |
+| `/auth/reset-password/check` | POST | — | `{"token"}`: which account the link is for and until when it works |
+| `/auth/reset-password` | POST | — | `{"token", "new_password"}`: set the password, end every sign-in, and sign in here |
+
+Sign-in, reset, delete and export attempts are rate limited per address and account (429 with `Retry-After`).
+
+---
+
+## Devices
+
+Paired sources: the browser extension, LMS connector, VS Code extension and desktop agent. The app makes a code; the source claims it for a long-lived device token, which it sends as `Authorization: Bearer <device token>`. Device tokens can send telemetry and read the state, timer and directives, but not the account.
+
+| Endpoint | Method | Sign-in | Description |
+|---|---|---|---|
+| `/devices/pairing-code` | POST | student | A single-use code like `K7QM-9TXR` (201), replacing any older one |
+| `/devices/claim` | POST | — | `{"code", "name", "kind"}`, where `kind` is `browser`, `ide`, `desktop`, `lms` or `other`: a device token (shown only once), the device and the account's email (201) |
+| `/devices` | GET | student | The student's paired sources, newest first |
+| `/devices/{id}` | DELETE | student | Disconnect one; its token stops working straight away (404 if it isn't theirs) |
+| `/devices/whoami` | GET | either | Whose account a token is for, and which device if it is a device token |
+| `/devices/self` | DELETE | device | A source disconnects itself (400 for a student's sign-in token) |
+
+---
+
+## Feedback
+
+### `POST /feedback`
+
+Help and feedback in the app. Signed-in students only (paired devices get 403); 5 an hour.
+
+```json
+{ "kind": "problem", "message": "The timer froze after a break.", "may_contact": true, "client": "android" }
+```
+
+`kind` is `problem`, `idea` or `other`; `client` is `web`, `android` or `ios`. Answers 201.
 
 ---
 
@@ -47,10 +131,11 @@ Returns the current cognitive load snapshot.
 
 ### `WS /state/ws`
 
-WebSocket stream. Pushes the same JSON shape as `GET /state` every 2 seconds. The React dashboard uses this for live updates.
+WebSocket stream. Pushes the same JSON shape as `GET /state` every 2 seconds. The app uses this for live updates. The first message must sign in; the socket closes with 4001 if the token is missing or wrong, or once the sign-in is signed out.
 
 ```js
-const ws = new WebSocket("ws://127.0.0.1:8765/state/ws");
+const ws = new WebSocket("wss://cognitive-inference-engine-production.up.railway.app/state/ws");
+ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token }));
 ws.onmessage = (e) => console.log(JSON.parse(e.data));
 ```
 
@@ -414,6 +499,10 @@ Typing and scrolling aren't kept (they're continuous, and their effect shows in
 the load). A student's log takes at most 120 events a minute. Source events are
 deleted after 30 days (`source_events_keep_days`; 0 keeps them); inference
 ticks older than 7 days are thinned to one a minute.
+
+### `GET /timeline/sessions`
+
+Work sessions in a time range: a session ends when there is a gap of more than `gap_minutes` between readings (the student's setting if not given). Query: `since`, `until` (epoch seconds), `gap_minutes`.
 
 ### `GET /timeline/load-history`
 

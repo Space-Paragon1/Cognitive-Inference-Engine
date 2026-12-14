@@ -83,6 +83,11 @@ export function PrivacyPolicy() {
           To limit repeated sign-in, reset, delete and feedback attempts, CLR holds your IP address or email in memory for up to an hour, never in its database. Our hosting provider's logs record requests to CLR (like the IP address, time and page asked for) to keep the service running and safe.
         </p>
 
+        <h3>When the app fails</h3>
+        <p>
+          If the app crashes, it tells CLR which screen it was on, the error's name and message (with any email address or link blanked), which app and version it was, and when. It doesn't say who you are. CLR counts these in memory for an hour to notice problems, and our hosting provider's logs keep the report like any other request.
+        </p>
+
         <h3>On your device</h3>
         <p>The app keeps your sign-in and a few preferences, like your theme and task order, in your browser's or phone's storage. CLR uses no cookies.</p>
       </Section>

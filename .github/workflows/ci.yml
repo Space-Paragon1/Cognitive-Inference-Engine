@@ -38,6 +38,9 @@ jobs:
       - name: Tests
         run: pytest -q
 
+      - name: One version for the engine and apps, with a changelog entry
+        run: python scripts/check_release.py
+
       - name: No known vulnerabilities in the engine's packages
         # Audits what the step above installed (the engine's requirements and the
         # test tools) against the Python Packaging Advisory Database.
@@ -122,6 +125,14 @@ jobs:
           curl -fs http://localhost:8080/manifest.webmanifest | grep -q '"short_name": "CLR"'
           curl -fs http://localhost:8080/sw.js | grep -q "const SHELL = \["
           curl -fs http://localhost:8080/icons/icon-512.png -o /dev/null
+          # The landing page and the API docs, with or without the last slash.
+          curl -fs http://localhost:8080/about/ | grep -q "Study with your brain, not against it."
+          curl -fsL http://localhost:8080/about | grep -q "Study with your brain, not against it."
+          curl -fs http://localhost:8080/about/screens/phone-1.png -o /dev/null
+          curl -fs http://localhost:8080/api-docs/ | grep -q "<title>CLR engine API</title>"
+          curl -fsL http://localhost:8080/api-docs | grep -q "<title>CLR engine API</title>"
+          curl -fs http://localhost:8080/api-docs/openapi.json | grep -q '"openapi"'
+          curl -fs http://localhost:8080/api-docs/api-docs.js | grep -q "openapi.json"
 
       - name: Caching and security headers
         run: |

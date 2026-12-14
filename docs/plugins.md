@@ -230,10 +230,13 @@ To test the full stack without any plugins installed:
 # Terminal 1: start engine
 python start.py
 
-# Terminal 2: simulate telemetry
+# Terminal 2: simulate telemetry, signed in as a test account
+export CLR_TOKEN=$(curl -s -X POST http://127.0.0.1:8765/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "you@example.com", "password": "your test password"}' | python -c 'import sys, json; print(json.load(sys.stdin)["access_token"])')
 python scripts/simulate.py                   # cycle all scenarios
 python scripts/simulate.py --scenario stuck  # specific scenario
 python scripts/simulate.py --loop --speed 2  # fast infinite loop
 ```
 
-Open the dashboard at `http://localhost:5173` to watch the load gauge and timeline respond in real time.
+Make the test account in the app first. Access tokens last 15 minutes, so sign in again for a longer run. Open the app at `http://localhost:5173`, signed in as the same account, to watch the load gauge and timeline respond in real time.

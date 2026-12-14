@@ -244,7 +244,11 @@ try {
   await app();
   featureGraphic();
   writeFileSync(join(store, "images.json"), JSON.stringify({ note: "Made by store/make-images.mjs; checked by store/check.mjs.", images: listed }, null, 2) + "\n");
-  console.log(`Wrote ${listed.length} store images to store/`);
+  // The landing page (frontend/public/about/) shows the same phone screenshots.
+  const screens = join(root, "frontend/public/about/screens");
+  mkdirSync(screens, { recursive: true });
+  for (let n = 1; n <= 4; n++) copyFileSync(join(store, `google-play/phone-${n}.png`), join(screens, `phone-${n}.png`));
+  console.log(`Wrote ${listed.length} store images to store/, and the landing page's screenshots`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

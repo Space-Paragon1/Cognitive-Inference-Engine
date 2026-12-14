@@ -385,3 +385,9 @@
   gap: var(--space-5, 16px);
   flex-wrap: wrap;
 }
+
+.version {
+  margin: var(--space-4) 0 0;
+  color: var(--ink-subtle);
+  font-size: var(--text-caption);
+}

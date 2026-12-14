@@ -1,0 +1,4963 @@
+{
+  "components": {
+    "schemas": {
+      "ActionDirectiveOut": {
+        "properties": {
+          "action_type": {
+            "title": "Action Type",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the student paused it: when the pause ends (epoch s)",
+            "title": "Paused Until"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_type",
+          "priority",
+          "reason"
+        ],
+        "title": "ActionDirectiveOut",
+        "type": "object"
+      },
+      "ActiveActionsOut": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "directives": {
+            "items": {
+              "$ref": "#/components/schemas/ActionDirectiveOut"
+            },
+            "title": "Directives",
+            "type": "array"
+          },
+          "load_score": {
+            "title": "Load Score",
+            "type": "number"
+          },
+          "paused": {
+            "description": "Directives that apply now but the student paused",
+            "items": {
+              "$ref": "#/components/schemas/ActionDirectiveOut"
+            },
+            "title": "Paused",
+            "type": "array"
+          }
+        },
+        "required": [
+          "directives",
+          "load_score",
+          "context"
+        ],
+        "title": "ActiveActionsOut",
+        "type": "object"
+      },
+      "AppErrorReport": {
+        "properties": {
+          "kind": {
+            "description": "The error's name, e.g. \"TypeError\"",
+            "maxLength": 100,
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "description": "The error's message",
+            "maxLength": 300,
+            "title": "Message",
+            "type": "string"
+          },
+          "source": {
+            "description": "Which app: one of web, android, ios, extension, vscode, desktop",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "description": "The app's version",
+            "maxLength": 40,
+            "title": "Version",
+            "type": "string"
+          },
+          "where": {
+            "default": "",
+            "description": "The screen or part of the app",
+            "maxLength": 100,
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "kind"
+        ],
+        "title": "AppErrorReport",
+        "type": "object"
+      },
+      "BaselineOut": {
+        "properties": {
+          "days": {
+            "description": "24-hour stretches in the window with readings",
+            "title": "Days",
+            "type": "integer"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "75th percentile of minute loads",
+            "title": "High"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "25th percentile of minute loads",
+            "title": "Low"
+          },
+          "minutes": {
+            "description": "Observed minutes in the window",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "needed_days": {
+            "title": "Needed Days",
+            "type": "integer"
+          },
+          "needed_minutes": {
+            "title": "Needed Minutes",
+            "type": "integer"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "90th percentile of minute loads",
+            "title": "P90"
+          },
+          "ready": {
+            "description": "Enough history for a baseline (2 h over 3 days)",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "suggested_thresholds": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "high_load_threshold and fatigue_threshold fitted to the student",
+            "title": "Suggested Thresholds"
+          },
+          "usual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median minute load",
+            "title": "Usual"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ready",
+          "window_days",
+          "minutes",
+          "days",
+          "needed_minutes",
+          "needed_days"
+        ],
+        "title": "BaselineOut",
+        "type": "object"
+      },
+      "BreakRequest": {
+        "properties": {
+          "long": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A long break. Left out: long when minutes reaches the long-break length",
+            "title": "Long"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its length; the student's short or long break if left out",
+            "title": "Minutes"
+          }
+        },
+        "title": "BreakRequest",
+        "type": "object"
+      },
+      "CheckInIn": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "web",
+                  "android",
+                  "ios"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "felt": {
+            "description": "1 very light, 2 light, 3 steady, 4 heavy, 5 overloaded",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Felt",
+            "type": "integer"
+          },
+          "prompted": {
+            "default": false,
+            "description": "The app asked (true), or the student checked in on their own",
+            "title": "Prompted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "felt"
+        ],
+        "title": "CheckInIn",
+        "type": "object"
+      },
+      "CheckInOut": {
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "felt": {
+            "title": "Felt",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "load_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CLR's estimate then; null if it had no reading",
+            "title": "Load Score"
+          },
+          "prompted": {
+            "title": "Prompted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "felt",
+          "prompted"
+        ],
+        "title": "CheckInOut",
+        "type": "object"
+      },
+      "CheckInsOut": {
+        "properties": {
+          "check_ins": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/CheckInOut"
+            },
+            "title": "Check Ins",
+            "type": "array"
+          },
+          "total": {
+            "description": "All the student's check-ins",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "check_ins",
+          "total"
+        ],
+        "title": "CheckInsOut",
+        "type": "object"
+      },
+      "CognitiveStateOut": {
+        "properties": {
+          "active": {
+            "default": false,
+            "description": "True if any telemetry arrived inside the inference window",
+            "title": "Active",
+            "type": "boolean"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/LoadBreakdown"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "estimator": {
+            "default": "v1",
+            "description": "ml | v1",
+            "title": "Estimator",
+            "type": "string"
+          },
+          "load_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Load Score",
+            "type": "number"
+          },
+          "sources": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Unix time each telemetry source (browser, ide, ...) was last heard from",
+            "title": "Sources",
+            "type": "object"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "number"
+          }
+        },
+        "required": [
+          "load_score",
+          "context",
+          "confidence",
+          "breakdown",
+          "timestamp"
+        ],
+        "title": "CognitiveStateOut",
+        "type": "object"
+      },
+      "CompletedTasksOut": {
+        "properties": {
+          "tasks": {
+            "description": "Most recently done first",
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks"
+        ],
+        "title": "CompletedTasksOut",
+        "type": "object"
+      },
+      "DailyStatsOut": {
+        "properties": {
+          "avg_load_score": {
+            "title": "Avg Load Score",
+            "type": "number"
+          },
+          "context_distribution": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Context Distribution",
+            "type": "object"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "focus_minutes": {
+            "title": "Focus Minutes",
+            "type": "number"
+          },
+          "peak_load_score": {
+            "title": "Peak Load Score",
+            "type": "number"
+          },
+          "session_count": {
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "tick_count": {
+            "title": "Tick Count",
+            "type": "integer"
+          },
+          "total_session_minutes": {
+            "title": "Total Session Minutes",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "tick_count",
+          "session_count",
+          "avg_load_score",
+          "peak_load_score",
+          "total_session_minutes",
+          "focus_minutes",
+          "context_distribution"
+        ],
+        "title": "DailyStatsOut",
+        "type": "object"
+      },
+      "DeadlineIn": {
+        "description": "One assignment, quiz or discussion from the student's LMS.",
+        "properties": {
+          "course": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The course name, kept as a tag",
+            "title": "Course"
+          },
+          "due_at": {
+            "description": "When it is due (epoch seconds)",
+            "title": "Due At",
+            "type": "number"
+          },
+          "id": {
+            "description": "Stable id from the connector, starting with lms-: importing again updates it",
+            "pattern": "^lms-[a-z0-9][a-z0-9-]{0,120}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "assignment",
+            "enum": [
+              "assignment",
+              "quiz",
+              "exam",
+              "discussion"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The assignment page (http or https)",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "due_at"
+        ],
+        "title": "DeadlineIn",
+        "type": "object"
+      },
+      "DeadlinesImportOut": {
+        "properties": {
+          "added": {
+            "description": "New tasks put in the queue",
+            "title": "Added",
+            "type": "integer"
+          },
+          "updated": {
+            "description": "Tasks already here whose title, due date or link were refreshed",
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "updated"
+        ],
+        "title": "DeadlinesImportOut",
+        "type": "object"
+      },
+      "DeadlinesIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeadlineIn"
+            },
+            "maxItems": 200,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DeadlinesIn",
+        "type": "object"
+      },
+      "DeleteAccountRequest": {
+        "description": "The password again, so a token alone can't delete an account.",
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountRequest",
+        "type": "object"
+      },
+      "DeviceClaimIn": {
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "description": "browser | ide | desktop | lms | other",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "e.g. 'Chrome on MacBook'",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "title": "DeviceClaimIn",
+        "type": "object"
+      },
+      "DeviceClaimOut": {
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/DeviceOut"
+          },
+          "device_token": {
+            "description": "Store this; it is only shown once",
+            "title": "Device Token",
+            "type": "string"
+          },
+          "user_email": {
+            "title": "User Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_token",
+          "device",
+          "user_email"
+        ],
+        "title": "DeviceClaimOut",
+        "type": "object"
+      },
+      "DeviceOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "created_at",
+          "last_seen_at"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
+      "DirectivePauseIn": {
+        "properties": {
+          "minutes": {
+            "default": 60,
+            "description": "How long to pause it",
+            "maximum": 480.0,
+            "minimum": 5.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "DirectivePauseIn",
+        "type": "object"
+      },
+      "DirectivePauseOut": {
+        "properties": {
+          "action_type": {
+            "title": "Action Type",
+            "type": "string"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None once it is resumed",
+            "title": "Paused Until"
+          }
+        },
+        "required": [
+          "action_type"
+        ],
+        "title": "DirectivePauseOut",
+        "type": "object"
+      },
+      "DnDOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "ok": {
+            "description": "True when the computer's own setting changed too",
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "ok"
+        ],
+        "title": "DnDOut",
+        "type": "object"
+      },
+      "DnDRequest": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "DnDRequest",
+        "type": "object"
+      },
+      "DnDStateOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "DnDStateOut",
+        "type": "object"
+      },
+      "FeedbackIn": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "web",
+                  "android",
+                  "ios"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "kind": {
+            "default": "other",
+            "enum": [
+              "problem",
+              "idea",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "may_contact": {
+            "default": false,
+            "title": "May Contact",
+            "type": "boolean"
+          },
+          "message": {
+            "maxLength": 2000,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "FeedbackIn",
+        "type": "object"
+      },
+      "FocusModePatch": {
+        "description": "A change to the running focus session. Only the fields sent change.",
+        "properties": {
+          "add_minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time to add",
+            "title": "Add Minutes"
+          },
+          "block_tabs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Tabs"
+          }
+        },
+        "title": "FocusModePatch",
+        "type": "object"
+      },
+      "FocusModeRequest": {
+        "properties": {
+          "block_tabs": {
+            "default": true,
+            "title": "Block Tabs",
+            "type": "boolean"
+          },
+          "duration_minutes": {
+            "default": 25,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "FocusModeRequest",
+        "type": "object"
+      },
+      "FocusModeStateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "added_minutes": {
+            "default": 0,
+            "title": "Added Minutes",
+            "type": "integer"
+          },
+          "block_tabs": {
+            "title": "Block Tabs",
+            "type": "boolean"
+          },
+          "blocked_sites": {
+            "description": "The student's distracting sites, covered while block_tabs is on",
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked Sites",
+            "type": "array"
+          },
+          "duration_minutes": {
+            "description": "The session's length, with any time added",
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "elapsed_minutes": {
+            "title": "Elapsed Minutes",
+            "type": "number"
+          },
+          "passes": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Passes still running: site -> when the pass ends (epoch s)",
+            "title": "Passes",
+            "type": "object"
+          },
+          "passes_left": {
+            "default": 3,
+            "title": "Passes Left",
+            "type": "integer"
+          },
+          "passes_used": {
+            "default": 0,
+            "title": "Passes Used",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The session's id; the same while it is extended or changed",
+            "title": "Session Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the session started (epoch s)",
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "active",
+          "elapsed_minutes",
+          "duration_minutes",
+          "block_tabs",
+          "reason"
+        ],
+        "title": "FocusModeStateOut",
+        "type": "object"
+      },
+      "FocusPassIn": {
+        "properties": {
+          "site": {
+            "description": "The blocked site, e.g. reddit.com",
+            "maxLength": 300,
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "title": "FocusPassIn",
+        "type": "object"
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ForgotPasswordRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HourlyStatsOut": {
+        "properties": {
+          "avg_load_score": {
+            "title": "Avg Load Score",
+            "type": "number"
+          },
+          "date": {
+            "description": "Local date, YYYY-MM-DD, in the requested time zone",
+            "title": "Date",
+            "type": "string"
+          },
+          "focus_minutes": {
+            "description": "Of those, minutes in deep focus",
+            "title": "Focus Minutes",
+            "type": "number"
+          },
+          "hour": {
+            "description": "Local hour, 0-23",
+            "title": "Hour",
+            "type": "integer"
+          },
+          "minutes": {
+            "description": "Minutes observed in this hour",
+            "title": "Minutes",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "hour",
+          "minutes",
+          "focus_minutes",
+          "avg_load_score"
+        ],
+        "title": "HourlyStatsOut",
+        "type": "object"
+      },
+      "LoadBreakdown": {
+        "properties": {
+          "extraneous": {
+            "title": "Extraneous",
+            "type": "number"
+          },
+          "germane": {
+            "title": "Germane",
+            "type": "number"
+          },
+          "intrinsic": {
+            "title": "Intrinsic",
+            "type": "number"
+          }
+        },
+        "required": [
+          "intrinsic",
+          "extraneous",
+          "germane"
+        ],
+        "title": "LoadBreakdown",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "web",
+                  "android",
+                  "ios"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "PairingCodeOut": {
+        "properties": {
+          "code": {
+            "description": "Show this to the user; e.g. K7QM-9TXR",
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "PairingCodeOut",
+        "type": "object"
+      },
+      "PomodoroStateOut": {
+        "properties": {
+          "duration_seconds": {
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "elapsed_seconds": {
+            "title": "Elapsed Seconds",
+            "type": "number"
+          },
+          "paused": {
+            "default": false,
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "remaining_seconds": {
+            "title": "Remaining Seconds",
+            "type": "number"
+          },
+          "sessions_completed": {
+            "title": "Sessions Completed",
+            "type": "integer"
+          },
+          "standalone": {
+            "default": false,
+            "description": "A break taken with no Pomodoro running; the timer goes idle after it",
+            "title": "Standalone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phase",
+          "elapsed_seconds",
+          "remaining_seconds",
+          "sessions_completed",
+          "duration_seconds"
+        ],
+        "title": "PomodoroStateOut",
+        "type": "object"
+      },
+      "RefreshRequest": {
+        "properties": {
+          "refresh_token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshRequest",
+        "type": "object"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "web",
+                  "android",
+                  "ios"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "RegisterRequest",
+        "type": "object"
+      },
+      "ResetCheckOut": {
+        "description": "Who a reset link is for, so the form can say so.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "number"
+          }
+        },
+        "required": [
+          "email",
+          "expires_at"
+        ],
+        "title": "ResetCheckOut",
+        "type": "object"
+      },
+      "ResetCheckRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "ResetCheckRequest",
+        "type": "object"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "web",
+                  "android",
+                  "ios"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "new_password": {
+            "title": "New Password",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "SessionSummaryOut": {
+        "properties": {
+          "avg_load_score": {
+            "title": "Avg Load Score",
+            "type": "number"
+          },
+          "context_distribution": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Context Distribution",
+            "type": "object"
+          },
+          "dominant_context": {
+            "title": "Dominant Context",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "number"
+          },
+          "end_ts": {
+            "title": "End Ts",
+            "type": "number"
+          },
+          "peak_load_score": {
+            "title": "Peak Load Score",
+            "type": "number"
+          },
+          "session_index": {
+            "title": "Session Index",
+            "type": "integer"
+          },
+          "start_ts": {
+            "title": "Start Ts",
+            "type": "number"
+          },
+          "tick_count": {
+            "title": "Tick Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_index",
+          "start_ts",
+          "end_ts",
+          "duration_minutes",
+          "tick_count",
+          "avg_load_score",
+          "peak_load_score",
+          "context_distribution",
+          "dominant_context"
+        ],
+        "title": "SessionSummaryOut",
+        "type": "object"
+      },
+      "SettingsPatch": {
+        "properties": {
+          "blocked_sites": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Sites"
+          },
+          "check_in_every_minutes": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  30,
+                  60,
+                  120
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check In Every Minutes"
+          },
+          "fatigue_threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.99,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fatigue Threshold"
+          },
+          "high_load_threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.95,
+                "minimum": 0.4,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Load Threshold"
+          },
+          "long_break_seconds": {
+            "anyOf": [
+              {
+                "maximum": 3600.0,
+                "minimum": 300.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Break Seconds"
+          },
+          "session_gap_minutes": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Gap Minutes"
+          },
+          "short_break_seconds": {
+            "anyOf": [
+              {
+                "maximum": 900.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Break Seconds"
+          }
+        },
+        "title": "SettingsPatch",
+        "type": "object"
+      },
+      "SignInOut": {
+        "description": "One place the student is signed in.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_used_at": {
+            "title": "Last Used At",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "created_at",
+          "last_used_at",
+          "current"
+        ],
+        "title": "SignInOut",
+        "type": "object"
+      },
+      "SignInsOut": {
+        "properties": {
+          "sign_ins": {
+            "items": {
+              "$ref": "#/components/schemas/SignInOut"
+            },
+            "title": "Sign Ins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sign_ins"
+        ],
+        "title": "SignInsOut",
+        "type": "object"
+      },
+      "TaskIn": {
+        "properties": {
+          "difficulty": {
+            "description": "easy | medium | hard | review",
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it is due (epoch seconds)",
+            "title": "Due At"
+          },
+          "estimated_minutes": {
+            "default": 25,
+            "title": "Estimated Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to open it (http or https)",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "difficulty"
+        ],
+        "title": "TaskIn",
+        "type": "object"
+      },
+      "TaskOut": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it was marked done (epoch seconds); null while in the queue",
+            "title": "Completed At"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it is due (epoch seconds)",
+            "title": "Due At"
+          },
+          "estimated_minutes": {
+            "title": "Estimated Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to open it, e.g. the assignment in the LMS",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "difficulty",
+          "estimated_minutes",
+          "tags"
+        ],
+        "title": "TaskOut",
+        "type": "object"
+      },
+      "TaskPatch": {
+        "description": "Only the fields sent are changed.",
+        "properties": {
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "easy | medium | hard | review",
+            "title": "Difficulty"
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "maximum": 480.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Minutes"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "TaskPatch",
+        "type": "object"
+      },
+      "TaskQueueOut": {
+        "properties": {
+          "recommended_duration_minutes": {
+            "title": "Recommended Duration Minutes",
+            "type": "integer"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "recommended_duration_minutes"
+        ],
+        "title": "TaskQueueOut",
+        "type": "object"
+      },
+      "TelemetryEventIn": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "source": {
+            "description": "browser | ide | desktop | lms | phone",
+            "title": "Source",
+            "type": "string"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "type": {
+            "description": "Raw event type string from the plugin",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "type"
+        ],
+        "title": "TelemetryEventIn",
+        "type": "object"
+      },
+      "TimelineEntryOut": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "load_score": {
+            "title": "Load Score",
+            "type": "number"
+          },
+          "metadata_json": {
+            "title": "Metadata Json",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "source",
+          "event_type",
+          "load_score",
+          "context",
+          "metadata_json"
+        ],
+        "title": "TimelineEntryOut",
+        "type": "object"
+      },
+      "TimerSessionOut": {
+        "properties": {
+          "avg_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average load while it ran",
+            "title": "Avg Load"
+          },
+          "dominant_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most common state",
+            "title": "Dominant Context"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None while it is running",
+            "title": "Ended At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "focus (focus mode) or pomodoro",
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "description": "How long it ran (so far, while running)",
+            "title": "Minutes",
+            "type": "number"
+          },
+          "passes_used": {
+            "default": 0,
+            "title": "Passes Used",
+            "type": "integer"
+          },
+          "planned_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Focus mode: its planned length",
+            "title": "Planned Minutes"
+          },
+          "pomodoros": {
+            "default": 0,
+            "description": "Pomodoro: focus phases finished",
+            "title": "Pomodoros",
+            "type": "integer"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "started_at",
+          "minutes"
+        ],
+        "title": "TimerSessionOut",
+        "type": "object"
+      },
+      "TimerSessionsOut": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/TimerSessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "title": "TimerSessionsOut",
+        "type": "object"
+      },
+      "TokenResponse": {
+        "description": "A sign-in: a short-lived access token, and the refresh token that renews it.",
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_in",
+          "refresh_token"
+        ],
+        "title": "TokenResponse",
+        "type": "object"
+      },
+      "UserOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "onboarded_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarded At"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "created_at"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyEmailOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified_at": {
+            "title": "Email Verified At",
+            "type": "number"
+          }
+        },
+        "required": [
+          "email",
+          "email_verified_at"
+        ],
+        "title": "VerifyEmailOut",
+        "type": "object"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerifyEmailRequest",
+        "type": "object"
+      },
+      "WhoAmIOut": {
+        "properties": {
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_email": {
+            "title": "User Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_email"
+        ],
+        "title": "WhoAmIOut",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "CLR's engine: telemetry in, load and directives out. Most routes need a sign-in: POST /auth/login gives an access token, sent as `Authorization: Bearer <token>`. The live state also streams over the WebSocket at /state/ws, whose first message must be {\"type\": \"auth\", \"token\": \"<token>\"}; it isn't listed here.",
+    "title": "Cognitive Load Router",
+    "version": "0.4.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/actions/directives": {
+      "get": {
+        "description": "Return the routing engine's current action directives (paired devices\nmay read them, for the VS Code status bar). Every directive\nthe student paused is listed under ``paused`` instead, with when the pause\nends, whether or not it would be issued now (its effect stays off, so the\napp shows the same task order as the engine).",
+        "operationId": "get_directives_actions_directives_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveActionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Directives",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/directives/{action_type}/pause": {
+      "delete": {
+        "description": "End a pause now (\"Resume\").",
+        "operationId": "resume_directive_actions_directives__action_type__pause_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_type",
+            "required": true,
+            "schema": {
+              "title": "Action Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectivePauseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume Directive",
+        "tags": [
+          "actions"
+        ]
+      },
+      "post": {
+        "description": "Pause one directive (default an hour): it isn't issued, and its effect\nstops, until the pause ends. Pausing delay_hard_tasks (\"Undo\" on Hard tasks\ndeferred) keeps hard tasks in their usual place. Pausing again restarts it.",
+        "operationId": "pause_directive_actions_directives__action_type__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_type",
+            "required": true,
+            "schema": {
+              "title": "Action Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DirectivePauseIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectivePauseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause Directive",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/dnd": {
+      "get": {
+        "description": "The student's Do Not Disturb setting, the same on every device.",
+        "operationId": "get_dnd_actions_dnd_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnDStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Dnd",
+        "tags": [
+          "actions"
+        ]
+      },
+      "post": {
+        "description": "Turn Do Not Disturb on or off for the student, and remember it.\n\nThe apps pause CLR's own alerts while it's on. When the engine runs on the\nstudent's own computer it also changes the computer's setting (Focus\nAssist, Focus, and so on); a hosted engine reports ok=false instead of\ntouching the server's OS.",
+        "operationId": "set_dnd_actions_dnd_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnDRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnDOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Dnd",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/focus": {
+      "get": {
+        "description": "Focus mode's state, with the student's blocked sites for the browser extension.",
+        "operationId": "get_focus_actions_focus_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Focus",
+        "tags": [
+          "actions"
+        ]
+      },
+      "patch": {
+        "description": "Add time to the running session, or turn its tab blocking on or off. It\nkeeps its id, start time and passes. 409 when no session is running.",
+        "operationId": "change_focus_actions_focus_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusModePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Focus",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/focus/passes": {
+      "post": {
+        "description": "Let a blocked site through for 5 minutes. A session has 3 passes; asking\nagain while a site's pass runs is free. 409 when none are left.",
+        "operationId": "take_pass_actions_focus_passes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusPassIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Take Pass",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/focus/passes/{site}": {
+      "delete": {
+        "description": "End a pass early (\"Back to work now\"). It still counts as used.",
+        "operationId": "end_pass_actions_focus_passes__site__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "title": "Site",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Pass",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/focus/start": {
+      "post": {
+        "description": "Activate focus mode.",
+        "operationId": "start_focus_actions_focus_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Focus",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/focus/stop": {
+      "post": {
+        "description": "Deactivate focus mode.",
+        "operationId": "stop_focus_actions_focus_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusModeStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop Focus",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro": {
+      "get": {
+        "description": "The Pomodoro timer. Paired devices may read it (the VS Code status bar\nshows its clock); only the signed-in student can change it.",
+        "operationId": "get_pomodoro_actions_pomodoro_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/break": {
+      "post": {
+        "description": "Take a break now, with a chosen length. During a focus phase it replaces\nthat phase (which doesn't count as finished) and the next focus follows; on\na break it changes the break's length; with the timer idle it is a\nstandalone break, after which the timer goes back to idle.",
+        "operationId": "take_break_actions_pomodoro_break_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Take Break",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/pause": {
+      "post": {
+        "description": "Freeze the current phase; time paused doesn't count toward it.",
+        "operationId": "pause_pomodoro_actions_pomodoro_pause_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/resume": {
+      "post": {
+        "description": "Resume a paused Pomodoro where it left off.",
+        "operationId": "resume_pomodoro_actions_pomodoro_resume_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/skip": {
+      "post": {
+        "description": "End the current phase now: focus goes to its break, a break to the next focus.",
+        "operationId": "skip_pomodoro_actions_pomodoro_skip_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Skip Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/start": {
+      "post": {
+        "description": "Start a focus phase, its length chosen from the current load.",
+        "operationId": "start_pomodoro_actions_pomodoro_start_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/pomodoro/stop": {
+      "post": {
+        "description": "Stop the Pomodoro and go back to idle.",
+        "operationId": "stop_pomodoro_actions_pomodoro_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PomodoroStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop Pomodoro",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/sessions": {
+      "get": {
+        "description": "Focus-mode sessions and Pomodoro runs, newest first, with their average\nload and main state while they ran. The apps pass the start of the\nstudent's day as ``since`` for Today's sessions.",
+        "operationId": "list_sessions_actions_sessions_get",
+        "parameters": [
+          {
+            "description": "Only sessions started at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sessions started at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerSessionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sessions",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks": {
+      "get": {
+        "description": "The open tasks, in the order the current load suggests, and how long to work next.",
+        "operationId": "get_tasks_actions_tasks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskQueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Tasks",
+        "tags": [
+          "actions"
+        ]
+      },
+      "post": {
+        "description": "Add a task to the queue (201). Its difficulty is easy, medium, hard or review.",
+        "operationId": "add_task_actions_tasks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Task",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks/completed": {
+      "get": {
+        "description": "Done tasks, most recently done first. The apps pass the start of the\nstudent's day as ``since`` to show \"Done today\" in their own time zone.",
+        "operationId": "completed_tasks_actions_tasks_completed_get",
+        "parameters": [
+          {
+            "description": "Only tasks done at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only tasks done at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletedTasksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Completed Tasks",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks/import": {
+      "post": {
+        "description": "Put assignments, quizzes and discussions from the student's LMS in the\nqueue, with their due date and a link. The LMS connector sends them; the\nsigned-in student may too.\n\nImporting the same deadline again (same ``id``) updates its title, due date\nand link only: a task the student marked done stays done, and their own\ndifficulty, estimate and tags stay. Tasks due within a day go to the top of\nthe queue.",
+        "operationId": "import_deadlines_actions_tasks_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeadlinesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlinesImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Deadlines",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks/{task_id}": {
+      "delete": {
+        "description": "Delete a task for good, open or done.",
+        "operationId": "remove_task_actions_tasks__task_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Task",
+        "tags": [
+          "actions"
+        ]
+      },
+      "patch": {
+        "description": "Change a task's title, difficulty, estimate or tags. Only the fields sent change.",
+        "operationId": "edit_task_actions_tasks__task_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Task",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks/{task_id}/complete": {
+      "post": {
+        "description": "Mark a task done. It leaves the queue and is kept with when it was done.",
+        "operationId": "complete_task_actions_tasks__task_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Complete Task",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/tasks/{task_id}/reopen": {
+      "post": {
+        "description": "Put a done task back in the queue (undo).",
+        "operationId": "reopen_task_actions_tasks__task_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reopen Task",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "description": "Email a password-reset link if the account exists. The answer is the same\neither way, and the email goes out after it, so neither what the engine\nsays nor how fast it says it shows whether an address has an account.",
+        "operationId": "forgot_password_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forgot Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Sign in: an access token, and a refresh token that keeps the sign-in going.",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "description": "Sign out here: ends the sign-in, so its access token stops working too. The\nrefresh token is the proof, so it works with an expired access token. The\nanswer is the same whether or not the sign-in still existed.",
+        "operationId": "logout_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "description": "Return the currently authenticated user.",
+        "operationId": "me_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/delete": {
+      "post": {
+        "description": "Delete the account and everything CLR stores about it: the timeline, tasks,\nsessions, settings, directive pauses, paired devices (their tokens stop\nworking), pairing codes, reset links, feedback and check-ins. Needs the\npassword again; at most 5 tries in 15 minutes. Cannot be undone.",
+        "operationId": "delete_my_account_auth_me_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete My Account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/export": {
+      "get": {
+        "description": "Everything CLR stores about the student, as one JSON file: the account,\nsettings, tasks, sessions, directive pauses, devices and the whole\ntimeline. Signed-in students only; at most 10 exports an hour.",
+        "operationId": "export_my_data_auth_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export My Data",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/export/timeline.csv": {
+      "get": {
+        "description": "The whole timeline as CSV, for a spreadsheet. Counts towards the same limit.",
+        "operationId": "export_my_timeline_auth_me_export_timeline_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export My Timeline",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/onboarded": {
+      "post": {
+        "description": "Record that the student finished (or skipped) onboarding, so no device\nshows it again. Doing it again keeps the first time.",
+        "operationId": "onboarded_auth_me_onboarded_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Onboarded",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/sign-ins": {
+      "get": {
+        "description": "Where the student is signed in, most recently used first.",
+        "operationId": "list_sign_ins_auth_me_sign_ins_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sign Ins",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/sign-ins/end-others": {
+      "post": {
+        "description": "Sign out of every other device and browser; this one stays signed in.\nPaired sources (the extensions and the desktop agent) aren't sign-ins: they\nare disconnected under /devices.",
+        "operationId": "end_other_sign_ins_auth_me_sign_ins_end_others_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Other Sign Ins",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/sign-ins/{sign_in_id}": {
+      "delete": {
+        "description": "Sign out of one place. Its tokens stop working straight away.",
+        "operationId": "end_sign_in_auth_me_sign_ins__sign_in_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sign_in_id",
+            "required": true,
+            "schema": {
+              "title": "Sign In Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Sign In",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me/verify-email/send": {
+      "post": {
+        "description": "Email the student a new link to confirm their address.",
+        "operationId": "send_email_confirmation_auth_me_verify_email_send_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Email Confirmation",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "description": "New tokens for a sign-in, for its refresh token. The refresh token changes\neach time; the one just replaced works for 30 more seconds, and using it\nafter that ends the sign-in (it was copied). 401 once the sign-in has ended.",
+        "operationId": "refresh_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "description": "Create a new user account, email it a confirmation link, and return a token.",
+        "operationId": "register_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "description": "Verify the reset token and set a new password. Every sign-in ends (whoever\nknew the old password may be signed in somewhere), and a new one starts here.",
+        "operationId": "reset_password_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset-password/check": {
+      "post": {
+        "description": "Which account a reset link is for, and until when it works, so the form can\nshow it. Only the emailed link's holder can ask, and they could already set\nthe password. The link stays usable.",
+        "operationId": "check_reset_link_auth_reset_password_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Reset Link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "description": "Confirm an address from the emailed link. Needs no sign-in: the link is the\nproof. Opening it again is fine. A link for an address the account no longer\nhas, or for a deleted account, doesn't work.",
+        "operationId": "verify_email_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/check-ins": {
+      "get": {
+        "description": "The student's check-ins, newest first.",
+        "operationId": "list_check_ins_check_ins_get",
+        "parameters": [
+          {
+            "description": "Epoch seconds",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "description": "Epoch seconds",
+              "minimum": 0,
+              "title": "Since",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Check Ins",
+        "tags": [
+          "check-ins"
+        ]
+      },
+      "post": {
+        "description": "Keep how loaded the student feels, with CLR's estimate and its features right now.",
+        "operationId": "check_in_check_ins_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check In",
+        "tags": [
+          "check-ins"
+        ]
+      }
+    },
+    "/check-ins/{check_in_id}": {
+      "delete": {
+        "description": "Undo a check-in.",
+        "operationId": "undo_check_in_check_ins__check_in_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "check_in_id",
+            "required": true,
+            "schema": {
+              "title": "Check In Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo Check In",
+        "tags": [
+          "check-ins"
+        ]
+      }
+    },
+    "/devices": {
+      "get": {
+        "description": "The student's paired sources (extensions, the desktop agent, the phone), newest first.",
+        "operationId": "list_devices_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceOut"
+                  },
+                  "title": "Response List Devices Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Devices",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/claim": {
+      "post": {
+        "description": "Exchange a pairing code for a long-lived device token.",
+        "operationId": "claim_device_devices_claim_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceClaimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/pairing-code": {
+      "post": {
+        "description": "Create a single-use code the user types into a plugin. Replaces any older code.",
+        "operationId": "create_pairing_code_devices_pairing_code_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCodeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Pairing Code",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/self": {
+      "delete": {
+        "description": "A paired source disconnects itself; its token stops working. 400 for a sign-in token.",
+        "operationId": "unpair_self_devices_self_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unpair Self",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/whoami": {
+      "get": {
+        "description": "Whose account a token is for, and which paired device if it is a device token.",
+        "operationId": "whoami_devices_whoami_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhoAmIOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Whoami",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{device_id}": {
+      "delete": {
+        "description": "Disconnect one of the student's paired sources; its token stops working straight away.",
+        "operationId": "revoke_device_devices__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/errors": {
+      "post": {
+        "description": "An app reports a crash. No sign-in is needed, since an app can fail before\nor during sign-in; each address may send 30 an hour.",
+        "operationId": "report_app_error_errors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppErrorReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report App Error",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/feedback": {
+      "post": {
+        "description": "Keep the student's feedback (5 an hour). Only the app's sign-ins can send it.",
+        "operationId": "send_feedback_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Feedback",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Is the engine up: its version, estimator, deployed commit and recent errors.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/settings": {
+      "get": {
+        "description": "Return the user's settings with the defaults for reference.",
+        "operationId": "read_settings_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Settings",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "Apply a partial update. The fatigue threshold must stay above the high-load one.",
+        "operationId": "write_settings_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Write Settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/state": {
+      "get": {
+        "description": "Return the caller's current cognitive load snapshot (user JWT or device token).",
+        "operationId": "get_state_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CognitiveStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get State",
+        "tags": [
+          "state"
+        ]
+      }
+    },
+    "/telemetry/batch": {
+      "post": {
+        "description": "Accept a batch of events (used by plugins that buffer locally).",
+        "operationId": "ingest_batch_telemetry_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/TelemetryEventIn"
+                },
+                "maxItems": 500,
+                "title": "Events",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ingest Batch",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/telemetry/event": {
+      "post": {
+        "description": "Accept a single telemetry event from any plugin source.",
+        "operationId": "ingest_event_telemetry_event_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ingest Event",
+        "tags": [
+          "telemetry"
+        ]
+      }
+    },
+    "/timeline": {
+      "get": {
+        "description": "The student's activity log, newest first: the engine's readings and their sources' events.",
+        "operationId": "query_timeline_timeline_get",
+        "parameters": [
+          {
+            "description": "Unix timestamp lower bound",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp lower bound",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Unix timestamp upper bound",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp upper bound",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Filter by source (browser|ide|desktop|engine|lms)",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by source (browser|ide|desktop|engine|lms)",
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEntryOut"
+                  },
+                  "title": "Response Query Timeline Timeline Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Query Timeline",
+        "tags": [
+          "timeline"
+        ]
+      }
+    },
+    "/timeline/baseline": {
+      "get": {
+        "description": "The student's usual load: the quartiles and 90th percentile of their observed\nminutes over the last ``days`` days, with thresholds suggested from them.\nNot ready (no figures) until there are 2 hours of readings over 3 days.",
+        "operationId": "baseline_timeline_baseline_get",
+        "parameters": [
+          {
+            "description": "Days of history to use",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "description": "Days of history to use",
+              "maximum": 30,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Baseline",
+        "tags": [
+          "timeline"
+        ]
+      }
+    },
+    "/timeline/load-history": {
+      "get": {
+        "description": "The load scores from the last `window_s` seconds, oldest first.",
+        "operationId": "load_history_timeline_load_history_get",
+        "parameters": [
+          {
+            "description": "Rolling window in seconds",
+            "in": "query",
+            "name": "window_s",
+            "required": false,
+            "schema": {
+              "default": 300,
+              "description": "Rolling window in seconds",
+              "title": "Window S",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Load History",
+        "tags": [
+          "timeline"
+        ]
+      }
+    },
+    "/timeline/sessions": {
+      "get": {
+        "description": "Detect and return work sessions within the given time range.\nA session ends when there is a gap of > gap_minutes between inference ticks.",
+        "operationId": "get_sessions_timeline_sessions_get",
+        "parameters": [
+          {
+            "description": "Unix timestamp lower bound",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp lower bound",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Unix timestamp upper bound",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp upper bound",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Inactivity gap that ends a session (minutes); defaults to user setting",
+            "in": "query",
+            "name": "gap_minutes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Inactivity gap that ends a session (minutes); defaults to user setting",
+              "title": "Gap Minutes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionSummaryOut"
+                  },
+                  "title": "Response Get Sessions Timeline Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Sessions",
+        "tags": [
+          "timeline"
+        ]
+      }
+    },
+    "/timeline/stats/daily": {
+      "get": {
+        "description": "Return per-day productivity statistics: session count, avg/peak load,\nfocus minutes, and context distribution. Days are calendar days in ``tz``\n(a session counts on the day it started). Defaults to the last 7 days.",
+        "operationId": "get_daily_stats_timeline_stats_daily_get",
+        "parameters": [
+          {
+            "description": "Unix timestamp lower bound",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp lower bound",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Unix timestamp upper bound",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp upper bound",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "Session gap threshold (minutes); defaults to user setting",
+            "in": "query",
+            "name": "gap_minutes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Session gap threshold (minutes); defaults to user setting",
+              "title": "Gap Minutes"
+            }
+          },
+          {
+            "description": "IANA time zone for the days",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "description": "IANA time zone for the days",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DailyStatsOut"
+                  },
+                  "title": "Response Get Daily Stats Timeline Stats Daily Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Daily Stats",
+        "tags": [
+          "timeline"
+        ]
+      }
+    },
+    "/timeline/stats/hourly": {
+      "get": {
+        "description": "Minutes observed and minutes in deep focus for each hour of the student's\nday (\"Your best hours\"), with the average load. Hours are local to ``tz``,\nso a week of rows maps straight onto weekday and hour. Only hours with\nobserved time are listed. Defaults to the last 7 days.",
+        "operationId": "get_hourly_stats_timeline_stats_hourly_get",
+        "parameters": [
+          {
+            "description": "Unix timestamp lower bound",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp lower bound",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Unix timestamp upper bound",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix timestamp upper bound",
+              "title": "Until"
+            }
+          },
+          {
+            "description": "IANA time zone for dates and hours",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "description": "IANA time zone for dates and hours",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HourlyStatsOut"
+                  },
+                  "title": "Response Get Hourly Stats Timeline Stats Hourly Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Hourly Stats",
+        "tags": [
+          "timeline"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "The hosted engine",
+      "url": "https://cognitive-inference-engine-production.up.railway.app"
+    }
+  ]
+}

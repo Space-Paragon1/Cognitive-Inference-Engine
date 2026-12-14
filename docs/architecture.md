@@ -2,47 +2,40 @@
 
 ## Overview
 
-The Cognitive Load Router (CLR) is a **local-first intelligence layer** that sits between a student's digital tools and their attention. It has no cloud dependency — all computation and data storage is on-device.
+The Cognitive Load Router (CLR) sits between a student's study tools and their attention. Sources report *how* the student works (tab switches, idle time, running their code, which app is in front), never what they work on. The engine turns that into a load estimate and a context, and acts on it: Pomodoros sized to the load, focus mode, break prompts and the order of the task queue. The apps show it all and let the student steer.
+
+It runs as a hosted service: the engine and the web app on Railway, next to Postgres. Each student has an account; their sources are paired to it with a one-time code. Everything also runs on one computer (SQLite instead of Postgres), which is how it's developed and tested.
 
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                         Student's Machine                                │
-│                                                                          │
-│  ┌─────────────┐  ┌─────────────┐  ┌──────────────┐                    │
-│  │   Browser   │  │   VSCode    │  │   Desktop    │  ← Plugin Layer     │
-│  │  Extension  │  │  Extension  │  │    Agent     │                    │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬───────┘                    │
-│         │                │                │                              │
-│         └────────────────┴────────────────┘                              │
-│                          │ POST /telemetry/batch                          │
-│                          ▼                                               │
-│  ┌────────────────────────────────────────────────────────────────────┐  │
-│  │                    CLR Engine (FastAPI :8765)                      │  │
-│  │                                                                    │  │
-│  │  ┌──────────────────┐      ┌─────────────────────────────────┐    │  │
-│  │  │ Telemetry         │      │         Inference Layer          │    │  │
-│  │  │ Aggregator        │─────▶│  SignalProcessor → LoadEstimator │    │  │
-│  │  │                   │      │  → ContextClassifier             │    │  │
-│  │  └──────────────────┘      └──────────────────┬──────────────┘    │  │
-│  │                                               │                    │  │
-│  │  ┌──────────────────┐      ┌─────────────────▼──────────────┐    │  │
-│  │  │ CognitiveTimeline │◀─────│       Policy Engine             │    │  │
-│  │  │ (SQLite)          │      │  Rules → ActionDirectives        │    │  │
-│  │  └──────────────────┘      └──────────────────┬──────────────┘    │  │
-│  │                                               │                    │  │
-│  │                            ┌─────────────────▼──────────────┐    │  │
-│  │                            │         Action Layer             │    │  │
-│  │                            │  FocusMode · Notifications       │    │  │
-│  │                            │  TaskQueue · Pomodoro            │    │  │
-│  │                            └────────────────────────────────┘     │  │
-│  └────────────────────────────────────────────────────────────────────┘  │
-│                    │ REST + WebSocket                                     │
-│                    ▼                                                      │
-│  ┌─────────────────────────────────────────────────────────┐            │
-│  │              React Dashboard (:5173)                     │            │
-│  │  LoadGauge · CognitiveTimeline · ControlPanel · Tasks    │            │
-│  └─────────────────────────────────────────────────────────┘            │
-└──────────────────────────────────────────────────────────────────────────┘
+  Sources (paired with a code)               Apps (signed in)
+  ┌──────────────────────────┐               ┌──────────────────────────┐
+  │ Browser extension        │               │ Web app (React, PWA)     │
+  │ LMS connector            │               │ Android app (Capacitor)  │
+  │ VS Code extension        │               │ iOS app (Capacitor)      │
+  │ Desktop agent            │               └─────────────┬────────────┘
+  │ This phone (Android app) │                             │
+  └────────────┬─────────────┘                             │
+               │ POST /telemetry/batch          REST + /state/ws
+               ▼                                           ▼
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ CLR engine (FastAPI, on Railway)                                    │
+  │                                                                     │
+  │  Accounts, sign-ins, pairing     EngineRegistry: one UserEngine     │
+  │  (engine/auth, /devices)         per active student                 │
+  │                                                                     │
+  │  UserEngine:                                                        │
+  │  Telemetry ─▶ SignalProcessor ─▶ Load estimator ─▶ Policy engine    │
+  │  aggregator   (sliding window)   (ML model, or     (rules ─▶        │
+  │                                   v1 rules)         directives)     │
+  │                                                         │           │
+  │                       Actions: focus mode · Pomodoro · task queue   │
+  │                                                                     │
+  │  Error log (last hour, in memory) ─▶ /health                        │
+  └──────────────────────────────┬─────────────────────────────────────┘
+                                 │ SQLAlchemy Core + Alembic
+                                 ▼
+          Postgres: users, sign-ins, devices, timeline, tasks,
+          sessions, settings, check-ins, feedback (SQLite locally)
 ```
 
 ---
@@ -51,13 +44,15 @@ The Cognitive Load Router (CLR) is a **local-first intelligence layer** that sit
 
 ### 1. Plugin Layer (Signal collection)
 
-| Plugin | Language | Events collected |
+| Source | Language | Events collected |
 |---|---|---|
-| Browser Extension (MV3) | JavaScript | tab switches, navigation, scroll velocity, idle/active |
-| VSCode Extension | TypeScript | compile errors, keystroke cadence, file switches, debug sessions |
-| Desktop Agent | Python (ctypes) | active window app/title, mouse idle/active |
+| Browser extension (MV3, Chrome and Firefox) | JavaScript | tab switches and the site (host) in front, scroll velocity, idle and active |
+| LMS connector | JavaScript | which learning-platform page is open, and deadlines from Canvas or a calendar feed, imported into the task queue |
+| VS Code extension | TypeScript | compile errors, typing cadence (never the text), file switches, debug sessions, test runs |
+| Desktop agent | Python | the app in front, idle and active; starts at login on macOS, Windows and Linux |
+| This phone (Android app, opt-in) | Java + TypeScript | the app in front and when the screen turns on or off, from Android's usage stats |
 
-Plugins buffer events locally and POST batches to `/telemetry/batch` every ~5 seconds. If the engine is unreachable, events are silently discarded — plugins never block the user's workflow.
+Each source is paired to the student's account with a one-time code (`/devices`) and sends a device token. Sources buffer events and POST batches to `/telemetry/batch`; if the engine can't be reached they keep a short buffer and drop the rest, so they never block the student. The details of each are in [plugins.md](plugins.md).
 
 ### 2. Telemetry Aggregator
 
@@ -77,7 +72,11 @@ Runs on a configurable tick (default: every 2 seconds).
 - Evicts stale events on each tick
 - Derives a `SignalFeatures` vector: tab_switch_rate, compile_error_rate, typing_burst_score, task_switch_entropy, idle_fraction, scroll_velocity_norm, session_duration_min
 
-**LoadEstimator** (`engine/inference/load_estimator.py`)
+**MLLoadEstimator** (`engine/inference/ml_estimator.py`)
+- Uses the bundled gradient-boosting model (`data/load_estimator.joblib`, trained by `scripts/train_estimator.py` on simulated sessions) when it loads, and falls back to the rule-based v1 estimator below when it doesn't. `/health` says which (`ml` or `v1`).
+- `scripts/retrain_estimator.py` scores it against students' "How loaded do you feel?" check-ins, and replaces it only with a model that does better on students it never saw.
+
+**LoadEstimator** (`engine/inference/load_estimator.py`), the v1 rules
 - Maps `SignalFeatures` → `LoadEstimate` (0.0–1.0 score)
 - Decomposes into three CLT components:
   - **Intrinsic load** — task complexity (errors, typing variance)
@@ -120,7 +119,11 @@ writes a row, and so does each discrete source event, for the event log:
 
 A source event keeps only its type and a site (host) or app name
 (`telemetry/event_log.py`); typing and scrolling aren't stored. A retention job
-thins ticks after 7 days and deletes source events after 30.
+thins ticks to one a minute after 7 days, deletes them after a year, and deletes
+source events after 30 days (`engine/config.py`).
+
+The student's baseline (`telemetry/baseline.py`) is worked out from their own
+last 14 days: what load is usual for them, and thresholds fitted to it.
 
 The dashboard queries this for:
 - Rolling load score charts
@@ -158,6 +161,24 @@ The dashboard queries this for:
       TaskQueue      FocusMode      Pomodoro
       .update_load() .tick()        .tick()
 ```
+
+---
+
+## Accounts and per-student engines
+
+Each student signs in with an email and password (`engine/auth`): a 15-minute access token and a refresh token that rotates on every use, so a copied one ends the sign-in. Students can see and end their sign-ins, export everything CLR keeps, and delete their account. Paired sources hold device tokens instead, which can send telemetry and read the state, but not the account.
+
+`EngineRegistry` (`engine/runtime.py`) keeps one `UserEngine` (aggregator, estimator, policy engine, timers, task queue) per active student, built on their first request and evicted after 30 idle minutes. Their history, tasks, sessions and settings live in the database, so an evicted engine loses nothing.
+
+---
+
+## Hosting and operations
+
+- **Railway** runs the engine (the root `Dockerfile`: migrations, then the API) and the web app (`frontend/Dockerfile`: a Vite build served by Caddy, with a Content-Security-Policy made from the built page). Railway waits for CI before deploying a push to `main`.
+- **GitHub Actions** checks every push (`ci.yml`: engine lint, tests and audit; app types, lint, tests and build; both containers; the extensions), builds the Android APK and App Bundle (`android.yml`) and the iOS app on a simulator (`ios.yml`).
+- **Monitoring**: the engine counts its own failures and the apps' crash reports for an hour (`engine/api/errors.py`) and shows them on `/health` with the deployed commit; the **Uptime** workflow checks the engine and web app every 15 minutes and opens an issue when something is down.
+- **Releases**: one version for the engine and apps, checked by `scripts/check_release.py`; pushing a `v*` tag publishes a GitHub release with the changelog entry and the downloads (`release.yml`).
+- **Docs**: the web app also serves the landing page (`/about/`) and the interactive API docs (`/api-docs/`), which read `openapi.json` written from the engine by `scripts/export_openapi.py`.
 
 ---
 

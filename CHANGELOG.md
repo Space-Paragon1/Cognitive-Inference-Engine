@@ -1,0 +1,108 @@
+# Changelog
+
+What changed in each release of CLR's engine and apps (web, Android, iOS).
+The browser extension, LMS connector and VS Code extension have their own
+versions, set by each store's rules.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/). To make a release,
+see "Releases" in the README.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-12-14
+
+The first tagged release: everything built so far, ready for the stores.
+
+### Added
+
+- **Phone apps.** The Android app, with icons, splash screens and break
+  notifications that arrive while the app is closed, and a release App Bundle
+  signed with the upload key. The iOS app, built and opened on a simulator in
+  CI on every push.
+- **The phone as a source** (Android, opt-in): which app is in front and when the
+  screen turns on or off, with usage access the student grants.
+- **A desktop agent** students download from the web app, pair with a code, and
+  start at login on macOS, Windows and Linux.
+- **The LMS connector** imports real deadlines from Canvas and calendar feeds
+  into the task queue, on a school's own LMS address. Firefox versions of the
+  browser extension and LMS connector, and store images for all three
+  extensions.
+- **"How loaded do you feel?" check-ins**, saved as labels, and a personal
+  baseline for each student worked out from their own last 14 days.
+- **Retraining on real answers** (`scripts/retrain_estimator.py`): scores the
+  bundled model against students' answers and replaces it only when a retrained
+  one does better on students it never saw.
+- **Accounts you control**: email confirmation, password-reset emails (Resend,
+  Postmark or SMTP), short-lived sign-ins with refresh, signing out of other
+  devices, exporting your data, and deleting your data and account in the app or
+  from a web page. A draft privacy policy and terms in the app and on the web.
+- **Help and feedback** that reaches the engine.
+- **Store listings** for Google Play and the App Store (`store/`): text within
+  each store's limits, screenshots of the real app, and the Data safety and
+  privacy label answers.
+- **Error monitoring**: the engine counts its own errors and the apps' crash
+  reports for an hour and shows them on `/health` with the deployed commit;
+  the apps show a "Reload" screen instead of a blank page when a screen fails.
+- **Uptime alerts**: a GitHub workflow checks the engine and web app every 15
+  minutes and opens an issue when something is down.
+- **Releases**: one version across the engine and apps, this changelog, and a
+  workflow that publishes a GitHub release with the downloads when a version
+  tag is pushed.
+- The app shows its version in Settings → Help and feedback.
+
+### Changed
+
+- Load history is kept for one year.
+- The engine always accepts the Android and iOS apps' own origins, so they can
+  sign in without a hosting setting.
+- Security pass: rate limits, security headers, a dependency audit and a
+  secrets scan in CI; tokens are signed with PyJWT.
+- Node 26, Python 3.13 and current GitHub Actions.
+
+### Fixed
+
+- The load gauge no longer drops below zero when it starts counting.
+
+## [0.3.0] - 2026-12-06
+
+Versions before 0.4.0 were never tagged; these entries are rebuilt from the
+commit history.
+
+### Added
+
+- Per-student engines, device pairing, and sign-in for the extensions.
+- The redesigned app: Now, Focus, Tasks, History, Insights and Settings, with
+  the app shell, charts and every shared component rebuilt from the design.
+- Pomodoro pause, resume and skip; breaks on demand; focus sessions; Do Not
+  Disturb per student; a blocked-sites list used by the browser extension's
+  focus mode.
+- Tasks that keep their history, can be edited and undone from any device.
+- Daily stats in the student's time zone, "Your best hours", and source events
+  in the timeline.
+- The web app installs and opens offline, served from a Caddy container on
+  Railway; CI checks the engine, the app and the extensions on every push.
+
+## [0.2.0] - 2026-03-13
+
+### Added
+
+- Accounts: registration, sign-in with JWTs, forgot-password, and every API
+  route and the live WebSocket behind sign-in.
+- Postgres on Railway through SQLAlchemy, with Alembic migrations (SQLite
+  locally).
+- The Android app through Capacitor, with native notifications and haptics,
+  built in CI.
+- A mobile layout with bottom tab navigation.
+
+## [0.1.0] - 2026-03-07
+
+### Added
+
+- The cognitive load engine: telemetry in, a load score and context out, and
+  directives from the policy engine.
+- The dashboard: live load, the cognitive timeline and replay, analytics,
+  the directives feed, adaptive Pomodoro and settings.
+- The VS Code extension: a status bar with the live load score, and task and
+  test tracking.
+- The browser extension and the first LMS connector.
