@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Cognitive Load Router — Browser Telemetry",
+  "name": "Cognitive Load Router",
   "version": "0.5.0",
-  "description": "Sends browser activity telemetry to your Cognitive Load Router engine.",
+  "description": "Estimates your study load from how you browse, never what you read, and blocks distracting sites in focus mode.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

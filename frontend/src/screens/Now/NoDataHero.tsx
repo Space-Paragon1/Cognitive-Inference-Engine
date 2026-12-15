@@ -21,7 +21,9 @@ export function NoDataHero({ mobile = false }: { mobile?: boolean }) {
       recommended={recommended}
       primary={recommended}
       connecting={pairing.connecting === kind}
+      checking={!pairing.devices && !pairing.devicesError}
       lastSeen={pairing.lastSeen(kind)}
+      sending={!!pairing.sending[kind]}
       onConnect={() => pairing.connect(kind)}
       onCancel={pairing.cancel}
     />

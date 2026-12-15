@@ -502,7 +502,9 @@ export function SourceList({ descriptions }: { descriptions?: Partial<Record<Sou
           recommended={recommended && pairing.stateFor(kind) !== "connected"}
           optional={optional}
           connecting={pairing.connecting === kind}
+          checking={!pairing.devices && !pairing.devicesError}
           lastSeen={pairing.lastSeen(kind)}
+          sending={!!pairing.sending[kind]}
           onConnect={() => connect(kind)}
           onCancel={pairing.cancel}
           onDisconnect={() => pairing.disconnect(kind)}

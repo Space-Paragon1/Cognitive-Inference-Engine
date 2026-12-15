@@ -95,6 +95,8 @@ Open the URL, create an account on the Sign In page, and you are in.
 
 ### 3. Load the browser extension
 
+The [latest release](https://github.com/Space-Paragon1/Cognitive-Inference-Engine/releases/latest) has each extension ready to load: a `-chrome-` and a `-firefox-` zip for the browser extension and the LMS connector, and the VS Code installer (`.vsix`). Unzip a Chrome zip and load its folder as below. To load it from this repository instead:
+
 1. Open Chrome → `chrome://extensions`
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select `plugins/browser-extension/`
@@ -146,14 +148,18 @@ The timer's end reaches the student even when the app is closed: when the Androi
 
 ### 6. Build the iOS app
 
-The iOS project is in `frontend/ios` (Capacitor, with Swift Package Manager, so no CocoaPods). It needs the full Xcode from the Mac App Store:
+The iOS project is in `frontend/ios` (Capacitor, with Swift Package Manager, so no CocoaPods). It needs the full Xcode, from the Mac App Store or as a `.xip` from https://developer.apple.com/download/all/ (free Apple Account; check the macOS it needs), with the iOS platform added in Xcode → Settings → Components. Point the command-line tools at it once with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 
 ```bash
 cd frontend
 npm run cap:ios   # builds the web app, copies it into ios/ and opens Xcode
 ```
 
-Then pick an iPhone simulator and press Run. `npm run icons` draws the app icon and launch screens from the CLR mark too (`ios/App/App/Assets.xcassets`, without the alpha channel the App Store refuses).
+Then pick an iPhone simulator and press Run. Build with `cap:ios` (or `npm run build:mobile`), not plain `npm run build`: the phone app has to be built with the engine's address in it, and only the mobile build puts it there.
+
+**On your own iPhone, free:** connect it with a cable and tap **Trust**; in Xcode add your Apple Account (Settings → Accounts), then under the **App** target → **Signing & Capabilities** pick it as the **Team** (change the bundle id if Xcode says it's taken). Turn on **Developer Mode** on the iPhone (Settings → Privacy & Security), choose the iPhone in Xcode's device menu and press Run. With a free account the app runs for 7 days, then press Run again.
+
+`npm run icons` draws the app icon and launch screens from the CLR mark too (`ios/App/App/Assets.xcassets`, without the alpha channel the App Store refuses).
 
 Without Xcode on your Mac, CI does it: `.github/workflows/ios.yml` builds the app for the Simulator on GitHub's macOS machines on every push to `main`, opens it on an iPhone simulator, checks it is still running 20 seconds later, and keeps the build and a screenshot as the run's artifact. That build is unsigned; TestFlight and the App Store need the Apple Developer Program and signing.
 

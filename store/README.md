@@ -7,7 +7,7 @@ change both together.
 
 | File | What it is |
 |---|---|
-| `listings.json` | Title, descriptions and keywords for Google Play and the App Store, within each store's limits |
+| `listings.json` | Title, descriptions and keywords for Google Play, the App Store, and the browser extension and LMS connector (Chrome Web Store and Firefox Add-ons), within each store's limits |
 | `google-play/phone-{1..4}.png` | Phone screenshots, 1080 × 1920: Now, Focus, Tasks, History |
 | `google-play/feature-graphic.png` | The feature graphic, 1024 × 500 (required) |
 | `google-play/icon-512.png` | The hi-res icon, 512 × 512 |
@@ -129,3 +129,59 @@ permissions for the hosted Canvas, Blackboard and Moodle addresses.
 front) and "User activity" (tab switches, scroll speed, idle), only to provide
 the extension's purpose; not sold, not used for anything unrelated, not used
 for credit decisions. Privacy policy: the address above.
+
+**The listing text** is `browserExtension` and `lmsConnector` in
+`listings.json`: name, summary (the manifest's description), description,
+category, support email, homepage and privacy policy. Upload the `-chrome-`
+zips from the latest [release](https://github.com/Space-Paragon1/Cognitive-Inference-Engine/releases),
+or make them with `node plugins/scripts/package-browser.mjs`.
+
+---
+
+## Firefox Add-ons (browser extension and LMS connector)
+
+Free: a Mozilla account at addons.mozilla.org, then **Submit a New Add-on**
+once for each extension.
+
+1. **How to distribute:** "On this site".
+2. **Upload** the `-firefox-` zip from the latest release (or
+   `node plugins/scripts/package-browser.mjs`). It already has its add-on id
+   (`browser@cognitiveloadrouter.app`, `lms@cognitiveloadrouter.app`), Firefox
+   140 or later (142 on Android), and the data it collects, which Firefox shows
+   at install.
+3. **Source code:** answer **No**. The extensions are plain JavaScript, not
+   minified or bundled, so reviewers read the zip itself.
+4. **Describe:** paste `browserExtension` or `lmsConnector` from
+   `listings.json`; pick the category listed there; the screenshots are in
+   `plugins/store/` (Firefox shows them at 1280 × 800).
+5. **Notes to reviewer:** "The add-on sends activity to the user's own CLR
+   account. To try it, make a free account at
+   https://pretty-grace-production-e75e9439.up.railway.app, open Settings →
+   Connected sources → Browser (or LMS) → Connect, and enter the code in the
+   add-on's popup (or options page)."
+
+Each later version: bump `version` in the manifest, package, and upload the
+new zip under **Manage My Submissions → Upload New Version**.
+
+---
+
+## VS Code Marketplace and Open VSX (VS Code extension)
+
+The page is `plugins/vscode-extension/README.md`; the name, description,
+categories, keywords and links come from its `package.json`. Both are free.
+
+1. **Marketplace:** sign in at https://marketplace.visualstudio.com/manage with
+   a Microsoft account and create a publisher. Its id goes in `publisher` in
+   `plugins/vscode-extension/package.json` (now `clr`, a placeholder).
+2. **Token:** at https://dev.azure.com (same account) make a personal access
+   token with the **Marketplace → Manage** scope and "All accessible
+   organizations". Add it to the repository's secrets as `VSCE_PAT`.
+3. **Open VSX** (for VSCodium, Cursor and other editors): sign in at
+   https://open-vsx.org with GitHub, sign the publisher agreement, make an
+   access token, and add it as `OVSX_PAT`. Create the namespace once with the
+   same id as the publisher (`npx ovsx create-namespace <id> -p <token>`).
+4. **Publish:** Actions → "Publish the VS Code extension" → Run workflow. It
+   publishes to each store whose token is set, and skips the other.
+
+Each later version: bump `version` in its `package.json` and run the workflow
+again.

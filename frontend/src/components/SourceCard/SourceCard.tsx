@@ -15,6 +15,9 @@ type Props = SourceCardProps & {
   desc?: string;
   /** Busy while a pairing code is being created. */
   connecting?: boolean;
+  /** The paired list hasn't arrived yet: say so rather than offer Connect for a
+      source that may already be connected. */
+  checking?: boolean;
 };
 
 /** One data source: not connected, waiting with a pairing code, or connected. */
@@ -24,6 +27,7 @@ export function SourceCard({
   code,
   codeExpiresIn,
   lastSeen,
+  sending,
   recommended,
   optional,
   onConnect,
@@ -32,6 +36,7 @@ export function SourceCard({
   primary,
   desc,
   connecting,
+  checking,
 }: Props) {
   const s = SOURCES[kind];
   const Icon = s.icon;
@@ -73,9 +78,9 @@ export function SourceCard({
       <div className={styles.state}>
         {state === "connected" && (
           <div className={styles.between}>
-            <span className={styles.status} role="status">
+            <span className={[styles.status, !sending && styles.quiet].filter(Boolean).join(" ")} role="status">
               <b aria-hidden="true" />
-              Connected{lastSeen ? ` · last seen ${lastSeen}` : ""}
+              {sending ? "Sending now" : lastSeen ? `Connected · last seen ${lastSeen}` : "Connected · quiet right now"}
             </span>
             {onDisconnect && (
               <Button variant="ghost" size="sm" onClick={onDisconnect}>
@@ -119,7 +124,13 @@ export function SourceCard({
             </div>
           </>
         )}
-        {state === "not_connected" && onConnect && (
+        {state === "not_connected" && checking && (
+          <span className={[styles.status, styles.quiet].join(" ")} role="status">
+            <Spinner size={14} />
+            Checking…
+          </span>
+        )}
+        {state === "not_connected" && !checking && onConnect && (
           <div>
             <Button variant={primary ? "primary" : "secondary"} size="sm" iconRight={ArrowRight} loading={connecting} loadingLabel="Getting a code…" onClick={onConnect}>
               Connect

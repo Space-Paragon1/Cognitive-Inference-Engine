@@ -84,6 +84,10 @@
   border-radius: 50%;
   background: var(--positive);
 }
+.quiet b {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-subtle);
+}
 .code {
   display: flex;
   align-items: center;

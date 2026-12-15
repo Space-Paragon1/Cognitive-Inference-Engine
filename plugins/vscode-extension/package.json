@@ -1,7 +1,7 @@
 {
   "name": "cognitive-load-router",
   "displayName": "Cognitive Load Router",
-  "description": "IDE telemetry plugin for the Cognitive Load Router",
+  "description": "Your study load in the status bar, from how you code: typing rhythm, errors and file switches. Never your code.",
   "publisher": "clr",
   "icon": "icon.png",
   "license": "MIT",
@@ -15,8 +15,26 @@
     "vscode": "^1.85.0"
   },
   "categories": [
+    "Education",
     "Other"
   ],
+  "keywords": [
+    "focus",
+    "pomodoro",
+    "study",
+    "students",
+    "productivity",
+    "cognitive load",
+    "breaks"
+  ],
+  "homepage": "https://pretty-grace-production-e75e9439.up.railway.app/about/",
+  "bugs": {
+    "url": "https://github.com/Space-Paragon1/Cognitive-Inference-Engine/issues"
+  },
+  "galleryBanner": {
+    "color": "#0f0f1e",
+    "theme": "dark"
+  },
   "activationEvents": [
     "onStartupFinished"
   ],

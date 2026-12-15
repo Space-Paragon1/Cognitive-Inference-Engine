@@ -78,7 +78,7 @@ export interface BreakdownProps extends LoadBreakdown {
 
 export interface ConnectionStatusProps {
   status: ConnectionState;
-  /** Sources currently sending. Unlisted sources render as not connected. */
+  /** Sources currently sending. Unlisted sources render as quiet. */
   sources?: Partial<Record<SourceKind, boolean>>;
   /** Seconds since the last tick, shown when reconnecting or offline. */
   lastSeenSeconds?: number;
@@ -408,8 +408,10 @@ export interface SourceCardProps {
   code?: string;
   /** Seconds the code stays valid. */
   codeExpiresIn?: number;
-  /** "12s ago". */
+  /** "3 h ago": given only when the source hasn't been in touch lately. */
   lastSeen?: string;
+  /** Sent activity in the last 2 minutes. */
+  sending?: boolean;
   recommended?: boolean;
   optional?: boolean;
   onConnect?: () => void;

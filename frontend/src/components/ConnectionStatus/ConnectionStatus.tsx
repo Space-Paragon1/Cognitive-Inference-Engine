@@ -6,7 +6,12 @@ import styles from "./ConnectionStatus.module.css";
 type Props = ConnectionStatusProps & {
   /** Which source chips to show. Default: all four. */
   kinds?: SourceKind[];
+  /** Sources paired to this account. When known, sources that were never set
+      up are left out, so a grey chip always means "set up, but quiet". */
+  paired?: Partial<Record<SourceKind, boolean>>;
 };
+
+const QUIET = "Connected, but nothing in the last 2 minutes";
 
 const LABEL = { live: "Live", reconnecting: "Reconnecting…", offline: "Offline" } as const;
 
@@ -17,7 +22,8 @@ function seenText(s: number) {
 }
 
 /** Live / Reconnecting… / Offline plus which sources are sending right now. */
-export function ConnectionStatus({ status, sources, lastSeenSeconds, kinds = SOURCE_ORDER }: Props) {
+export function ConnectionStatus({ status, sources, lastSeenSeconds, kinds = SOURCE_ORDER, paired }: Props) {
+  const shown = paired && sources ? kinds.filter((k) => paired[k] || sources[k]) : kinds;
   const badge = (
     <span
       className={[styles.conn, status === "offline" && styles.offline].filter(Boolean).join(" ")}
@@ -36,15 +42,19 @@ export function ConnectionStatus({ status, sources, lastSeenSeconds, kinds = SOU
       {status !== "live" && lastSeenSeconds != null && (
         <span className={styles.seen}>Last reading {seenText(lastSeenSeconds)} ago</span>
       )}
-      {sources && (
+      {sources && shown.length > 0 && (
         <ul className={styles.sources} aria-label="Sources">
-          {kinds.map((k) => {
+          {shown.map((k) => {
             const on = !!sources[k];
             return (
-              <li key={k} className={[styles.source, !on && styles.off].filter(Boolean).join(" ")}>
+              <li
+                key={k}
+                className={[styles.source, !on && styles.quiet].filter(Boolean).join(" ")}
+                title={on ? "Sending now" : QUIET}
+              >
                 <b aria-hidden="true" />
                 {SOURCES[k].label}
-                {!on && <span className="sr-only"> not connected</span>}
+                <span className="sr-only">{on ? ", sending" : ", quiet"}</span>
               </li>
             );
           })}

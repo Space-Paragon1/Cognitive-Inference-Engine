@@ -18,6 +18,10 @@ const L = JSON.parse(readFileSync(join(dir, "listings.json"), "utf8"));
 const LIMITS = {
   googlePlay: { title: 30, shortDescription: 80, fullDescription: 4000 },
   appStore: { name: 30, subtitle: 30, promotionalText: 170, description: 4000, keywords: 100 },
+  // Chrome Web Store and Firefox Add-ons: the tighter of the two limits (a
+  // Chrome summary is 132 characters, a Firefox name 50).
+  browserExtension: { name: 50, summary: 132, description: 16000 },
+  lmsConnector: { name: 50, summary: 132, description: 16000 },
 };
 for (const [store, fields] of Object.entries(LIMITS)) {
   for (const [field, max] of Object.entries(fields)) {
@@ -39,6 +43,23 @@ for (const [store, fields] of Object.entries(LIMITS)) {
 }
 for (const key of ["privacyPolicyUrl", "accountDeletionUrl"]) {
   if (!/^https:\/\//.test(L.googlePlay[key] ?? "")) fail(`googlePlay.${key} must be an https address`);
+}
+// The extension stores show the manifest's name and description, so the
+// listing has to say the same thing.
+for (const [store, folder] of [["browserExtension", "browser-extension"], ["lmsConnector", "lms-connector"]]) {
+  const manifest = JSON.parse(readFileSync(join("plugins", folder, "manifest.json"), "utf8"));
+  if (manifest.name !== L[store].name) fail(`${store}.name differs from plugins/${folder}/manifest.json`);
+  if (manifest.description !== L[store].summary) fail(`${store}.summary differs from the description in plugins/${folder}/manifest.json`);
+  for (const key of ["homepageUrl", "privacyPolicyUrl"]) {
+    if (!/^https:\/\//.test(L[store][key] ?? "")) fail(`${store}.${key} must be an https address`);
+  }
+}
+// The VS Code Marketplace and Open VSX read package.json.
+const vsc = JSON.parse(readFileSync(join("plugins", "vscode-extension", "package.json"), "utf8"));
+if (!vsc.description || vsc.description.length > 200) fail("plugins/vscode-extension/package.json: description is empty or over 200 characters");
+if (!Array.isArray(vsc.keywords) || vsc.keywords.length > 30) fail("plugins/vscode-extension/package.json: the Marketplace takes at most 30 keywords");
+if (/telemetry/i.test(`${vsc.description} ${L.browserExtension.summary} ${L.lmsConnector.summary}`)) {
+  fail('Say what a source notices in plain words: no "telemetry" in a store summary');
 }
 
 // ── Images ──────────────────────────────────────────────────────────────────
@@ -90,4 +111,4 @@ if (failures) {
   console.error(`\n${failures} problem(s) with the store listings`);
   process.exit(1);
 }
-console.log(`Store listings are ready (Google Play and App Store text, ${images.length} images)`);
+console.log(`Store listings are ready (Google Play, App Store and extension text, ${images.length} images)`);

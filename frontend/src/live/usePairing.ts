@@ -6,6 +6,7 @@ import { createPairingCode, listDevices, revokeDevice } from "../api/client";
 import type { Device } from "../types";
 import type { SourceKind, SourceState } from "../types/ui";
 import { sourceKindFromDevice } from "../lib/domain";
+import { SOURCE_FRESH_S } from "../lib/sources";
 import { useSources } from "./LiveState";
 
 export function useDevices(pollMs = 0) {
@@ -26,6 +27,18 @@ export function useDevices(pollMs = 0) {
     return () => window.clearInterval(t);
   }, [reload, pollMs]);
   return { devices, error, reload };
+}
+
+/** Sources paired to this account (one look at /devices), or undefined until known. */
+export function usePairedKinds(): Partial<Record<SourceKind, boolean>> | undefined {
+  const { devices } = useDevices();
+  if (!devices) return undefined;
+  const out: Partial<Record<SourceKind, boolean>> = {};
+  for (const d of devices) {
+    const kind = sourceKindFromDevice(d.kind);
+    if (kind) out[kind] = true;
+  }
+  return out;
 }
 
 export function usePairing() {
@@ -80,11 +93,15 @@ export function usePairing() {
     [waiting, devices, sending]
   );
 
+  /* When a connected source last reached the engine, but only once that's long
+     enough ago to be worth saying: a plugin checks in every minute or so while
+     it runs, so a recent time says nothing a student can act on. */
   const lastSeen = useCallback(
     (kind: SourceKind): string | undefined => {
       const d = (devices ?? []).filter((x) => sourceKindFromDevice(x.kind) === kind && x.last_seen_at);
       if (!d.length) return undefined;
       const s = Math.max(0, Date.now() / 1000 - Math.max(...d.map((x) => x.last_seen_at ?? 0)));
+      if (s < SOURCE_FRESH_S) return undefined;
       return s < 60 ? `${Math.round(s)}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
     },
     [devices]
@@ -101,6 +118,7 @@ export function usePairing() {
     disconnect,
     stateFor,
     lastSeen,
+    sending,
     codeExpiresIn: waiting ? Math.max(0, Math.round((waiting.expiresAt - Date.now()) / 1000)) : undefined,
   };
 }

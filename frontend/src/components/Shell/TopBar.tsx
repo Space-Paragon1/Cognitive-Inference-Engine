@@ -1,6 +1,8 @@
 import { BellOff, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { useGaugeState, useSources } from "../../live/LiveState";
+import { usePairedKinds } from "../../live/usePairing";
+import type { ConnectionState, SourceKind } from "../../types/ui";
 import { usePrefs } from "../../live/PrefsState";
 import { lastFocusChoice, useTimer } from "../../live/TimerState";
 import { navigate } from "../../lib/router";
@@ -36,7 +38,14 @@ export function LiveStatus({ showSources = false }: { showSources?: boolean }) {
   const { status, lastReadingAt } = useGaugeState();
   const sources = useSources();
   const seen = lastReadingAt ? Math.max(0, (Date.now() - lastReadingAt) / 1000) : undefined;
-  return <ConnectionStatus status={status} lastSeenSeconds={seen} sources={showSources ? sources : undefined} />;
+  if (!showSources) return <ConnectionStatus status={status} lastSeenSeconds={seen} />;
+  return <SourcesStatus status={status} seen={seen} sources={sources} />;
+}
+
+/** The chips with only the sources this account has set up (one look at /devices). */
+function SourcesStatus({ status, seen, sources }: { status: ConnectionState; seen?: number; sources: Partial<Record<SourceKind, boolean>> }) {
+  const paired = usePairedKinds();
+  return <ConnectionStatus status={status} lastSeenSeconds={seen} sources={sources} paired={paired} />;
 }
 
 export function DndButton() {

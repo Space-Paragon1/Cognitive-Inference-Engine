@@ -75,12 +75,10 @@
   border-radius: 50%;
   background: var(--positive);
 }
-.off {
+.quiet {
   color: var(--ink-subtle);
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
 }
-.off b {
+.quiet b {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--ink-subtle);
 }

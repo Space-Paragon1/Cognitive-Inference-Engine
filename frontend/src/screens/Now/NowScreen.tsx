@@ -6,6 +6,7 @@ import { useDirectiveCards } from "../../live/useDirectiveCards";
 import { useToday } from "../../live/useToday";
 import { useCheckIn } from "../../live/useCheckIn";
 import { useBaseline } from "../../live/useBaseline";
+import { usePairedKinds } from "../../live/usePairing";
 import { VS_USUAL_LABEL, learningText, usualRange, usualText, vsUsual } from "../../lib/baseline";
 import type { Baseline } from "../../types";
 import { CTX } from "../../lib/domain";
@@ -210,6 +211,7 @@ function MobileHero({ onCheckIn, baseline }: { onCheckIn: () => void; baseline: 
   const g = useGaugeState();
   const { thresholds } = useSettings();
   const sources = useSources();
+  const paired = usePairedKinds();
   const ctx = CTX[g.context];
   const seen = g.lastReadingAt ? (Date.now() - g.lastReadingAt) / 1000 : undefined;
   return (
@@ -228,7 +230,7 @@ function MobileHero({ onCheckIn, baseline }: { onCheckIn: () => void; baseline: 
       {!pausedText(g) && <Confidence value={g.confidence} />}
       {!pausedText(g) && <UsualLine load={g.load} baseline={baseline} />}
       {!pausedText(g) && g.load != null && <CheckInLink onClick={onCheckIn} />}
-      <ConnectionStatus status={g.status} sources={sources} lastSeenSeconds={seen} kinds={["browser", "vscode", "lms"]} />
+      <ConnectionStatus status={g.status} sources={sources} paired={paired} lastSeenSeconds={seen} kinds={["browser", "vscode", "lms"]} />
     </section>
   );
 }
