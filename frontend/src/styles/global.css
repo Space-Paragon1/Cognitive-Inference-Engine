@@ -79,6 +79,11 @@ body,
 #root {
   height: 100%;
 }
+/* No double-tap zoom, so a tap counts the moment the finger lifts instead of after
+   the phone waits to see if a second tap follows. Pinch zoom still works. */
+html {
+  touch-action: manipulation;
+}
 body {
   margin: 0;
   font-family: var(--font-sans);

@@ -44,3 +44,13 @@ if (import.meta.env.PROD && !Capacitor.isNativePlatform() && "serviceWorker" in 
     });
   });
 }
+
+
+// In the Android and iOS apps, pinch and double-tap zoom are off, as in a native app.
+// Otherwise iOS holds every tap for about 350 ms to see whether a second tap follows.
+// The web app keeps zoom.
+if (Capacitor.isNativePlatform()) {
+  document
+    .querySelector('meta[name="viewport"]')
+    ?.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
+}
