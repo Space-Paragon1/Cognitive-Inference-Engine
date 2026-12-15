@@ -10,6 +10,105 @@
 
 ---
 
+## Install CLR
+
+You need an account and at least one source. The sources are four small add-ons that tell CLR how you're working. Each is optional, so install the ones for the places you study.
+
+| Source | What it sees | Never sees |
+|---|---|---|
+| Browser extension | Tab switches, scrolling, the site's name | Page text, full addresses |
+| LMS connector | Time on Canvas, Blackboard or Moodle, and your deadlines | Your answers, grades or messages |
+| VS Code extension | Typing rhythm, errors, running your code | Your code |
+| Desktop agent | Which app is in front, and when you're away | Window contents, keystrokes |
+
+The stores (Chrome Web Store, Firefox Add-ons, VS Code Marketplace) are coming. Until then, every add-on is on the [latest release](https://github.com/Space-Paragon1/Cognitive-Inference-Engine/releases/latest) under **Assets**.
+
+### Step 1: Make an account
+
+Open the [web app](https://pretty-grace-production-e75e9439.up.railway.app) and choose **Create an account**. Android users can install `clr-…-android.apk` from the release instead. For iPhone, see [Build the iOS app](#6-build-the-ios-app).
+
+### Step 2: Get a pairing code for each source
+
+Every source connects to your account with a one-time code:
+
+1. In CLR, open **More → Connected sources** (on a computer: **Settings → Connected sources**).
+2. Press **Connect** on the source's card. A code like `K7QM-9TXR` appears, with a copy button.
+3. Enter the code in the add-on within **10 minutes**. If it runs out, press Connect again for a new one.
+
+Use a new code for each source and each computer.
+
+### Browser extension
+
+**Chrome, Edge, Brave or Arc**
+1. Download `browser-extension-chrome-….zip` from the release and unzip it. Keep the folder somewhere permanent, such as your Documents; the browser loads it from there each time.
+2. Go to `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the unzipped folder.
+4. Click the puzzle-piece icon in the toolbar and pin **Cognitive Load Router**.
+5. Click its icon, enter your pairing code and press **Pair**.
+
+**Firefox (140 or later)**
+1. Download `browser-extension-firefox-….zip`. There's no need to unzip it.
+2. Go to `about:debugging`, choose **This Firefox**, click **Load Temporary Add-on…** and choose the zip.
+3. Click its icon, enter your pairing code and press **Pair**.
+
+Until it's on Firefox Add-ons, Firefox removes a temporary add-on when it closes, so you'll load it again after a restart.
+
+During focus mode the extension blocks the sites on your list. Edit the list under **Settings → Blocked sites**.
+
+### LMS connector (Canvas, Blackboard, Moodle)
+
+1. Download `lms-connector-chrome-….zip` (or `-firefox-`) and load it exactly as the browser extension above. In Chrome it appears as **CLR LMS Connector**.
+2. Open its options: in Chrome, click **Details** on its card, then **Extension options**. In Firefox, go to `about:addons`, then the connector, then **Preferences**.
+3. Enter your pairing code under **Pairing code** and press **Connect**.
+4. **Your school's address.** Hosted Canvas (`yourschool.instructure.com`), Blackboard (`*.blackboard.com`) and Moodle (`*.moodlecloud.com`) already work: if you type one, the connector says it already works. Only a school that runs its own address, such as `canvas.yourschool.edu`, needs adding under **Your school's LMS**.
+5. **Deadlines.** On Canvas, stay signed in and your To Do list comes in by itself, every 30 minutes. On Moodle, Blackboard and others, paste your course calendar's iCal address under **Deadlines**. It stays in your browser and is never sent to CLR.
+
+It only sends while you're on your LMS, so CLR shows it as "quiet" the rest of the time.
+
+### VS Code extension
+
+1. Download `clr-vscode-….vsix` from the release.
+2. In VS Code, open the Extensions view (`Cmd+Shift+X` / `Ctrl+Shift+X`), click **…** at its top right, and choose **Install from VSIX…**. Pick the file. Or from a terminal:
+   ```bash
+   code --install-extension clr-vscode-0.4.0.vsix
+   ```
+3. Open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`), run **CLR: Connect to Engine** and enter your pairing code.
+
+Your load then shows in the status bar. **CLR: Toggle Telemetry** pauses it and **CLR: Disconnect** unpairs it.
+
+### Desktop agent
+
+A single Python file that notices which app is in front, for apps outside the browser and VS Code. It needs Python 3.9 or newer, which macOS and most Linux systems include; on Windows, install it from [python.org](https://www.python.org/downloads/).
+
+1. In CLR, press **Connect** on the Desktop agent card and click **Download the desktop agent**. It's also on the release as `clr-desktop-agent.py`.
+2. Open a terminal in the folder you saved it to and run the command the card shows, with your code:
+   ```bash
+   python3 clr-desktop-agent.py --pair K7QM-9TXR --install      # macOS and Linux
+   py clr-desktop-agent.py --pair K7QM-9TXR --install           # Windows
+   ```
+   It pairs, starts now and starts again every time you log in. You can delete the downloaded file afterwards, since it copies itself to `~/.config/clr` (`%APPDATA%\clr` on Windows).
+3. **macOS:** the first time, macOS may ask whether Python can control "System Events". Click **OK**; that's how it sees the app in front.
+4. **Linux:** it needs `xdotool` and `xprintidle`, and works on X11 only, because Wayland doesn't let apps see the window in front.
+
+Check on it, or stop it, any time (on Windows use `py` and `%APPDATA%\clr\clr-desktop-agent.py`):
+```bash
+python3 ~/.config/clr/clr-desktop-agent.py --status       # paired? running?
+python3 ~/.config/clr/clr-desktop-agent.py --stop         # stop until next login
+python3 ~/.config/clr/clr-desktop-agent.py --uninstall    # stop and don't start at login
+```
+
+### Check that it's working
+
+**More → Connected sources** shows each source:
+
+- **Sending now**: CLR heard from it in the last 2 minutes.
+- **Connected · quiet right now** or **last seen …**: paired, with nothing to report. That's normal for the LMS connector away from your LMS, or VS Code when you're not typing.
+- **Connect**: not paired yet.
+
+To remove a source, press **Disconnect** on its card. That cancels its access straight away. Then remove the add-on itself: `chrome://extensions` → **Remove**; VS Code Extensions view → **Uninstall**; for the desktop agent, `--uninstall` as above.
+
+---
+
 ## Architecture
 
 ```
@@ -95,7 +194,7 @@ Open the URL, create an account on the Sign In page, and you are in.
 
 ### 3. Load the browser extension
 
-The [latest release](https://github.com/Space-Paragon1/Cognitive-Inference-Engine/releases/latest) has each extension ready to load: a `-chrome-` and a `-firefox-` zip for the browser extension and the LMS connector, and the VS Code installer (`.vsix`). Unzip a Chrome zip and load its folder as below. To load it from this repository instead:
+To install the released extensions as a student, follow [Install CLR](#install-clr). To load them from this repository while working on them:
 
 1. Open Chrome → `chrome://extensions`
 2. Enable **Developer mode**
