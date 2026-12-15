@@ -5,8 +5,8 @@
   min-width: 0;
 }
 .labelRow {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 500;
   color: var(--ink);
   display: flex;
@@ -15,7 +15,7 @@
   gap: var(--space-3);
 }
 .labelRow :is(a, button) {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .wrap {
   position: relative;
@@ -36,7 +36,7 @@
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
   transition:
     border-color var(--dur-fast) var(--ease-standard),
     box-shadow var(--dur-fast) var(--ease-standard);
@@ -66,7 +66,7 @@
   min-height: 88px;
   padding: 12px 14px;
   resize: vertical;
-  line-height: 22px;
+  line-height: 1.375rem;
 }
 .trail {
   position: absolute;
@@ -84,8 +84,8 @@
   color: var(--ink);
 }
 .help {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--ink-subtle);
   display: flex;
   gap: 6px;
@@ -125,6 +125,6 @@
 }
 @media (max-width: 767px) {
   .input {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }

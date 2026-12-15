@@ -3,7 +3,7 @@
    last change); notifications, vibration and the theme are kept on this device. */
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Bell, CircleHelp, MessageCircleQuestion, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
+import { ALargeSmall, Bell, CircleHelp, MessageCircleQuestion, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
 import { HttpError, engineUrlForPlugins, getPushStatus, listCheckIns, sendEmailConfirmation, sendTestPush } from "../../api/client";
@@ -14,7 +14,8 @@ import { exportMyData } from "../../api/privacy";
 import { useAuth } from "../../auth/AuthContext";
 import { useSettings } from "../../live/SettingsState";
 import { usePrefs } from "../../live/PrefsState";
-import type { ThemeChoice } from "../../live/PrefsState";
+import { TEXT_SIZES } from "../../live/PrefsState";
+import type { TextSize, ThemeChoice } from "../../live/PrefsState";
 import { usePairing } from "../../live/usePairing";
 import { fullDate, initials, pct } from "../../lib/format";
 import { dateKey } from "../../lib/insights";
@@ -363,7 +364,7 @@ export function BlockedSitesSection({ variant }: { variant: Variant }) {
 }
 
 export function NotificationSection({ variant }: { variant: Variant }) {
-  const { alerts, setAlerts, vibrate, setVibrate, themeChoice, setThemeChoice } = usePrefs();
+  const { alerts, setAlerts, vibrate, setVibrate, themeChoice, setThemeChoice, textSize, setTextSize } = usePrefs();
   const { thresholds } = useSettings();
   return (
     <Section id="notifications" variant={variant} title="Notifications" desc={variant === "card" ? "On this device." : undefined}>
@@ -384,6 +385,13 @@ export function NotificationSection({ variant }: { variant: Variant }) {
             <ThemeSwitch value={themeChoice} onChange={setThemeChoice} />
           </div>
         )}
+        <div className={styles.themeRow}>
+          <span className={styles.themeLabel}>
+            <ALargeSmall size={18} aria-hidden="true" />
+            Text size
+          </span>
+          <TextSizeSwitch value={textSize} onChange={setTextSize} />
+        </div>
       </div>
     </Section>
   );
@@ -501,6 +509,20 @@ function ExactBreaksRow() {
     </div>
   );
 }
+
+export function TextSizeSwitch({ value, onChange }: { value: TextSize; onChange: (v: TextSize) => void }) {
+  return (
+    <SegmentedControl
+      size="sm"
+      label="Text size"
+      value={String(value) as `${TextSize}`}
+      onChange={(v) => onChange(Number(v) as TextSize)}
+      options={TEXT_SIZES.map((n) => ({ value: String(n) as `${TextSize}`, label: TEXT_SIZE_LABEL[n] }))}
+    />
+  );
+}
+
+const TEXT_SIZE_LABEL: Record<TextSize, string> = { 100: "Default", 115: "Large", 130: "Larger", 150: "Largest" };
 
 export function ThemeSwitch({ value, onChange }: { value: ThemeChoice; onChange: (v: ThemeChoice) => void }) {
   return (

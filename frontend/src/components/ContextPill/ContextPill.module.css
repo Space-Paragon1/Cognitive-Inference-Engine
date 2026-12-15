@@ -8,8 +8,8 @@
   border-radius: var(--radius-full);
   background: var(--c-soft);
   color: var(--c);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -20,13 +20,13 @@
 .sm {
   height: 24px;
   padding: 0 9px 0 7px;
-  font-size: 12px;
+  font-size: 0.75rem;
   gap: 4px;
 }
 .lg {
   height: 36px;
   padding: 0 14px 0 11px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .plain {
   background: transparent;

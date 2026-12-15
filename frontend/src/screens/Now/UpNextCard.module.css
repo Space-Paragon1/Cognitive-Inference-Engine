@@ -5,7 +5,7 @@
 }
 .link {
   color: var(--accent);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;

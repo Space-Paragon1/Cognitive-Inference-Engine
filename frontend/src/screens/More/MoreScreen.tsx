@@ -16,7 +16,7 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { LegalSheet } from "../../components/Legal";
 import type { LegalDocKind } from "../../components/Legal";
-import { ConfirmEmailRow, SignInsList, ThemeSwitch } from "../../components/Settings";
+import { ConfirmEmailRow, SignInsList, TextSizeSwitch, ThemeSwitch } from "../../components/Settings";
 import { Page } from "../../components/Shell";
 import { HelpAndFeedback } from "../../components/Help";
 import styles from "./MoreScreen.module.css";
@@ -38,7 +38,7 @@ function Row({ icon: I, title, sub, onClick, chevron = true }: { icon: Icon; tit
 
 export function MoreScreen() {
   const { user, logout } = useAuth();
-  const { themeChoice, setThemeChoice } = usePrefs();
+  const { themeChoice, setThemeChoice, textSize, setTextSize } = usePrefs();
   const pairing = usePairing();
   const [help, setHelp] = useState(false);
   const [doc, setDoc] = useState<LegalDocKind | null>(null);
@@ -64,6 +64,10 @@ export function MoreScreen() {
           <div className={styles.themeRow}>
             <span>Theme</span>
             <ThemeSwitch value={themeChoice} onChange={setThemeChoice} />
+          </div>
+          <div className={styles.themeRow}>
+            <span>Text size</span>
+            <TextSizeSwitch value={textSize} onChange={setTextSize} />
           </div>
         </Card>
 

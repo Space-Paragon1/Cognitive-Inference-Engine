@@ -27,7 +27,7 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   appearance: none;
   background-image: none;
@@ -43,7 +43,7 @@
 }
 @media (min-width: 768px) {
   .select {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

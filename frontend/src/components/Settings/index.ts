@@ -12,6 +12,7 @@ export {
   AccountSection,
   PrivacySection,
   HelpSection,
+  TextSizeSwitch,
   ThemeSwitch,
   ConfirmEmailRow,
 } from "./SettingsPanel";

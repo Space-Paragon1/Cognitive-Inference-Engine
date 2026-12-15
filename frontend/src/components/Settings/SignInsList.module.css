@@ -11,8 +11,8 @@
 }
 .title {
   margin: 0;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -47,14 +47,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 500;
   color: var(--ink);
 }
 .text small {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
 }
 .here {
@@ -62,8 +62,8 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
-  line-height: 20px;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
   font-weight: 600;
 }
 .footer {

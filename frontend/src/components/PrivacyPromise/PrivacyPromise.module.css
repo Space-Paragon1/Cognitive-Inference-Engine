@@ -39,8 +39,8 @@
   grid-template-columns: 24px 1fr;
   gap: 10px;
   align-items: start;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
 }
 .card li svg {

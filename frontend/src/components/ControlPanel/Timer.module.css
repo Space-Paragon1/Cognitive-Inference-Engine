@@ -34,8 +34,8 @@
   gap: 6px;
 }
 .phase {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
   color: var(--accent);
   display: inline-flex;
@@ -43,8 +43,8 @@
   gap: 6px;
 }
 .time {
-  font-size: 64px;
-  line-height: 64px;
+  font-size: 4rem;
+  line-height: 4rem;
   font-weight: 500;
   letter-spacing: -0.03em;
   color: var(--ink);
@@ -52,12 +52,12 @@
   font-feature-settings: "tnum" 1;
 }
 .small .time {
-  font-size: 52px;
-  line-height: 52px;
+  font-size: 3.25rem;
+  line-height: 3.25rem;
 }
 .of {
-  font-size: 13px;
-  line-height: 16px;
+  font-size: 0.8125rem;
+  line-height: 1rem;
   color: var(--ink-subtle);
   font-variant-numeric: tabular-nums;
 }
@@ -112,8 +112,8 @@
   background: var(--accent-soft);
 }
 .dotsLabel {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   margin-left: 4px;
   font-variant-numeric: tabular-nums;
@@ -129,8 +129,8 @@
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   border: 1px solid var(--line);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   max-width: 420px;
   width: 100%;
@@ -158,15 +158,15 @@
   padding: var(--space-2) 6px;
   border-radius: 10px;
   text-align: center;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--ink-subtle);
   border: 1px solid var(--line);
 }
 .lengths li b {
   display: block;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -251,8 +251,8 @@
 }
 @media (max-width: 767px) {
   .time {
-    font-size: 56px;
-    line-height: 56px;
+    font-size: 3.5rem;
+    line-height: 3.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

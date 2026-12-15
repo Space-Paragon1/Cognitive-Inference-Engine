@@ -94,7 +94,7 @@
   justify-self: center;
   gap: 6px;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 /* Terms checkbox (.clr-check) */
@@ -109,8 +109,8 @@
   gap: 10px;
   min-height: 44px;
   padding-top: 12px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -159,8 +159,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--critical);
 }
 
@@ -222,8 +222,8 @@
   margin: 0;
   max-width: 460px;
   font: var(--text-title-1);
-  font-size: 40px;
-  line-height: 46px;
+  font-size: 2.5rem;
+  line-height: 2.875rem;
   letter-spacing: -0.02em;
 }
 .pitch {
@@ -246,8 +246,8 @@
   display: grid;
   grid-template-columns: 24px 1fr;
   gap: 10px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
 }
 .promises svg {

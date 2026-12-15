@@ -45,10 +45,10 @@ export function Page({ title, mobileTitle, sub, actions, mobileRight, banner, ch
       ) : (
         <TopBar title={title} sub={sub} headingId={headingId} actions={actions} />
       )}
-      <div className={styles.content} id="main">
+      <main className={styles.content} id="main">
         {banner && <div className={styles.banner}>{banner}</div>}
         {children}
-      </div>
+      </main>
     </>
   );
 }

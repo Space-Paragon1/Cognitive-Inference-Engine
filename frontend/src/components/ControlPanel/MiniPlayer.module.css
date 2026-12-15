@@ -49,8 +49,8 @@
   display: grid;
 }
 .phase {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 600;
   color: var(--accent);
   overflow: hidden;
@@ -58,8 +58,8 @@
   white-space: nowrap;
 }
 .time {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;

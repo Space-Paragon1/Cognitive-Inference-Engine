@@ -2,8 +2,8 @@
 .heat {
   display: grid;
   gap: 2px;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 0.6875rem;
+  line-height: 1rem;
   color: var(--ink-subtle);
   font-variant-numeric: tabular-nums;
 }
@@ -14,7 +14,7 @@
 }
 .day {
   align-self: center;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cell {
   aspect-ratio: 1;
@@ -56,7 +56,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-subtle);
 }
 .scale i {
@@ -71,7 +71,7 @@
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
@@ -79,7 +79,7 @@
 }
 .note {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--ink-subtle);
 }

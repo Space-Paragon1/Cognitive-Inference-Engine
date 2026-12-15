@@ -47,10 +47,11 @@ function Row({ k, value }: { k: (typeof KEYS)[number]; value: number | null }) {
       <span
         className={styles.bar}
         role="meter"
+        aria-label={b.label}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={target ?? undefined}
-        aria-valuetext={target == null ? `${b.label}: no data yet` : `${b.label} ${target} percent: ${short}`}
+        aria-valuetext={target == null ? "No data yet" : `${target} percent: ${short}`}
       >
         <span style={{ width: `${v ?? 0}%` }} />
       </span>

@@ -84,6 +84,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Accessibility (WCAG 2.1 AA contrast in both themes, text in rem, names on controls)
+        run: npm run a11y
+
       - name: Production build
         run: npm run build
 

@@ -46,14 +46,14 @@
   min-width: 0;
 }
 .text b {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .text small {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -74,7 +74,7 @@
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }

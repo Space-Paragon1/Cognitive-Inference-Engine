@@ -28,13 +28,13 @@
   height: 56px;
 }
 .title {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 1rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 .body {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   max-width: 340px;
 }

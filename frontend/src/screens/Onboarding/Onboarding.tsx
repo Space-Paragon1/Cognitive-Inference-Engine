@@ -98,6 +98,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     <div
       className={styles.stepper}
       role="progressbar"
+      aria-label="Setup"
       aria-valuemin={1}
       aria-valuemax={LAST}
       aria-valuenow={step}

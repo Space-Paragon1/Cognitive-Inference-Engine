@@ -42,14 +42,14 @@ button.row:active {
 }
 .rowText b {
   display: block;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
   font-weight: 600;
 }
 .rowText small {
   display: block;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -78,8 +78,8 @@ button.row:active {
   font: inherit;
 }
 .tile b {
-  font-size: 14px;
-  line-height: 18px;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
   font-weight: 600;
 }
 .tile:hover {

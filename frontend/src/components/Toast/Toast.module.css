@@ -27,13 +27,13 @@
   place-items: center;
 }
 .title {
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 600;
 }
 .body {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   margin-top: 2px;
 }

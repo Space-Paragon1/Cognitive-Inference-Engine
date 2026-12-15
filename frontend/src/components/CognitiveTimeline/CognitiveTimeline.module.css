@@ -1,7 +1,7 @@
 /* Ported from the live chart card in design/components/ScreenHistory/preview.html */
 .paused {
   margin: var(--space-3) 0 0;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   color: var(--ink-subtle);
 }

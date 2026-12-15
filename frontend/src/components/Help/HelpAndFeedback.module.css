@@ -19,8 +19,8 @@
 }
 .title {
   margin: 0;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -41,7 +41,7 @@
   justify-self: start;
 }
 .count {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -54,8 +54,8 @@
   gap: 10px;
   min-height: 44px;
   padding-top: 12px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-muted);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -113,6 +113,6 @@
   color: var(--accent);
 }
 .sent b {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink);
 }

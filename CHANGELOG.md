@@ -12,6 +12,14 @@ see "Releases" in the README.
 
 ### Added
 
+- **Text size.** Settings → Notifications (or More on a phone) → Text size:
+  Default, Large, Larger or Largest (150%). Every font size is now in rem, so
+  the browser's own font size setting counts too, and layouts wrap instead of
+  scrolling sideways.
+- **Accessibility checks in CI.** `npm run a11y` checks WCAG 2.1 AA contrast for
+  every text and control colour in both themes, that text is sized in rem, and
+  that icon buttons, images, meters and sliders have names. Pages now have a
+  `main` landmark, and the load breakdown bars are named for screen readers.
 - **Help CLR learn.** Onboarding's last step can turn on "How loaded do you
   feel?" check-ins (about once an hour). If they're off, Now invites the
   student once, two days in: "Ask me every hour" or "Not now" (asked again at

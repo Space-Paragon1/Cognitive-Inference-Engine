@@ -24,6 +24,8 @@
   color: var(--ink-subtle);
   text-decoration: none;
   font: var(--text-caption);
+  /* Five labels share a phone's width: past 14px (Larger text) they stop growing. */
+  font-size: min(0.75rem, 14px);
   -webkit-tap-highlight-color: transparent;
 }
 .pill {

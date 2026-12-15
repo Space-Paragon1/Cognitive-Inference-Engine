@@ -1,6 +1,9 @@
 /* Ported from .clr-seg and .clr-chip in design/components/bundle.css */
 .seg {
   display: inline-flex;
+  /* With large text the options wrap instead of pushing the page sideways. */
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
   gap: 2px;
   border-radius: var(--radius-md);
@@ -13,16 +16,18 @@
 }
 .block .option {
   flex: 1;
+  min-width: 0;
+  white-space: normal;
 }
 .option {
-  height: 38px;
+  min-height: 38px;
   min-width: 44px;
   padding: 0 12px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
   transition:
@@ -53,9 +58,9 @@
     inset 0 0 0 1px var(--line);
 }
 .sm .option {
-  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -72,7 +77,7 @@
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   position: relative;
   white-space: nowrap;
@@ -99,7 +104,7 @@
   border-color: var(--accent);
 }
 .count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-subtle);
   font-variant-numeric: tabular-nums;
 }

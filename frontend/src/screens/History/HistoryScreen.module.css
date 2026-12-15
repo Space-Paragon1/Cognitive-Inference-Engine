@@ -19,7 +19,7 @@
 }
 .thin {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-subtle);
 }
 .linkCard {
@@ -47,11 +47,11 @@
   display: grid;
 }
 .linkRow b {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 .linkRow small {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink-muted);
 }
 .chev {

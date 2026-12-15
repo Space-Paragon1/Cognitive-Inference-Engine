@@ -61,6 +61,7 @@ Done on `roadmap/phase-1-quality-gates`; the first CI run on GitHub passed all t
 - [x] Commit Capacitor's generated plugin registration and the VS Code packaging setup
 - [x] CI on every push and pull request: engine tests and lint (`.github/workflows/ci.yml`)
 - [x] CI: app type check, ESLint with no warnings allowed, and production build
+- [x] Accessibility to WCAG 2.1 AA, checked in CI (`npm run a11y`): every text and control colour pair meets AA contrast in light and dark (118 pairs), text is sized in rem so Settings → Text size (up to 150%) and the browser's font size scale it, and icon-only buttons, images, meters, sliders and progress bars have names. Checked by hand on every screen at phone and desktop width (`docs/accessibility.md`): screen-reader names, one `main` landmark and heading order, keyboard order with a visible focus ring, dialogs that keep focus and close with Escape, and no clipped text or sideways scrolling at 150%.
 - [x] App unit tests (Vitest) for the logic in `src/lib`, run in CI (65 tests)
 - [x] CI: VS Code extension compiles and packages; browser extension and LMS connector scripts parse; the extension's copy of the design system is current
 

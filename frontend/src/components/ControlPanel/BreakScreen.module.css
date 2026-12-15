@@ -48,8 +48,8 @@
 }
 .title {
   margin: 0;
-  font-size: 40px;
-  line-height: 46px;
+  font-size: 2.5rem;
+  line-height: 2.875rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--rest-ink);
@@ -68,8 +68,8 @@
   display: grid;
   grid-template-columns: 24px 1fr;
   gap: 10px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--rest-ink-muted);
 }
 .tips svg {

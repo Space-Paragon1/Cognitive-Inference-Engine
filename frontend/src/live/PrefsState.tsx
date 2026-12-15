@@ -9,6 +9,9 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { getDnD as apiGetDnD, setDnD as apiSetDnD } from "../api/client";
 
 export type Theme = "light" | "dark";
+/** Text size in percent of the default (16px root). Font sizes are in rem, so all text follows. */
+export const TEXT_SIZES = [100, 115, 130, 150] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
 export type ThemeChoice = Theme | "system";
 
 export interface AlertPrefs {
@@ -37,6 +40,8 @@ interface PrefsApi {
   setAlerts: (patch: Partial<AlertPrefs>) => void;
   vibrate: boolean;
   setVibrate: (on: boolean) => void;
+  textSize: TextSize;
+  setTextSize: (size: TextSize) => void;
 }
 
 const THEME_KEY = "clr_theme";
@@ -44,6 +49,7 @@ const THEME_KEY = "clr_theme";
 const DND_KEY = "clr_dnd";
 const ALERTS_KEY = "clr_alerts";
 export const VIBRATE_KEY = "clr_vibrate";
+export const TEXT_SIZE_KEY = "clr_text_size";
 const DEFAULT_ALERTS: AlertPrefs = { breaks: true, context: true, overload: true };
 /** --bg in tokens.css, also set in index.html before the first paint. */
 const THEME_COLOR: Record<Theme, string> = { dark: "#0c0e1a", light: "#f5f4f0" };
@@ -63,6 +69,19 @@ function write(key: string, value: string | null) {
     /* storage blocked: the choice lasts for this visit */
   }
 }
+
+export function readTextSize(): TextSize {
+  const n = Number(read(TEXT_SIZE_KEY));
+  return (TEXT_SIZES as readonly number[]).includes(n) ? (n as TextSize) : 100;
+}
+
+/** Scale every rem: the root font size as a percent, so the browser's own font setting still counts. */
+export function applyTextSize(size: TextSize) {
+  document.documentElement.style.fontSize = size === 100 ? "" : `${size}%`;
+}
+
+// Before the first render, so the app never draws at the wrong size.
+applyTextSize(readTextSize());
 
 /** Alert preferences outside React (the alert engine reads them per event). */
 export function readAlertPrefs(): AlertPrefs {
@@ -101,6 +120,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [dndBusy, setDndBusy] = useState(false);
   const [alerts, setAlertsState] = useState<AlertPrefs>(readAlertPrefs);
   const [vibrate, setVibrateState] = useState(() => read(VIBRATE_KEY) !== "0");
+  const [textSize, setTextSizeState] = useState<TextSize>(readTextSize);
 
   const apply = useCallback((t: Theme) => {
     document.documentElement.setAttribute("data-theme", t);
@@ -185,9 +205,14 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setVibrateState(on);
   }, []);
 
+  const setTextSize = useCallback((size: TextSize) => {
+    write(TEXT_SIZE_KEY, size === 100 ? null : String(size));
+    applyTextSize(size);
+    setTextSizeState(size);
+  }, []);
   const api = useMemo(
-    () => ({ theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate }),
-    [theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate]
+    () => ({ theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate, textSize, setTextSize }),
+    [theme, themeChoice, setThemeChoice, setTheme, toggleTheme, dnd, dndBusy, setDnd, refreshDnd, alerts, setAlerts, vibrate, setVibrate, textSize, setTextSize]
   );
   return <PrefsContext.Provider value={api}>{children}</PrefsContext.Provider>;
 }

@@ -5,11 +5,11 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .table th {
   text-align: left;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-subtle);
   padding: 0 12px 10px;
@@ -52,7 +52,7 @@
 .type {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-subtle);
 }
 .num {
