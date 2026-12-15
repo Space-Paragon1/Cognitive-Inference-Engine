@@ -17,6 +17,13 @@ see "Releases" in the README.
   week of history, worked out on the device. The student's own tasks reorder
   to it. It turns off by itself when a source starts sending, writes nothing to
   the account, and pauses check-ins while it's on.
+- **Push notifications on Android.** The engine sends "Your load has been high
+  for a while" through Firebase Cloud Messaging, so it reaches the phone with
+  the app closed: at most every 15 minutes, never during Do Not Disturb or a
+  break, and only where Overload warnings are on. Settings → Notifications has
+  a Test button. Off until the Firebase project is set up (README → Push
+  notifications); builds without it never start push. Phones are in the data
+  export and the privacy policy, and deleted with the account.
 
 ## [0.4.0] - 2026-12-14
 

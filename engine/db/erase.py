@@ -19,6 +19,7 @@ from .connection import (
     feedback_table,
     pairing_codes_table,
     password_reset_table,
+    push_tokens_table,
     sign_ins_table,
     tasks_table,
     timeline_table,
@@ -41,6 +42,7 @@ USER_TABLES = (
     sign_ins_table,
     feedback_table,
     check_ins_table,
+    push_tokens_table,
 )
 
 

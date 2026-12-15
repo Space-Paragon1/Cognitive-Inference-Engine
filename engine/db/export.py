@@ -29,6 +29,7 @@ from .connection import (
     feedback_table,
     pairing_codes_table,
     password_reset_table,
+    push_tokens_table,
     sign_ins_table,
     tasks_table,
     timeline_table,
@@ -97,6 +98,7 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
         check_ins = _mine(conn, check_ins_table, uid, check_ins_table.c.created_at)
         resets = _mine(conn, password_reset_table, uid, password_reset_table.c.expires_at)
         codes = _mine(conn, pairing_codes_table, uid, pairing_codes_table.c.expires_at)
+        phones = _mine(conn, push_tokens_table, uid, push_tokens_table.c.created_at)
         counted = conn.execute(
             select(func.count()).select_from(timeline_table)
             .where(timeline_table.c.user_id == uid)
@@ -162,6 +164,16 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
                 "revoked": bool(d["revoked"]),
             }
             for d in devices
+        ],
+        # Phones that get push notifications, without their push addresses.
+        "push_phones": [
+            {
+                "platform": p["platform"],
+                "overload_alert": bool(p["overload"]),
+                "created_at": p["created_at"],
+                "updated_at": p["updated_at"],
+            }
+            for p in phones
         ],
         "sign_ins": [
             {

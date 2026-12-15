@@ -72,6 +72,10 @@ def default_limiters() -> Dict[str, RateLimiter]:
         "feedback_user": RateLimiter(5, 60 * 60),
         # Check-ins: one every few minutes at most is plenty; this stops a loop.
         "check_in_user": RateLimiter(30, 60 * 60),
+        # Registering a phone for push: on each app start at most. A test push
+        # goes to the student's own phones; a few an hour is plenty.
+        "push_register_user": RateLimiter(60, 60 * 60),
+        "push_test_user": RateLimiter(5, 15 * 60),
         # Signing out is rare, so a whole campus behind one address won't reach it.
         "logout_ip": RateLimiter(120, 15 * 60),
         # Reading the account, listing sign-ins, signing out elsewhere: per account.

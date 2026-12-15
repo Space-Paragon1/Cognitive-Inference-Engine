@@ -154,6 +154,12 @@ async function authFetch(url: string, init: RequestInit = {}): Promise<Response>
 /** Sign out here: the engine ends this sign-in, so its tokens stop working everywhere. */
 export async function signOut(): Promise<void> {
   const refresh = getRefreshToken();
+  // This phone stops getting the account's push notifications (lib/push.ts).
+  const push = localStorage.getItem(PUSH_TOKEN_KEY);
+  if (push) {
+    localStorage.removeItem(PUSH_TOKEN_KEY);
+    await unregisterPushToken(push).catch(() => undefined);
+  }
   clearAuthToken();
   if (refresh) await signOutOf(refresh);
 }
@@ -380,6 +386,39 @@ export async function sendFeedback(kind: FeedbackKind, message: string, mayConta
 // ── Personal baseline ──────────────────────────────────────────────────────
 
 export const getBaseline = () => get<Baseline>("/timeline/baseline");
+
+// ── Push notifications ──────────────────────────────────────────────────────
+
+/** Where the phone's push address is kept once the engine has it (lib/push.ts). */
+export const PUSH_TOKEN_KEY = "clr_push_token";
+
+export interface PushStatus {
+  configured: boolean;
+  phones: number;
+}
+
+export const getPushStatus = () => get<PushStatus>("/push");
+
+/** Keep this phone's push address, with its "Load stayed high" switch. */
+export const registerPushToken = (token: string, overload: boolean) =>
+  post<PushStatus>("/push/register", { token, platform: "android", overload });
+
+export async function unregisterPushToken(token: string): Promise<void> {
+  const res = await authFetch(`${BASE}/push/unregister`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    keepalive: true,
+  });
+  if (!res.ok) throw httpError(res);
+}
+
+/** Send "Notifications work" to each of the student's phones. Throws HttpError (503: not set up). */
+export async function sendTestPush(): Promise<{ phones: number; reached: number }> {
+  const res = await authFetch(`${BASE}/push/test`, { method: "POST" });
+  if (!res.ok) throw httpError(res);
+  return res.json() as Promise<{ phones: number; reached: number }>;
+}
 
 // ── Check-ins ──────────────────────────────────────────────────────────────
 

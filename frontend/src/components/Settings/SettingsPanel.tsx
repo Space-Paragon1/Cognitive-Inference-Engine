@@ -6,7 +6,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Bell, CircleHelp, MessageCircleQuestion, Copy, Download, Gauge, Globe, History as HistoryIcon, Lock, LogOut, Mail, Palette, Plus, RotateCcw, ShieldBan, Timer, Trash2, User, X } from "lucide-react";
 import type { Icon } from "../../types/ui";
 import type { SourceKind } from "../../types/ui";
-import { HttpError, engineUrlForPlugins, listCheckIns, sendEmailConfirmation } from "../../api/client";
+import { HttpError, engineUrlForPlugins, getPushStatus, listCheckIns, sendEmailConfirmation, sendTestPush } from "../../api/client";
 import { CHECK_IN_INTERVALS, intervalLabel } from "../../lib/checkIn";
 import { baselinePct, suggestionDiffers } from "../../lib/baseline";
 import { useBaseline } from "../../live/useBaseline";
@@ -22,6 +22,7 @@ import { MAX_BLOCKED_SITES, normalizeSite, siteCount } from "../../lib/sites";
 import { saveFile } from "../../lib/files";
 import { allowExactAlarms, exactAlarmsAllowed, notificationPermission, requestNotifications } from "../../lib/notify";
 import type { NotifyPermission } from "../../lib/notify";
+import { pushAvailable, savedPushToken } from "../../lib/push";
 import { Banner } from "../Banner";
 import { Button } from "../Button";
 import { SegmentedControl } from "../SegmentedControl";
@@ -372,6 +373,7 @@ export function NotificationSection({ variant }: { variant: Variant }) {
         {alerts.breaks && <ExactBreaksRow />}
         <Toggle row label="Context changes" description="Deep focus, stuck, recovering." checked={alerts.context} onChange={(v) => setAlerts({ context: v })} />
         <Toggle row label="Overload warnings" description={`When load stays above ${pct(thresholds.fatigue)}. At most every 5 min.`} checked={alerts.overload} onChange={(v) => setAlerts({ overload: v })} />
+        {alerts.overload && <TestPushRow />}
         <Toggle row label="Vibrate" description="Haptics on timer buttons and alerts." checked={vibrate} onChange={setVibrate} />
         {variant === "card" && (
           <div className={styles.themeRow}>
@@ -419,6 +421,52 @@ function SystemNotificationsRow() {
           Allow
         </Button>
       )}
+    </div>
+  );
+}
+
+/* Android, with push set up: the engine sends overload warnings with the app
+   closed. The row shows once this phone has a push address, to check it works. */
+function TestPushRow() {
+  const toast = useToast();
+  const [ready, setReady] = useState(false);
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void pushAvailable()
+      .then(async (ok) => ok && savedPushToken() !== null && (await getPushStatus()).configured)
+      .then((ok) => live && setReady(ok), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!ready) return null;
+  const send = async () => {
+    setSending(true);
+    try {
+      const { reached } = await sendTestPush();
+      toast.show({
+        key: "push",
+        title: reached ? "Test notification sent" : "It didn't reach your phone",
+        body: reached ? "It should arrive in a few seconds, even with CLR closed." : "Close CLR, open it again and try once more.",
+        ...(reached ? {} : { tone: "critical" as const }),
+      });
+    } catch (e) {
+      const limited = e instanceof HttpError && e.status === 429;
+      toast.show({ key: "push", title: "Couldn't send it", body: limited ? "Try again in a few minutes." : "Check your connection and try again.", tone: "critical" });
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div className={styles.permRow}>
+      <span className={styles.permText}>
+        <span className={styles.permLabel}>Even with CLR closed</span>
+        <span className={styles.permDesc}>Overload warnings reach this phone when the app isn't open.</span>
+      </span>
+      <Button variant="secondary" size="sm" icon={Bell} loading={sending} loadingLabel="Sending…" onClick={send}>
+        Test
+      </Button>
     </div>
   );
 }

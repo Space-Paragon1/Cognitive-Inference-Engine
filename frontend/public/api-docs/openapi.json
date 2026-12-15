@@ -1171,6 +1171,26 @@
         "title": "PomodoroStateOut",
         "type": "object"
       },
+      "PushStatus": {
+        "properties": {
+          "configured": {
+            "description": "The engine can send pushes (Firebase is set up)",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "phones": {
+            "description": "The student's phones that get them",
+            "title": "Phones",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configured",
+          "phones"
+        ],
+        "title": "PushStatus",
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -1184,6 +1204,37 @@
           "refresh_token"
         ],
         "title": "RefreshRequest",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "properties": {
+          "overload": {
+            "default": true,
+            "description": "The \"Load stayed high\" alert is on on this phone",
+            "title": "Overload",
+            "type": "boolean"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "ios"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "token": {
+            "description": "Firebase Cloud Messaging's address for the app on this phone",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ],
+        "title": "RegisterIn",
         "type": "object"
       },
       "RegisterRequest": {
@@ -1747,6 +1798,26 @@
         "title": "TelemetryEventIn",
         "type": "object"
       },
+      "TestOut": {
+        "properties": {
+          "phones": {
+            "description": "Phones it was sent to",
+            "title": "Phones",
+            "type": "integer"
+          },
+          "reached": {
+            "description": "Phones Firebase accepted it for",
+            "title": "Reached",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phones",
+          "reached"
+        ],
+        "title": "TestOut",
+        "type": "object"
+      },
       "TimelineEntryOut": {
         "properties": {
           "context": {
@@ -1929,6 +2000,21 @@
           "refresh_token"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "UnregisterIn": {
+        "properties": {
+          "token": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "UnregisterIn",
         "type": "object"
       },
       "UserOut": {
@@ -4251,6 +4337,147 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/push": {
+      "get": {
+        "description": "Whether pushes are set up, and how many of the student's phones get them.",
+        "operationId": "push_status_push_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Push Status",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/push/register": {
+      "post": {
+        "description": "Keep this phone's push address (or update its alert switch).",
+        "operationId": "register_phone_push_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register Phone",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/push/test": {
+      "post": {
+        "description": "Send a test notification to each of the student's phones.",
+        "operationId": "test_push_push_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Test Push",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/push/unregister": {
+      "post": {
+        "description": "Stop pushing to this phone (it signed out or turned notifications off).",
+        "operationId": "unregister_phone_push_unregister_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnregisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unregister Phone",
+        "tags": [
+          "push"
         ]
       }
     },

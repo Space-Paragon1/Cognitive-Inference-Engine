@@ -77,6 +77,10 @@ class Config:
     # student, so without a limit the database grows forever. 0 keeps them.
     load_history_keep_days: int = 365
 
+    # Push notifications: the Firebase project's service account key, as the JSON
+    # file's text or its path (CLR_FIREBASE_SERVICE_ACCOUNT). Empty: no pushes.
+    firebase_service_account: str = ""
+
     # Action thresholds
     high_load_threshold: float = 0.75
     fatigue_threshold: float = 0.85

@@ -7,7 +7,8 @@
    - haptics belong to the timer (TimerState), none on context changes.
    On Android the timer ending is scheduled ahead (usePhaseEndNotification), so it
    arrives with the app closed; there the background phase notices aren't posted
-   again when the app notices the change. */
+   again when the app notices the change. Where the engine pushes to this phone
+   (usePush), it sends the overload warning in the background instead of the app. */
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Coffee, Wind } from "lucide-react";
@@ -22,6 +23,8 @@ import { useSettings } from "../../live/SettingsState";
 import { useTimer } from "../../live/TimerState";
 import { usePhaseEndNotification } from "../../live/usePhaseEndNotification";
 import { usePhoneSource } from "../../live/usePhoneSource";
+import { usePush } from "../../live/usePush";
+import { pushDelivers } from "../../lib/push";
 import { BottomSheet } from "../BottomSheet";
 import { Button } from "../Button";
 import { useLayout } from "../Shell";
@@ -69,6 +72,7 @@ export function Alerts() {
   const [prompt, setPrompt] = useState<BreakPrompt | null>(null);
   usePhaseEndNotification();
   usePhoneSource();
+  usePush();
 
   // Latest values for the tick and phase callbacks, without re-subscribing.
   const now = useRef({ toast, timer, thresholds, prefs, route, mobile });
@@ -120,7 +124,8 @@ export function Alerts() {
         mins >= 1
           ? `It has stayed above ${line} for ${minutesText(mins)}. A short break now usually makes the next stretch easier.`
           : `Load is above your fatigue line (${line}). A short break now usually makes the next stretch easier.`;
-      if (hidden()) {
+      // With push on, the engine sends this one itself, even with the app closed.
+      if (hidden() && !pushDelivers()) {
         void postNotification({
           title: "Your load has been high for a while",
           body: mins >= 1 ? `Above ${line} for ${minutesText(mins)}. A short break could help.` : `Above ${line}. A short break could help.`,

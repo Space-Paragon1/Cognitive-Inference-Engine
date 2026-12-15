@@ -32,6 +32,21 @@ jobs:
         working-directory: frontend
         run: npx cap sync android
 
+      # Push notifications need the Firebase project's google-services.json, kept
+      # in the GOOGLE_SERVICES_JSON secret (README → Push notifications). Without
+      # it the app builds and runs as before, with push off.
+      - name: Add Firebase's config for push notifications
+        working-directory: frontend/android/app
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            python3 -c "import json; d = json.load(open('google-services.json')); assert any(c['client_info']['android_client_info']['package_name'] == 'com.cognitiveloadrouter.app' for c in d['client']), 'google-services.json is for another app'"
+          else
+            echo "::notice::No GOOGLE_SERVICES_JSON secret, so this build has no push notifications."
+          fi
+
       - name: Set up Java 21
         uses: actions/setup-java@v6
         with:

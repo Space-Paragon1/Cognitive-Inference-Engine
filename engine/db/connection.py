@@ -120,6 +120,21 @@ check_ins_table = Table(
     Column("client", String(16), nullable=True),           # web | android | ios
 )
 
+# Where to send push notifications: one row per phone that allowed them. The
+# token is Firebase Cloud Messaging's address for this app on that phone.
+push_tokens_table = Table(
+    "push_tokens",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, index=True),
+    Column("token", String(512), nullable=False, unique=True),
+    Column("platform", String(16), nullable=False),        # android | ios
+    # The student's "Load stayed high" alert switch on that phone.
+    Column("overload", Boolean, nullable=False, default=True),
+    Column("created_at", Float, nullable=False),
+    Column("updated_at", Float, nullable=False),
+)
+
 timeline_table = Table(
     "timeline",
     metadata,

@@ -10,6 +10,9 @@ let nextId = 1;
 /** The one notification slot for the timer ending, so a new schedule replaces the old. */
 export const PHASE_END_ID = 900_001;
 
+/** Fired on window when the student allows notifications in the Android app. */
+export const NOTIFICATIONS_ALLOWED = "clrnotificationsallowed";
+
 export type NotifyPermission = "granted" | "denied" | "default" | "unsupported";
 
 export async function notificationPermission(): Promise<NotifyPermission> {
@@ -28,7 +31,12 @@ export async function notificationPermission(): Promise<NotifyPermission> {
 /** Shows the system prompt (Android 13+ or the browser). Resolves true when allowed. */
 export async function requestNotifications(): Promise<boolean> {
   try {
-    if (native) return (await LocalNotifications.requestPermissions()).display === "granted";
+    if (native) {
+      const granted = (await LocalNotifications.requestPermissions()).display === "granted";
+      // Push notifications start once they're allowed (live/usePush.ts).
+      if (granted) window.dispatchEvent(new Event(NOTIFICATIONS_ALLOWED));
+      return granted;
+    }
     if (!("Notification" in window)) return false;
     return (await Notification.requestPermission()) === "granted";
   } catch {

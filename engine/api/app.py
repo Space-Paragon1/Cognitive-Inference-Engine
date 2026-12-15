@@ -28,11 +28,14 @@ from ..db.connection import get_engine, init_db, reset_engine
 from ..db.devices import DevicesDB
 from ..db.feedback import FeedbackStore
 from ..db.pauses import DirectivePauseStore
+from ..db.push_tokens import PushTokenStore
 from ..db.sessions import TimerSessionStore
 from ..db.sign_ins import SignInsDB
 from ..db.tasks import TaskStore
 from ..db.users import UsersDB
 from ..inference.ml_estimator import _MODEL_PATH, load_bundled_model
+from ..push.fcm import FcmClient, ServiceAccountError, load_service_account
+from ..push.service import PushService
 from ..runtime import EngineRegistry
 from ..settings import SettingsStore
 from ..telemetry.timeline import CognitiveTimeline
@@ -122,6 +125,20 @@ async def _background_loop(app: FastAPI, interval_ms: int) -> None:
             traceback.print_exc()
 
 
+def _fcm_client():
+    """Firebase, when CLR_FIREBASE_SERVICE_ACCOUNT is set; else no pushes."""
+    try:
+        account = load_service_account(config.firebase_service_account)
+    except (ServiceAccountError, OSError) as e:
+        log.warning("CLR_FIREBASE_SERVICE_ACCOUNT can't be used (%s), so no pushes are sent", e)
+        return None
+    if account is None:
+        log.info("Push notifications are off (CLR_FIREBASE_SERVICE_ACCOUNT isn't set)")
+        return None
+    log.info("Push notifications on, through Firebase project %s", account["project_id"])
+    return FcmClient(account)
+
+
 # ---------------------------------------------------------------------------
 # Lifespan — initialises and tears down all per-app state
 # ---------------------------------------------------------------------------
@@ -147,6 +164,7 @@ async def lifespan(app: FastAPI):
     app.state.pause_store = DirectivePauseStore(engine)
     app.state.feedback_store = FeedbackStore(engine)
     app.state.check_in_store = CheckInStore(engine)
+    app.state.push = PushService(PushTokenStore(engine), _fcm_client())
     app.state.rate_limiters = default_limiters()
     app.state.outbox = outbox_from_env()
     if app.state.outbox.ready or not config.is_production:
@@ -162,6 +180,7 @@ async def lifespan(app: FastAPI):
         control_os_notifications=not config.is_production,
         session_store=app.state.session_store,
         pause_store=app.state.pause_store,
+        push=app.state.push,
     )
 
     task = asyncio.create_task(_background_loop(app, config.inference_interval_ms))
@@ -173,6 +192,7 @@ async def lifespan(app: FastAPI):
         await task
     except asyncio.CancelledError:
         pass
+    app.state.push.stop()
     reset_engine()
 
 
@@ -247,6 +267,7 @@ def create_app() -> FastAPI:
         check_ins,
         devices,
         feedback,
+        push,
         settings,
         state,
         telemetry,
@@ -262,6 +283,7 @@ def create_app() -> FastAPI:
     app.include_router(settings.router)
     app.include_router(feedback.router)
     app.include_router(check_ins.router)
+    app.include_router(push.router)
     app.include_router(errors_router)
 
     @app.get("/health", tags=["health"])

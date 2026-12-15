@@ -75,6 +75,9 @@ export function PrivacyPolicy() {
         <h3>Paired devices</h3>
         <p>The name and kind of each extension or agent you pair, and when it was last used. Pairing codes and device keys are stored only as SHA-256 hashes.</p>
 
+        <h3>Notifications on your phone</h3>
+        <p>If you allow notifications in the Android app, CLR keeps the phone's push address (a code from Firebase Cloud Messaging that lets CLR reach the app there), which kind of phone it is, and whether you keep the "Load stayed high" alert on. It's removed when you sign out on that phone, and when Firebase says the app is no longer there.</p>
+
         <h3>Feedback you send</h3>
         <p>What you write in Help and feedback, whether it's a problem, an idea or something else, whether CLR may email you about it, which app you sent it from and when. It's read to fix problems and improve CLR, and your email is used to answer only if you said so.</p>
 
@@ -112,7 +115,7 @@ export function PrivacyPolicy() {
 
       <Section id="others" title="Who else handles it">
         <p>
-          Railway hosts the app, the engine and the database, in <Fill value={FACTS.serverRegion} label="where the servers are" />. <Fill value={FACTS.emailProvider} label="email provider" /> sends CLR's emails (confirming your address and resetting your password), so it sees your email address and the links in them. No one else gets your data unless the law requires it.
+          Railway hosts the app, the engine and the database, in <Fill value={FACTS.serverRegion} label="where the servers are" />. <Fill value={FACTS.emailProvider} label="email provider" /> sends CLR's emails (confirming your address and resetting your password), so it sees your email address and the links in them. Google's Firebase Cloud Messaging delivers notifications to the Android app, so it sees the phone's push address and each notification's title and text (like "Your load has been high for a while"), never your email. No one else gets your data unless the law requires it.
         </p>
       </Section>
 

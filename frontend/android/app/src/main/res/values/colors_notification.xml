@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand's indigo, as LocalNotifications' iconColor in capacitor.config.ts. -->
+    <color name="clr_notification">#6666cc</color>
+</resources>

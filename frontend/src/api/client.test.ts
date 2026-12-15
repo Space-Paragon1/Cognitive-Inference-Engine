@@ -114,6 +114,28 @@ describe("the sign-in's tokens", () => {
     expect(getAuthToken()).toBeNull();
     expect(localStorage.getItem("clr_refresh")).toBeNull();
   });
+
+  it("signing out stops push notifications to this phone first, while still signed in", async () => {
+    saveSignIn({ access_token: jwt(900, "push"), token_type: "bearer", refresh_token: "clr_rt_mine" });
+    localStorage.setItem("clr_push_token", "fcm-phone");
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await signOut();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/push/unregister");
+    expect(JSON.parse(init.body)).toEqual({ token: "fcm-phone" });
+    expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${jwt(900, "push")}`);
+    expect(fetchMock.mock.calls[1][0]).toBe("/auth/logout");
+    expect(localStorage.getItem("clr_push_token")).toBeNull();
+  });
+
+  it("signs out even if the engine can't be told about the phone", async () => {
+    saveSignIn({ access_token: jwt(900), token_type: "bearer", refresh_token: "clr_rt_mine" });
+    localStorage.setItem("clr_push_token", "fcm-phone");
+    fetchMock.mockRejectedValueOnce(new TypeError("offline")).mockResolvedValue(reply(200, { signed_out: true }));
+    await signOut();
+    expect(getAuthToken()).toBeNull();
+    expect(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0]).toBe("/auth/logout");
+  });
 });
 
 describe("feedback", () => {

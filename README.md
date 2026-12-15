@@ -466,6 +466,22 @@ Then add four repository secrets (GitHub → Settings → Secrets and variables 
 
 The next build's bundle is signed and checked with `jarsigner`. To sign a release build on your own computer instead, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `frontend/android/keystore.properties`, which git ignores. Without a key, release builds come out unsigned. `scripts/check_secrets.py` fails if a signing password or key file is ever committed.
 
+### Push notifications (Firebase)
+
+The engine watches each student's load as it ticks and, when it stays above their fatigue line, sends "Your load has been high for a while" to their Android phone through Firebase Cloud Messaging, so it arrives with the app closed. It uses the app's rule (three readings in a row, confident ones) but repeats at most every 15 minutes, never during Do Not Disturb or a Pomodoro break, and only to phones where **Overload warnings** is on. Until Firebase is set up, everything works as before without it. iPhone push needs Apple's paid developer account and isn't set up.
+
+Firebase's free plan covers it. Set it up once:
+
+1. Go to [console.firebase.google.com](https://console.firebase.google.com), **Create a project** (any name; Google Analytics can stay off).
+2. **Add app → Android**, package name `com.cognitiveloadrouter.app`, then **Register app** and download `google-services.json`. Skip the SDK steps: the app already has them.
+3. Give the Android builds that file:
+   - **CI:** add a repository secret `GOOGLE_SERVICES_JSON` (GitHub → Settings → Secrets and variables → Actions) and paste the file's contents. The next push builds the APK and App Bundle with push.
+   - **Your own builds:** put it in `frontend/android/app/google-services.json`. Git ignores it.
+4. Give the engine its key: Firebase → Project settings → **Service accounts** → **Generate new private key** downloads a JSON file. In Railway, open the engine service → **Variables** and add `CLR_FIREBASE_SERVICE_ACCOUNT` with the whole file's contents (or, on your own computer, the file's path). This key can send as your project: keep it out of the repository and chat, and delete the downloaded file once it's in Railway. The engine's log says "Push notifications on, through Firebase project …" when it starts.
+5. Install the new Android build, allow notifications, and in Settings → Notifications press **Test** next to "Even with CLR closed".
+
+Builds without the file never start push: the app checks for Firebase first (`ClrPushPlugin.java`). How it works and the `/push` endpoints are in [docs/api.md](docs/api.md#push-notifications).
+
 ### Monitoring
 
 - **Uptime:** the **Uptime** workflow (`.github/workflows/uptime.yml`) runs `scripts/uptime_check.py` every 15 minutes. It checks the engine's `/health`, the web app, and the desktop agent download, trying each three times. When something is down, or the engine has had more than 5 errors in the last hour, it opens one issue, "CLR is down", which GitHub emails to the repository's watchers. While it stays down the issue's report is updated quietly, and once everything is back the issue is closed. GitHub pauses scheduled workflows in a repository with no activity for 60 days; Actions → Uptime → **Enable workflow** turns it back on. Run it yourself with `python scripts/uptime_check.py`.

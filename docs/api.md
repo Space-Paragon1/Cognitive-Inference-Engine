@@ -640,3 +640,16 @@ The signed-in student's own settings. Paired devices can't read or change them (
 | `/check-ins/{id}` | DELETE | — | Undo one (204), or 404 if it isn't the student's |
 
 They're in the data export (with the activity rates) and deleted with the account. `CheckInStore.labelled()` reads every answer that has a reading, oldest first, for training.
+
+## Push notifications
+
+The Android app registers the phone's Firebase Cloud Messaging address here once the student allows notifications. The engine then watches each tick and sends "Your load has been high for a while" itself, so it reaches the phone with the app closed: three readings in a row above the student's fatigue line with confidence of at least 0.5, at most once every 15 minutes, never while Do Not Disturb is on or during a Pomodoro break, and only to phones where the alert is on. The engine sends pushes only when `CLR_FIREBASE_SERVICE_ACCOUNT` holds the Firebase project's service account key (the JSON file's text or its path). Signed-in students only: paired devices get 403.
+
+| Endpoint | Method | Body | Description |
+|---|---|---|---|
+| `/push` | GET | — | `{"configured": bool, "phones": n}`: whether the engine can send pushes, and how many of the student's phones get them |
+| `/push/register` | POST | `{"token": "...", "platform": "android" \| "ios", "overload": true}` | Keep this phone's push address, or update its "Load stayed high" switch. A token another account had moves to this one. Keeps the newest 10 phones. At most 60 an hour |
+| `/push/unregister` | POST | `{"token": "..."}` | Stop pushing to this phone (204). The app calls it when it signs out |
+| `/push/test` | POST | — | Send "Notifications work" to each of the student's phones: `{"phones": n, "reached": n}`. 503 when push isn't set up. At most 5 in 15 minutes |
+
+A phone Firebase says is gone (the app was removed) is forgotten. Phones are in the data export, without their push addresses, and deleted with the account.

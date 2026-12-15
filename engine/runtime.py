@@ -14,7 +14,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Dict, List, Optional, Set
 
 from .actions.focus_mode import FocusModeController
 from .actions.pomodoro import AdaptivePomodoro
@@ -27,6 +27,9 @@ from .router.policy_engine import PolicyEngine
 from .settings import SettingsStore
 from .telemetry.aggregator import TelemetryAggregator
 from .telemetry.timeline import CognitiveTimeline
+
+if TYPE_CHECKING:
+    from .push.service import PushService
 
 
 @dataclass
@@ -62,8 +65,10 @@ class EngineRegistry:
         control_os_notifications: bool = False,
         session_store: Optional[TimerSessionStore] = None,
         pause_store: Optional[DirectivePauseStore] = None,
+        push: Optional["PushService"] = None,
     ):
         self._timeline = timeline
+        self._push = push
         self._sessions = session_store
         self._pauses = pause_store
         self._settings = settings_store
@@ -103,10 +108,20 @@ class EngineRegistry:
             defer_hard=lambda: not pauses.is_paused("delay_hard_tasks"),
         )
 
+        push = self._push
+
         def _on_tick(estimate, context):
             task_queue.update_load(estimate.score)
             focus.tick()
             pomodoro.tick(estimate.score)
+            if push is not None and push.configured:
+                s = settings()
+                push.on_tick(
+                    user_id, estimate.score, estimate.confidence,
+                    fatigue=float(s["fatigue_threshold"]),
+                    muted=bool(s["dnd_enabled"]),
+                    resting=pomodoro.state.is_break,
+                )
 
         aggregator.register_listener(_on_tick)
         return UserEngine(
@@ -150,6 +165,8 @@ class EngineRegistry:
         with self._lock:
             self._closed.add(user_id)
             self._engines.pop(user_id, None)
+        if self._push is not None:
+            self._push.watch.forget(user_id)
 
     def reopen(self, user_id: int) -> None:
         """Deleting the account failed, so it carries on."""
