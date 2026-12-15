@@ -3,7 +3,10 @@
    socket, the connection state machine and the last 5 minutes of points.
    Components read it through useLive(selector) so each re-renders only when the
    slice it uses changes. */
-import { createStateWebSocket, getLoadHistory, getState, renewSignIn } from "../api/client";
+import { createStateWebSocket, getLoadHistory, getOwnState, getState, renewSignIn } from "../api/client";
+import { sendingSources } from "../lib/sources";
+import { sampleState } from "../sample/sampleData";
+import { isSampleMode, sampleEndsOnRealData, stopSampleMode } from "../sample/sampleMode";
 import { asContext } from "../lib/domain";
 import type { CognitiveContext, CognitiveState } from "../types";
 import type { ConnectionState } from "../types/ui";
@@ -36,6 +39,8 @@ const TICK_MS = 2000;
 const STALE_MS = 4000;
 /** No message for longer than this: Offline. */
 const OFFLINE_MS = 30000;
+/** Sample mode: how often to look for the student's own readings. */
+const OWN_DATA_CHECK_MS = 30000;
 /** Reconnecting stays on screen at least this long, so it never flickers. */
 const MIN_RECONNECTING_MS = 1000;
 const BACKOFF_S = [1, 2, 4, 8, 15];
@@ -62,6 +67,8 @@ export class LiveStore {
   private retryTimer: number | null = null;
   private liveTimer: number | null = null;
   private watchdog: number | null = null;
+  private sampleTimer: number | null = null;
+  private ownDataTimer: number | null = null;
   private attempt = 0;
   private reconnectingSince: number | null = null;
   private started = false;
@@ -125,6 +132,10 @@ export class LiveStore {
     if (this.retryTimer) window.clearTimeout(this.retryTimer);
     if (this.liveTimer) window.clearTimeout(this.liveTimer);
     if (this.watchdog) window.clearInterval(this.watchdog);
+    if (this.sampleTimer) window.clearInterval(this.sampleTimer);
+    if (this.ownDataTimer) window.clearInterval(this.ownDataTimer);
+    this.sampleTimer = null;
+    this.ownDataTimer = null;
     window.removeEventListener("online", this.onOnline);
     window.removeEventListener("offline", this.onOffline);
     const ws = this.ws;
@@ -147,6 +158,11 @@ export class LiveStore {
     this.ws = null;
     prev?.close();
 
+    if (isSampleMode()) {
+      this.startSample();
+      return;
+    }
+
     let ws: WebSocket;
     try {
       ws = createStateWebSocket(this.onMessage);
@@ -160,6 +176,30 @@ export class LiveStore {
       this.onSocketClosed(e.code);
     });
   };
+
+  /** Sample mode: a reading from the sample session every 2 s instead of the socket. */
+  private startSample() {
+    if (this.sampleTimer) return;
+    // The last 5 minutes of the sample session, so the live chart starts full.
+    const nowMs = Date.now();
+    const points = Array.from({ length: MAX_POINTS - 1 }, (_, i) => {
+      const at = nowMs - (MAX_POINTS - 1 - i) * TICK_MS;
+      return toPoint(sampleState(at / 1000), at);
+    });
+    this.set({ points });
+    const tick = () => this.onMessage(sampleState(Date.now() / 1000));
+    tick();
+    this.sampleTimer = window.setInterval(tick, TICK_MS);
+    if (!sampleEndsOnRealData()) return;
+    // Started because there was nothing to show: back to their own data once it arrives.
+    this.ownDataTimer = window.setInterval(() => {
+      getOwnState()
+        .then((own) => {
+          if (!this.disposed && Object.keys(sendingSources(own.sources)).length > 0) stopSampleMode(true);
+        })
+        .catch(() => {});
+    }, OWN_DATA_CHECK_MS);
+  }
 
   private onSocketClosed(code: number) {
     if (this.disposed) return;

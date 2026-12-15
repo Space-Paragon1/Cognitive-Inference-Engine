@@ -3,10 +3,11 @@
    More shows it in a sheet on phones; Settings has it as a section on desktop. */
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { CircleCheck, Send } from "lucide-react";
+import { CircleCheck, FlaskConical, Send } from "lucide-react";
 import { FEEDBACK_MAX, HttpError, sendFeedback } from "../../api/client";
 import type { FeedbackKind } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
+import { isSampleMode, startSampleMode, stopSampleMode } from "../../sample/sampleMode";
 import { Button } from "../Button";
 import { PrivacyPromise } from "../PrivacyPromise";
 import { SegmentedControl } from "../SegmentedControl";
@@ -121,6 +122,7 @@ export function HelpAndFeedback() {
   return (
     <div className={styles.stack}>
       <HowClrWorks />
+      <SampleData />
       <section className={styles.feedback} aria-labelledby="feedback-title">
         <h3 id="feedback-title" className={styles.title}>
           Send feedback
@@ -128,5 +130,25 @@ export function HelpAndFeedback() {
         <FeedbackForm />
       </section>
     </div>
+  );
+}
+
+/** Sample data on demand (a demo, or a look at what CLR does), and the way back. */
+function SampleData() {
+  const on = isSampleMode();
+  return (
+    <section className={styles.feedback} aria-labelledby="sample-title">
+      <h3 id="sample-title" className={styles.title}>
+        Sample data
+      </h3>
+      <p className={styles.sampleText}>
+        {on
+          ? "Showing a made-up study session. Nothing is saved to your account, and your tasks and timers are your own."
+          : "See what CLR does with a made-up study session. Nothing is saved to your account, and your own data is kept as it is."}
+      </p>
+      <Button variant="secondary" icon={FlaskConical} className={styles.sampleButton} onClick={() => (on ? stopSampleMode() : startSampleMode("manual"))}>
+        {on ? "Show my data" : "Show sample data"}
+      </Button>
+    </section>
   );
 }

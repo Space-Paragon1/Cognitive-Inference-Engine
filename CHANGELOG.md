@@ -10,6 +10,14 @@ see "Releases" in the README.
 
 ## [Unreleased]
 
+### Added
+
+- **Sample data.** "Show me with sample data" on an empty Now screen (and in
+  More → Help and feedback) fills the app with a made-up study session and a
+  week of history, worked out on the device. The student's own tasks reorder
+  to it. It turns off by itself when a source starts sending, writes nothing to
+  the account, and pauses check-ins while it's on.
+
 ## [0.4.0] - 2026-12-14
 
 The first tagged release: everything built so far, ready for the stores.

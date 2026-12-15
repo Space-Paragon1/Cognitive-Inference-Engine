@@ -89,8 +89,9 @@ let apps read other apps' usage).
 
 **Review notes.** CLR needs an account, so App Review needs a demo account:
 make one on the hosted app, and give its email and password in "Sign-In
-Information". Without paired sources the reading stays empty; say so, and
-that the web app's mock data shows the full screens. Account deletion is in
+Information". It needs no paired sources: say that **Show me with sample data**
+on the Now screen fills every screen with a made-up study session (More → Help
+and feedback → Sample data turns it off). Account deletion is in
 the app (More → Privacy → Delete my data), which Apple requires.
 
 **Export compliance.** `ITSAppUsesNonExemptEncryption` is `false` in

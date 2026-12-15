@@ -1,4 +1,5 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FlaskConical } from "lucide-react";
+import { startSampleMode } from "../../sample/sampleMode";
 import { usePairing } from "../../live/usePairing";
 import { navigate } from "../../lib/router";
 import { Banner } from "../../components/Banner";
@@ -52,6 +53,9 @@ export function NoDataHero({ mobile = false }: { mobile?: boolean }) {
                 See all sources
               </Button>
             )}
+            <Button variant="ghost" icon={FlaskConical} block={mobile} onClick={() => startSampleMode("auto")}>
+              Show me with sample data
+            </Button>
           </div>
         </div>
       </section>

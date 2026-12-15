@@ -8,9 +8,9 @@
      reconnecting · offline · error
    ?mockauth=out starts signed out, ?mockauth=in signed in (for headless screenshots:
    plugins/scripts/store-images.mjs). Sample student: Sam, sam@uni.edu. */
+import { DIRECTIVE_RULES, dailyStats, pastSessions, timelineEntries } from "../sample/sampleData";
 import { normalizeSite } from "../lib/sites";
 import type {
-  ActionDirective,
   CheckIn,
   CognitiveContext,
   CognitiveState,
@@ -258,137 +258,16 @@ function focusState(): FocusState {
   return focus;
 }
 
-const RULES: Partial<Record<CognitiveContext, ActionDirective[]>> = {
-  stuck: [
-    { action_type: "suppress_notifications", params: {}, priority: 1, reason: "Student is stuck — eliminate interruptions" },
-    { action_type: "suggest_task", params: { type: "review", difficulty: "easy" }, priority: 2, reason: "Surface prerequisite material" },
-    { action_type: "block_distracting_tabs", params: {}, priority: 2, reason: "Limit scope of context switches" },
-    { action_type: "shorten_focus_interval", params: { minutes: 10 }, priority: 3, reason: "Reduce pressure by shortening session" },
-  ],
-  deep_focus: [
-    { action_type: "suppress_notifications", params: {}, priority: 1, reason: "Protect deep focus window" },
-    { action_type: "block_distracting_tabs", params: {}, priority: 2, reason: "Reduce extraneous load" },
-  ],
-  fatigue: [
-    { action_type: "recommend_break", params: { duration_min: 15 }, priority: 1, reason: "Cognitive recovery needed" },
-    { action_type: "suppress_notifications", params: {}, priority: 1, reason: "Reduce stimulus during recovery" },
-    { action_type: "delay_hard_tasks", params: {}, priority: 2, reason: "Defer high-difficulty work until recovery" },
-  ],
-  shallow_work: [
-    { action_type: "suggest_task", params: { type: "current", difficulty: "medium" }, priority: 3, reason: "Bring attention back to primary task" },
-  ],
-  recovering: [
-    { action_type: "schedule_hard_task", params: {}, priority: 4, reason: "Low load is ideal for high-difficulty material" },
-    { action_type: "allow_notifications", params: {}, priority: 5, reason: "Student has capacity for minor interruptions" },
-  ],
-};
+const RULES = DIRECTIVE_RULES;
 
-const CONTEXTS: CognitiveContext[] = ["deep_focus", "shallow_work", "stuck", "fatigue", "recovering"];
+// The same week sample mode shows (src/sample/sampleData.ts).
 function sessions(): SessionSummary[] {
   if (scenario === "empty" || scenario === "nodata") return [];
-  const out: SessionSummary[] = [];
-  const day = 86400;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const base = today.getTime() / 1000;
-  for (let d = 6; d >= 0; d--) {
-    const n = d === 0 ? 2 : 1 + (d % 3);
-    for (let i = 0; i < n; i++) {
-      const start = base - d * day + (14 + i * 3) * 3600 + (d * 7 % 40) * 60;
-      const dur = 25 + ((d * 13 + i * 17) % 70);
-      const avg = 0.38 + ((d * 7 + i * 5) % 40) / 100;
-      const dist: Record<string, number> = {};
-      CONTEXTS.forEach((c, k) => (dist[c] = Math.max(0, ((d + k * 3 + i) % 6) / 15)));
-      dist.deep_focus += 0.3;
-      const sum = Object.values(dist).reduce((a, b) => a + b, 0);
-      Object.keys(dist).forEach((k) => (dist[k] = dist[k] / sum));
-      const dominant = Object.entries(dist).sort((a, b) => b[1] - a[1])[0][0];
-      if (start + dur * 60 > now()) continue;
-      out.push({
-        session_index: out.length,
-        start_ts: start,
-        end_ts: start + dur * 60,
-        duration_minutes: dur,
-        tick_count: dur * 30,
-        avg_load_score: avg,
-        peak_load_score: Math.min(0.97, avg + 0.22),
-        context_distribution: dist,
-        dominant_context: dominant,
-      });
-    }
-  }
-  return out;
+  return pastSessions(now());
 }
-
-/* Like the engine with ?tz= set to the browser's zone: days are local, and a session
-   counts on the day it started. */
-function daily(): DailyStats[] {
-  const byDay = new Map<string, SessionSummary[]>();
-  for (const s of sessions()) {
-    const d = new Date(s.start_ts * 1000);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    byDay.set(key, [...(byDay.get(key) ?? []), s]);
-  }
-  return [...byDay.entries()].map(([date, ss]) => {
-    const mins = ss.reduce((a, s) => a + s.duration_minutes, 0);
-    const dist: Record<string, number> = {};
-    ss.forEach((s) => Object.entries(s.context_distribution).forEach(([k, v]) => (dist[k] = (dist[k] ?? 0) + (v * s.duration_minutes) / mins)));
-    return {
-      date,
-      tick_count: ss.reduce((a, s) => a + s.tick_count, 0),
-      session_count: ss.length,
-      avg_load_score: ss.reduce((a, s) => a + s.avg_load_score * s.duration_minutes, 0) / mins,
-      peak_load_score: Math.max(...ss.map((s) => s.peak_load_score)),
-      total_session_minutes: mins,
-      focus_minutes: Math.round(mins * (dist.deep_focus ?? 0.4)),
-      context_distribution: dist,
-    };
-  });
-}
-
-/* Like the engine: an "inference_tick" row (source "engine") every 2 s inside each
-   session, plus a few raw source events; newest first, at most `limit` rows. */
-function timeline(since?: number, until?: number, source?: string | null, limit = 200): TimelineEntry[] {
-  const out: TimelineEntry[] = [];
-  const end = until ?? now();
-  const start = since ?? end - 3600;
-  const events: [string, string, Record<string, unknown>][] = [
-    // As the engine keeps them: the type and at most a site or app name.
-    ["browser", "tab_switch", { site: "stackoverflow.com" }],
-    ["ide", "compile_error", {}],
-    ["ide", "compile_error", {}],
-    ["browser", "navigation", { site: "docs.python.org" }],
-    ["ide", "file_save", {}],
-    ["desktop", "window_change", { app: "Slack" }],
-    ["browser", "tab_switch", { site: "youtube.com" }],
-    ["desktop", "idle_start", {}],
-    ["desktop", "idle_end", {}],
-  ];
-  let id = 1;
-  for (const ss of sessions()) {
-    const a = Math.max(start, ss.start_ts);
-    const b = Math.min(end, ss.end_ts);
-    if (a > b) continue;
-    for (let t = ss.start_ts; t <= ss.end_ts; t += 2) {
-      const k = (t - ss.start_ts) / 2;
-      if (t < a || t > b) continue;
-      const load = Math.max(0.05, Math.min(0.97, ss.avg_load_score + Math.sin(k / 70) * 0.2 + Math.sin(k / 9) * 0.04));
-      const ctx: CognitiveContext = load > 0.86 ? "fatigue" : load > 0.74 ? "stuck" : load > 0.48 ? "deep_focus" : load > 0.34 ? "shallow_work" : "recovering";
-      const confidence = Math.min(0.92, 0.25 + k / 90);
-      if (!source || source === "engine") {
-        out.push({ id: id++, timestamp: t, source: "engine", event_type: "inference_tick", load_score: load, context: ctx, metadata_json: JSON.stringify({ confidence }) });
-      }
-      if (k > 0 && k % 23 === 0) {
-        const [src, ev, meta] = events[(k / 23) % events.length];
-        if (!source || source === src) out.push({ id: id++, timestamp: t + 0.5, source: src, event_type: ev, load_score: load, context: ctx, metadata_json: JSON.stringify(meta) });
-        if (ev === "compile_error" && (!source || source === src)) {
-          out.push({ id: id++, timestamp: t + 9, source: src, event_type: ev, load_score: load, context: ctx, metadata_json: "{}" });
-        }
-      }
-    }
-  }
-  return out.sort((x, y) => y.timestamp - x.timestamp).slice(0, limit);
-}
+const daily = (): DailyStats[] => dailyStats(sessions());
+const timeline = (since?: number, until?: number, source?: string | null, limit = 200): TimelineEntry[] =>
+  timelineEntries(sessions(), { nowS: now(), since, until, source, limit });
 
 let devices: Device[] =
   scenario === "nodata"

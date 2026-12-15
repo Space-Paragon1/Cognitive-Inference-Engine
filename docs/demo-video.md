@@ -9,7 +9,9 @@ seconds, so the "Short cut" at the end is for those).
 - Use a **demo account**, never your own: make one on the web app with an address
   only for this. Delete it afterwards from Settings → Account.
 - Give it a day of history first so the charts aren't empty: pair the browser
-  extension and the desktop agent and study normally. For close-ups of the
+  extension and the desktop agent and study normally. Or, for screens alone,
+  turn on More → Help and feedback → Sample data: a 15-minute study session that
+  repeats (deep focus, shallow work, stuck, fatigue, a break) with a week behind it. For close-ups of the
   gauge changing, `python scripts/simulate.py --engine http://127.0.0.1:8765
   --token <access token>` drives a local engine through deep focus, stuck,
   fatigue and recovery.

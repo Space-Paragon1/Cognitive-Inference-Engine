@@ -6,6 +6,7 @@ import type { Felt } from "../lib/checkIn";
 import { useGaugeState } from "./LiveState";
 import { useSettings } from "./SettingsState";
 import { useTimer } from "./TimerState";
+import { isSampleMode } from "../sample/sampleMode";
 
 /** The question is about to close: don't leave keyboard focus on a button that's gone. */
 function refocus() {
@@ -73,10 +74,12 @@ export function useCheckIn(): CheckInApi {
     return () => window.clearInterval(id);
   }, [every]);
 
-  const due = known && checkInDue({ every, lastAt, snoozedAt, now, live, focusing });
+  // Never while sample data is showing: the answers label the load model's training data.
+  const due = known && !isSampleMode() && checkInDue({ every, lastAt, snoozedAt, now, live, focusing });
   const open = manual || due;
 
   const ask = useCallback(() => {
+    if (isSampleMode()) return;
     setError(null);
     setManual(true);
   }, []);

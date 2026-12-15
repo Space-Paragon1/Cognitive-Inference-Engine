@@ -24,6 +24,14 @@
   font-weight: 600;
   color: var(--ink);
 }
+.sampleText {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+.sampleButton {
+  justify-self: start;
+}
 .form {
   display: grid;
   gap: var(--space-4);

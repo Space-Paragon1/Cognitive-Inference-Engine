@@ -1,4 +1,6 @@
 import { Capacitor } from "@capacitor/core";
+import { sampleAnswer, sampleTaskQueue } from "../sample/sampleData";
+import { isSampleMode } from "../sample/sampleMode";
 import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
@@ -173,6 +175,10 @@ export async function signOutOf(refresh: string): Promise<void> {
 // ── HTTP helpers ─────────────────────────────────────────────────────────────
 
 async function get<T>(path: string): Promise<T> {
+  if (isSampleMode()) {
+    const sample = sampleAnswer(path);
+    if (sample !== undefined) return sample as T;
+  }
   const res = await authFetch(`${BASE}${path}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
@@ -379,6 +385,8 @@ export const getBaseline = () => get<Baseline>("/timeline/baseline");
 
 /** "How loaded do you feel?" (1 to 5), kept with CLR's estimate right now. Throws HttpError (429 after 30 an hour). */
 export async function postCheckIn(felt: number, prompted: boolean): Promise<CheckIn> {
+  // Sample readings must never become labels for the load model.
+  if (isSampleMode()) throw new Error("Check-ins are paused while sample data is showing.");
   const res = await authFetch(`${BASE}/check-ins`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -402,6 +410,13 @@ export const postTelemetry = (events: { source: string; type: string; timestamp?
 // ── State ──────────────────────────────────────────────────────────────────
 
 export const getState = () => get<CognitiveState>("/state");
+
+/** The student's own reading, even in sample mode (to notice their data arriving). */
+export async function getOwnState(): Promise<CognitiveState> {
+  const res = await authFetch(`${BASE}/state`);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json() as Promise<CognitiveState>;
+}
 
 // ── Timeline ───────────────────────────────────────────────────────────────
 
@@ -480,7 +495,8 @@ export const skipPomodoro = () => post<PomodoroState>("/actions/pomodoro/skip");
 export const takeBreak = (opts: { minutes?: number; long?: boolean } = {}) =>
   post<PomodoroState>("/actions/pomodoro/break", opts);
 
-export const getTasks = () => get<TaskQueue>("/actions/tasks");
+/** In sample mode, in the order the sample load suggests (the tasks are still the student's own). */
+export const getTasks = () => get<TaskQueue>("/actions/tasks").then((q) => (isSampleMode() ? sampleTaskQueue(q) : q));
 export const addTask = (task: Omit<Task, "tags"> & { tags?: string[] }) =>
   post<Task>("/actions/tasks", { ...task, tags: task.tags ?? [] });
 export const removeTask = (id: string) => del(`/actions/tasks/${encodeURIComponent(id)}`);

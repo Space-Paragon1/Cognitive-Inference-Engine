@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { useGaugeState, useLive, useSources } from "../../live/LiveState";
 import { useSettings } from "../../live/SettingsState";
@@ -25,6 +25,8 @@ import { NoDataHero } from "./NoDataHero";
 import { QuickActions } from "./QuickActions";
 import { TodayCard } from "./TodayCard";
 import { UpNextCard } from "./UpNextCard";
+import { useToast } from "../../components/Toast";
+import { SAMPLE_ENDED_KEY, isSampleMode } from "../../sample/sampleMode";
 import styles from "./NowScreen.module.css";
 
 export function NowScreen() {
@@ -39,6 +41,14 @@ export function NowScreen() {
   const checkIn = useCheckIn();
   const baseline = useBaseline();
   const checkInCard = checkIn.open && !noData ? <CheckInCard checkIn={checkIn} /> : null;
+  const toast = useToast();
+
+  // Sample mode turned itself off because their own readings arrived.
+  useEffect(() => {
+    if (!sessionStorage.getItem(SAMPLE_ENDED_KEY)) return;
+    sessionStorage.removeItem(SAMPLE_ENDED_KEY);
+    toast.show({ key: "sample-ended", title: "Your own data is here", body: "Sample data is off. This is your load now.", tone: "positive" });
+  }, [toast]);
 
   const sub = noData
     ? "Let’s get your first reading"
@@ -198,7 +208,7 @@ function Hero({ size, onCheckIn, baseline }: { size: number; onCheckIn: () => vo
           <p className={styles.blurb}>{paused ?? ctx.blurb}</p>
           {!paused && <Confidence value={g.confidence} />}
           {!paused && <UsualLine load={g.load} baseline={baseline} />}
-          {!paused && g.load != null && <CheckInLink onClick={onCheckIn} />}
+          {!paused && g.load != null && !isSampleMode() && <CheckInLink onClick={onCheckIn} />}
         </div>
         <hr className={styles.divider} />
         <LiveBreakdown />
@@ -229,7 +239,7 @@ function MobileHero({ onCheckIn, baseline }: { onCheckIn: () => void; baseline: 
       <p className={styles.mobileBlurb}>{pausedText(g) ?? ctx.blurb}</p>
       {!pausedText(g) && <Confidence value={g.confidence} />}
       {!pausedText(g) && <UsualLine load={g.load} baseline={baseline} />}
-      {!pausedText(g) && g.load != null && <CheckInLink onClick={onCheckIn} />}
+      {!pausedText(g) && g.load != null && !isSampleMode() && <CheckInLink onClick={onCheckIn} />}
       <ConnectionStatus status={g.status} sources={sources} paired={paired} lastSeenSeconds={seen} kinds={["browser", "vscode", "lms"]} />
     </section>
   );

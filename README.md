@@ -105,6 +105,12 @@ python3 ~/.config/clr/clr-desktop-agent.py --uninstall    # stop and don't start
 - **Connected · quiet right now** or **last seen …**: paired, with nothing to report. That's normal for the LMS connector away from your LMS, or VS Code when you're not typing.
 - **Connect**: not paired yet.
 
+### Try it with sample data
+
+Before any source is connected, **Now** offers **Show me with sample data**. It fills the app with a made-up study session: load rising into Stuck and Fatigue, a break, and back to Deep focus, with a week of history behind it. Your own tasks reorder to that load, and the suggested Pomodoro length follows it. A **Sample data** banner shows on every screen while it's on, with **Show my data** to leave.
+
+It turns itself off as soon as one of your sources sends. **More → Help and feedback → Sample data** turns it on or off any time, for a demo. The sample is worked out on your device: nothing is written to your account, and check-ins are paused so made-up readings never label training data.
+
 To remove a source, press **Disconnect** on its card. That cancels its access straight away. Then remove the add-on itself: `chrome://extensions` → **Remove**; VS Code Extensions view → **Uninstall**; for the desktop agent, `--uninstall` as above.
 
 ---
