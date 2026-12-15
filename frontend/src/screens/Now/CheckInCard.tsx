@@ -3,6 +3,7 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { CHECK_IN_LINK_ID, FELT_OPTIONS } from "../../lib/checkIn";
 import type { CheckInApi } from "../../live/useCheckIn";
+import type { InviteApi } from "../../live/useCheckInInvite";
 import styles from "./CheckInCard.module.css";
 
 /** "How loaded do you feel?": five answers, kept as a label next to CLR's estimate.
@@ -35,6 +36,26 @@ export function CheckInCard({ checkIn }: { checkIn: CheckInApi }) {
       <div className={styles.foot}>
         <Button variant="ghost" size="sm" onClick={dismiss} disabled={sending}>
           {prompted ? "Not now" : "Cancel"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** "Help CLR learn": invites a student who left check-ins off to turn them on. */
+export function CheckInInvite({ invite }: { invite: InviteApi }) {
+  return (
+    <Card title="Help CLR learn how you work" titleId="checkin-invite-title" className={styles.card}>
+      <p className={styles.sub}>
+        CLR can ask “How loaded do you feel?” about once an hour, never during focus. Five taps, and each answer teaches its estimate what high load feels like
+        to you.
+      </p>
+      <div className={styles.inviteActions}>
+        <Button size="sm" onClick={invite.accept}>
+          Ask me every hour
+        </Button>
+        <Button variant="ghost" size="sm" onClick={invite.dismiss}>
+          Not now
         </Button>
       </div>
     </Card>

@@ -5,6 +5,7 @@ import { useSettings } from "../../live/SettingsState";
 import { useDirectiveCards } from "../../live/useDirectiveCards";
 import { useToday } from "../../live/useToday";
 import { useCheckIn } from "../../live/useCheckIn";
+import { useCheckInInvite } from "../../live/useCheckInInvite";
 import { useBaseline } from "../../live/useBaseline";
 import { usePairedKinds } from "../../live/usePairing";
 import { VS_USUAL_LABEL, learningText, usualRange, usualText, vsUsual } from "../../lib/baseline";
@@ -20,7 +21,7 @@ import { DirectivesFeed } from "../../components/DirectivesFeed";
 import { Confidence, LoadGauge } from "../../components/LoadGauge";
 import { Cell, ConnectionBanner, DndButton, Grid, Page, StartFocusButton, useShell } from "../../components/Shell";
 import { Skeleton, SkeletonLines, SkeletonRegion, SkeletonRow } from "../../components/Skeleton";
-import { CheckInCard, CheckInLink } from "./CheckInCard";
+import { CheckInCard, CheckInInvite, CheckInLink } from "./CheckInCard";
 import { NoDataHero } from "./NoDataHero";
 import { QuickActions } from "./QuickActions";
 import { TodayCard } from "./TodayCard";
@@ -40,7 +41,8 @@ export function NowScreen() {
   const [allOpen, setAllOpen] = useState(false);
   const checkIn = useCheckIn();
   const baseline = useBaseline();
-  const checkInCard = checkIn.open && !noData ? <CheckInCard checkIn={checkIn} /> : null;
+  const invite = useCheckInInvite();
+  const checkInCard = noData ? null : checkIn.open ? <CheckInCard checkIn={checkIn} /> : invite.show ? <CheckInInvite invite={invite} /> : null;
   const toast = useToast();
 
   // Sample mode turned itself off because their own readings arrived.

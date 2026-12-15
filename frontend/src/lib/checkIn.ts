@@ -54,3 +54,64 @@ export function thanksLine(loadScore: number | null | undefined): string {
   if (loadScore == null) return "CLR had no reading just then, so only your answer was kept.";
   return `CLR read ${Math.round(loadScore * 100)}% then. Your answer helps it learn how you work.`;
 }
+
+// ── The invitation ─────────────────────────────────────────────────────────
+// Students who left check-ins off are asked once, on Now, whether CLR may ask
+// how loaded they feel: their answers are what the estimator is retrained on.
+// Not on day one (onboarding just offered it), never during focus or without a
+// live reading, and after "Not now" only once more, two weeks later.
+
+/** Where the invitation's state is kept on this device. */
+export const INVITE_KEY = "clr_check_in_invite";
+/** How long after CLR first could invite before it does. */
+export const INVITE_AFTER_MS = 2 * 24 * 3600_000;
+/** How long after "Not now" before it invites again. */
+export const INVITE_AGAIN_MS = 14 * 24 * 3600_000;
+/** It stops after this many "Not now"s (or once accepted). */
+export const INVITE_MAX = 2;
+/** How often the app asks when the invitation is accepted, in minutes. */
+export const INVITE_EVERY: CheckInInterval = 60;
+
+export interface InviteState {
+  /** When CLR first could have invited (check-ins off), epoch ms. */
+  firstSeen: number;
+  /** The last "Not now", epoch ms; null if never. */
+  dismissedAt: number | null;
+  /** "Not now"s so far; INVITE_MAX once accepted. */
+  dismissals: number;
+}
+
+export interface InviteInput {
+  every: number;
+  live: boolean;
+  focusing: boolean;
+  sample: boolean;
+  state: InviteState | null;
+  now: number;
+}
+
+/** Whether to show the invitation now. */
+export function inviteDue({ every, live, focusing, sample, state, now }: InviteInput): boolean {
+  if (every || !live || focusing || sample || !state) return false;
+  if (state.dismissals >= INVITE_MAX) return false;
+  if (now - state.firstSeen < INVITE_AFTER_MS) return false;
+  return state.dismissedAt == null || now - state.dismissedAt >= INVITE_AGAIN_MS;
+}
+
+export function readInvite(): InviteState | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(INVITE_KEY) ?? "null") as Partial<InviteState> | null;
+    if (!v || typeof v.firstSeen !== "number") return null;
+    return { firstSeen: v.firstSeen, dismissedAt: typeof v.dismissedAt === "number" ? v.dismissedAt : null, dismissals: Number(v.dismissals) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+export function writeInvite(state: InviteState): void {
+  try {
+    localStorage.setItem(INVITE_KEY, JSON.stringify(state));
+  } catch {
+    /* storage blocked: it may invite again next visit */
+  }
+}

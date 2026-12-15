@@ -81,3 +81,8 @@
   text-decoration-thickness: 1px;
   cursor: pointer;
 }
+.inviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -12,6 +12,11 @@ see "Releases" in the README.
 
 ### Added
 
+- **Help CLR learn.** Onboarding's last step can turn on "How loaded do you
+  feel?" check-ins (about once an hour). If they're off, Now invites the
+  student once, two days in: "Ask me every hour" or "Not now" (asked again at
+  most once, two weeks later). Never during focus or with sample data. The
+  answers are what CLR's estimator is retrained on.
 - **Weekly reflection from your own numbers.** Insights → Weekly reflection now
   comes from the engine (`GET /insights/reflection`): up to four observations
   about the week, such as your best two focus hours, focus against the same

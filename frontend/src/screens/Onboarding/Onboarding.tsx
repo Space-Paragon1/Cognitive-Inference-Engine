@@ -8,7 +8,9 @@ import { ArrowLeft, ArrowRight, ArrowUpDown, BellOff, Coffee, Info } from "lucid
 import { exitApp, useHardwareBack } from "../../lib/backStack";
 import { STEP_KEY } from "../../lib/onboarding";
 import { requestNotifications } from "../../lib/notify";
+import { INVITE_EVERY } from "../../lib/checkIn";
 import { usePrefs } from "../../live/PrefsState";
+import { useSettings } from "../../live/SettingsState";
 import { usePairing } from "../../live/usePairing";
 import { SOURCE_ORDER } from "../../lib/domain";
 import type { Icon } from "../../types/ui";
@@ -249,6 +251,7 @@ function StepSources() {
 
 function StepNotify() {
   const { alerts, setAlerts } = usePrefs();
+  const { settings, update } = useSettings();
   return (
     <div className={styles.step}>
       <Title sub="Just three kinds of notification, all gentle. You can change each one later.">Let CLR nudge you</Title>
@@ -271,6 +274,17 @@ function StepNotify() {
         <Toggle row label="Context changes" description="Entering deep focus, or getting stuck." checked={alerts.context} onChange={(v) => setAlerts({ context: v })} />
         <Toggle row label="Overload warnings" description="When load stays above your fatigue line. At most every 5 min." checked={alerts.overload} onChange={(v) => setAlerts({ overload: v })} />
       </div>
+      {settings && (
+        <div className={styles.toggles}>
+          <Toggle
+            row
+            label="Help CLR learn"
+            description="Ask “How loaded do you feel?” about once an hour on Now, never during focus. Your answers teach CLR’s estimate. Change it in Settings."
+            checked={settings.check_in_every_minutes > 0}
+            onChange={(v) => update({ check_in_every_minutes: v ? INVITE_EVERY : 0 })}
+          />
+        </div>
+      )}
     </div>
   );
 }
