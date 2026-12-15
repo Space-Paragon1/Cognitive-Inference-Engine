@@ -191,6 +191,12 @@ class CognitiveTimeline:
         with self._engine.connect() as conn:
             return [Tick(r.timestamp, r.load_score, r.context) for r in conn.execute(stmt)]
 
+    def ticks(
+        self, since: float, until: float, user_id: Optional[int] = None
+    ) -> List[Tick]:
+        """Every inference tick from ``since`` to ``until``, oldest first."""
+        return self._ticks(since, until, user_id)
+
     def minute_loads(
         self, since: float, until: float, user_id: Optional[int] = None
     ) -> List[Tuple[int, float]]:

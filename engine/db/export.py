@@ -30,6 +30,7 @@ from .connection import (
     pairing_codes_table,
     password_reset_table,
     push_tokens_table,
+    reflection_feedback_table,
     sign_ins_table,
     tasks_table,
     timeline_table,
@@ -99,6 +100,9 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
         resets = _mine(conn, password_reset_table, uid, password_reset_table.c.expires_at)
         codes = _mine(conn, pairing_codes_table, uid, pairing_codes_table.c.expires_at)
         phones = _mine(conn, push_tokens_table, uid, push_tokens_table.c.created_at)
+        reflections = _mine(
+            conn, reflection_feedback_table, uid, reflection_feedback_table.c.created_at
+        )
         counted = conn.execute(
             select(func.count()).select_from(timeline_table)
             .where(timeline_table.c.user_id == uid)
@@ -207,6 +211,18 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
                 "client": c["client"],
             }
             for c in check_ins
+        ],
+        # What the student said about each week's reflection.
+        "reflection_feedback": [
+            {
+                "week": r["week"],
+                "helpful": bool(r["helpful"]),
+                "observations": _json(r["observations_json"], []),
+                "writer": r["writer"],
+                "created_at": r["created_at"],
+                "updated_at": r["updated_at"],
+            }
+            for r in reflections
         ],
         "password_reset_links": [
             {"expires_at": r["expires_at"], "used": bool(r["used"])} for r in resets

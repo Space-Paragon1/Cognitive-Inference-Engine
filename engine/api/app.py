@@ -29,6 +29,7 @@ from ..db.devices import DevicesDB
 from ..db.feedback import FeedbackStore
 from ..db.pauses import DirectivePauseStore
 from ..db.push_tokens import PushTokenStore
+from ..db.reflection_feedback import ReflectionFeedbackStore
 from ..db.sessions import TimerSessionStore
 from ..db.sign_ins import SignInsDB
 from ..db.tasks import TaskStore
@@ -164,6 +165,7 @@ async def lifespan(app: FastAPI):
     app.state.pause_store = DirectivePauseStore(engine)
     app.state.feedback_store = FeedbackStore(engine)
     app.state.check_in_store = CheckInStore(engine)
+    app.state.reflection_feedback_store = ReflectionFeedbackStore(engine)
     app.state.push = PushService(PushTokenStore(engine), _fcm_client())
     app.state.rate_limiters = default_limiters()
     app.state.outbox = outbox_from_env()
@@ -267,6 +269,7 @@ def create_app() -> FastAPI:
         check_ins,
         devices,
         feedback,
+        insights,
         push,
         settings,
         state,
@@ -284,6 +287,7 @@ def create_app() -> FastAPI:
     app.include_router(feedback.router)
     app.include_router(check_ins.router)
     app.include_router(push.router)
+    app.include_router(insights.router)
     app.include_router(errors_router)
 
     @app.get("/health", tags=["health"])

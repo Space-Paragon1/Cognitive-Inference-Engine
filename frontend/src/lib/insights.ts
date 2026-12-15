@@ -1,5 +1,5 @@
 /* Pure helpers for Insights: weeks, KPIs, the best-hours grid and the reflection. */
-import type { CognitiveContext, DailyStats, HourlyStats, SessionSummary } from "../types";
+import type { CognitiveContext, DailyStats, HourlyStats, ReflectionObservation, SessionSummary } from "../types";
 import { CTX, CTX_ORDER, asContext } from "./domain";
 import { pct } from "./format";
 
@@ -217,9 +217,9 @@ export function hourRange(grid: HeatGrid, from = 7, to = 23): [number, number] {
 // ── Reflection ─────────────────────────────────────────────────────────────
 
 /**
- * Two or three sentences from the week's numbers. TODO(backend): the design calls for
- * an AI-written reflection; until an endpoint exists this is written from rules and the
- * card is marked "Preview".
+ * Two or three sentences from the week's numbers, worked out in the app. The engine's
+ * reflection (GET /insights/reflection) says more; this one is shown when that can't be
+ * read (offline, or an older engine) and for sample data.
  */
 export interface Reflection {
   /** "9 and 11 am", shown in bold. */
@@ -248,6 +248,16 @@ export function reflection(days: DayRow[], grid: HeatGrid, high: number): Reflec
     strongest: best.focusMinutes > 0 ? `${best.long} was your strongest day, with ${hours(best.focusMinutes / 60)} hours.` : null,
     more,
   };
+}
+
+/** The app's own reflection as observations, like the engine's (used when the engine's can't be read, and for sample data). */
+export function reflectionObservations(r: Reflection | null): ReflectionObservation[] {
+  if (!r) return [];
+  const out: ReflectionObservation[] = [];
+  if (r.window) out.push({ id: "best_window", text: `You focus best between ${r.window}.`, strong: r.window });
+  if (r.strongest) out.push({ id: "strongest_day", text: r.strongest, strong: r.strongest.split(" ")[0] });
+  if (r.more) out.push({ id: r.more.startsWith("On ") ? "stuck_day" : "high_load_day", text: r.more, strong: "" });
+  return out;
 }
 
 // ── CSV ────────────────────────────────────────────────────────────────────

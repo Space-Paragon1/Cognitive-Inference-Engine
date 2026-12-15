@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { sampleAnswer, sampleTaskQueue } from "../sample/sampleData";
 import { isSampleMode } from "../sample/sampleMode";
-import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse } from "../types";
+import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse, WeekReflection } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -507,6 +507,26 @@ export const getHourlyStats = (params: { since: number; until: number; tz: strin
   const q = new URLSearchParams({ since: String(params.since), until: String(params.until), tz: params.tz });
   return get<HourlyStats[]>(`/timeline/stats/hourly?${q.toString()}`);
 };
+
+// ── Weekly reflection ──────────────────────────────────────────────────────
+
+/** The week's reflection from the engine. Sample data has none (the app writes one from the sample week). */
+export const getReflection = (weekStart: string, tz: string): Promise<WeekReflection | null> => {
+  if (isSampleMode()) return Promise.resolve(null);
+  const q = new URLSearchParams({ week_start: weekStart, tz });
+  return get<WeekReflection>(`/insights/reflection?${q.toString()}`);
+};
+
+/** "Not helpful" (false) on a week's reflection, with the ids of what it showed; null clears it (Undo). */
+export async function sendReflectionFeedback(weekStart: string, helpful: boolean | null, observations: string[]): Promise<void> {
+  if (isSampleMode()) return;
+  const res = await authFetch(`${BASE}/insights/reflection/feedback`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ week_start: weekStart, helpful, observations }),
+  });
+  if (!res.ok) throw httpError(res);
+}
 
 // ── Actions ────────────────────────────────────────────────────────────────
 

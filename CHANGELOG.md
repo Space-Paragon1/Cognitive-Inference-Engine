@@ -12,6 +12,14 @@ see "Releases" in the README.
 
 ### Added
 
+- **Weekly reflection from your own numbers.** Insights → Weekly reflection now
+  comes from the engine (`GET /insights/reflection`): up to four observations
+  about the week, such as your best two focus hours, focus against the same
+  part of last week, how far into a session you tend to tire, whether pauses
+  bring your load down, when you get stuck, and how often CLR matched your
+  check-ins. Worked out by rules, with no AI. "Not helpful" hides it for the
+  week on every device and records which rules wrote it, with Undo. The
+  "Preview" badge is gone.
 - **Sample data.** "Show me with sample data" on an empty Now screen (and in
   More → Help and feedback) fills the app with a made-up study session and a
   week of history, worked out on the device. The student's own tasks reorder

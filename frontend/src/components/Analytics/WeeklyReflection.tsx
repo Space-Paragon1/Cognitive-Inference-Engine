@@ -1,11 +1,13 @@
-/* The weekly reflection: two or three sentences about the week, with feedback.
-   Marked Preview: the design calls for an AI-written reflection, which needs an
-   engine endpoint; until then it is written from the week's numbers by rules. */
-import { useState } from "react";
+/* The weekly reflection: a few observations about the week, with "Not helpful".
+   The engine works them out by rules from the student's own readings
+   (GET /insights/reflection). When that can't be read (offline, an older engine,
+   sample data) the app's own shorter version from the week's numbers is shown. */
+import { useEffect, useState } from "react";
 import { PenLine } from "lucide-react";
-import type { Reflection } from "../../lib/insights";
+import { getReflection, sendReflectionFeedback } from "../../api/client";
+import { localZone, reflectionObservations, type Reflection } from "../../lib/insights";
 import { navigate } from "../../lib/router";
-import { Badge } from "../Badge";
+import type { ReflectionObservation, WeekReflection } from "../../types";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { useToast } from "../Toast";
@@ -21,22 +23,76 @@ function readHidden(week: string) {
   }
 }
 
+function writeHidden(week: string | null) {
+  try {
+    if (week) localStorage.setItem(HIDDEN_KEY, week);
+    else localStorage.removeItem(HIDDEN_KEY);
+  } catch {
+    /* storage blocked: hidden for this visit */
+  }
+}
+
+/** The text with its ``strong`` words in bold. */
+export function Observation({ o }: { o: ReflectionObservation }) {
+  const at = o.strong ? o.text.indexOf(o.strong) : -1;
+  if (at < 0) return <>{o.text}</>;
+  return (
+    <>
+      {o.text.slice(0, at)}
+      <b>{o.strong}</b>
+      {o.text.slice(at + o.strong.length)}
+    </>
+  );
+}
+
+/** The engine's reflection for the week; null until it's read, or if it can't be. */
+function useEngineReflection(week: string, refresh: unknown) {
+  const [r, setR] = useState<WeekReflection | null>(null);
+  useEffect(() => {
+    let live = true;
+    getReflection(week, localZone())
+      .then((x) => live && setR(x))
+      .catch(() => live && setR(null));
+    return () => {
+      live = false;
+    };
+  }, [week, refresh]);
+  return r;
+}
+
 export function WeeklyReflection({ reflection, week }: { reflection: Reflection | null; week: string }) {
   const toast = useToast();
+  // Re-read when the week's numbers change (this week refreshes every few minutes).
+  const engine = useEngineReflection(week, reflection);
   const [hidden, setHidden] = useState(() => readHidden(week));
+  useEffect(() => setHidden(readHidden(week)), [week]);
+  // "Not helpful" given on another device hides it here too.
+  useEffect(() => {
+    if (engine?.week_start === week && engine.helpful === false) setHidden(true);
+  }, [engine, week]);
 
+  // An answer for the week before (just switched) is no answer for this one.
+  const mine = engine?.week_start === week ? engine : null;
+  const observations = mine ? (mine.ready ? mine.observations : []) : reflectionObservations(reflection);
+  const [lead, ...more] = observations;
+
+  const show = () => {
+    writeHidden(null);
+    setHidden(false);
+    sendReflectionFeedback(week, null, []).catch(() => {});
+  };
   const notHelpful = () => {
-    // TODO(backend): send the feedback so reflections can improve.
-    try {
-      localStorage.setItem(HIDDEN_KEY, week);
-    } catch {
-      /* storage blocked: hidden for this visit */
-    }
+    writeHidden(week);
     setHidden(true);
+    sendReflectionFeedback(
+      week,
+      false,
+      observations.map((o) => o.id)
+    ).catch(() => {});
     toast.show({
       title: "Thanks for telling us.",
-      body: "This week's reflection is hidden.",
-      actions: [{ label: "Undo", onClick: () => setHidden(false) }],
+      body: "This week's reflection is hidden. It helps us change what isn't useful.",
+      actions: [{ label: "Undo", onClick: show }],
     });
   };
 
@@ -52,7 +108,7 @@ export function WeeklyReflection({ reflection, week }: { reflection: Reflection 
       <Card title={title} titleId="reflection-title" className={styles.card}>
         <p className={styles.sub}>Hidden for this week.</p>
         <div className={styles.actions}>
-          <Button variant="ghost" size="sm" onClick={() => setHidden(false)}>
+          <Button variant="ghost" size="sm" onClick={show}>
             Show it again
           </Button>
         </div>
@@ -61,19 +117,22 @@ export function WeeklyReflection({ reflection, week }: { reflection: Reflection 
   }
 
   return (
-    <Card title={title} titleId="reflection-title" meta={<Badge>Preview</Badge>} className={styles.card}>
-      {reflection ? (
+    <Card title={title} titleId="reflection-title" className={styles.card}>
+      {lead ? (
         <>
           <p className={styles.lead}>
-            {reflection.window && (
-              <>
-                You focus best between <b>{reflection.window}</b>.{" "}
-              </>
-            )}
-            {reflection.strongest}
+            <Observation o={lead} />
           </p>
-          {reflection.more && <p className={styles.more}>{reflection.more}</p>}
-          <p className={styles.sub}>Written from your week’s data. Never shared.</p>
+          {more.length > 0 && (
+            <ul className={styles.list}>
+              {more.map((o) => (
+                <li key={o.id} className={styles.more}>
+                  <Observation o={o} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={styles.sub}>Worked out from your own numbers. Never shared.</p>
           <div className={styles.actions}>
             <Button variant="secondary" size="sm" onClick={() => navigate("tasks")}>
               Plan next week
@@ -84,7 +143,7 @@ export function WeeklyReflection({ reflection, week }: { reflection: Reflection 
           </div>
         </>
       ) : (
-        <p className={styles.more}>Your reflection appears after a few tracked sessions this week.</p>
+        <p className={styles.more}>Your reflection appears after about half an hour of focus this week.</p>
       )}
     </Card>
   );

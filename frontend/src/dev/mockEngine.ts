@@ -399,6 +399,30 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     return json({ received: true, id: 1 }, 201);
   }
 
+  // The weekly reflection, as the engine words it; "Not helpful" is kept per week.
+  if (path === "/insights/reflection" && method === "GET") {
+    const week = url.searchParams.get("week_start") ?? "";
+    return json({
+      week_start: week,
+      ready: true,
+      writer: "rules",
+      focus_minutes: 640,
+      helpful: sessionStorage.getItem(`clr_mock_reflection_${week}`) === "false" ? false : null,
+      observations: [
+        { id: "best_window", text: "You focus best between 9 am and 11 am.", strong: "9 am and 11 am" },
+        { id: "vs_last_week", text: "You focused 1.5 hours more than last week.", strong: "1.5 hours more" },
+        { id: "tires_after", text: "You tended to tire about 50 minutes into a session. A short break around 40 minutes could keep you fresher.", strong: "about 50 minutes" },
+        { id: "pause_helps", text: "After a pause your load started 18 points lower than where you stopped. Breaks are working for you.", strong: "18 points lower" },
+      ],
+    });
+  }
+  if (path === "/insights/reflection/feedback" && method === "PUT") {
+    const key = `clr_mock_reflection_${body?.week_start}`;
+    if (body?.helpful === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, String(body?.helpful));
+    return new Response(null, { status: 204 });
+  }
+
   // Check-ins: kept with the reading at that moment.
   if (path === "/check-ins" && method === "POST") {
     const felt = Number(body?.felt);

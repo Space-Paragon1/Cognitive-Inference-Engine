@@ -653,3 +653,24 @@ The Android app registers the phone's Firebase Cloud Messaging address here once
 | `/push/test` | POST | — | Send "Notifications work" to each of the student's phones: `{"phones": n, "reached": n}`. 503 when push isn't set up. At most 5 in 15 minutes |
 
 A phone Firebase says is gone (the app was removed) is forgotten. Phones are in the data export, without their push addresses, and deleted with the account.
+
+## Weekly reflection
+
+Insights → Weekly reflection: up to four short observations about one week, worked out on the engine by rules from the student's own readings. No AI writes them and nothing is sent anywhere. Each has an `id` naming the rule, its `text`, and `strong`, the words in the text to show in bold. The rules, in the order they're shown:
+
+| id | Says | Shown when |
+|---|---|---|
+| `best_window` | The two local hours with the most deep focus | 20+ minutes of focus in them |
+| `vs_last_week` | Focus time against the same part of last week (Monday to now, not the whole week) | Last week had 30+ minutes by then |
+| `strongest_day` | The day with the most focus, in place of `vs_last_week` | No comparison, 20+ minutes that day |
+| `tires_after` | How far into a session fatigue tends to start, and when a break might help | 3+ sessions of 30+ minutes reached fatigue, typically 15+ minutes in |
+| `pause_helps` | How much lower load is in the 5 minutes after a pause (under 2 hours) than the 5 before | 3+ pauses, 5+ points lower on average |
+| `stuck_when` | The part of the day the student gets stuck in most | 10+ minutes stuck, 10% of the week, and one part 1.5× any other |
+| `check_ins` | How often CLR was within one step of a check-in answer (as retraining measures it) | 5+ check-ins with a reading that week |
+
+| Endpoint | Method | Body / Query | Description |
+|---|---|---|---|
+| `/insights/reflection` | GET | `week_start` (any day of the week; default this week), `tz` (IANA zone, default `UTC`) | `{"week_start": "YYYY-MM-DD", "ready": bool, "observations": [{"id", "text", "strong"}], "focus_minutes": n, "writer": "rules", "helpful": bool \| null}`. Not `ready` under 30 minutes of focus. 422 for a week that hasn't started or an unknown zone |
+| `/insights/reflection/feedback` | PUT | `{"week_start": "YYYY-MM-DD", "helpful": false, "observations": ["best_window", ...]}` | "Not helpful" (or helpful) on that week's reflection, with the ids it showed (204). One answer per week; `helpful: null` clears it (Undo). At most 30 an hour |
+
+The answers are kept with the ids only, never the text, so the rules nobody finds useful can be changed: `ReflectionFeedbackStore.not_helpful_by_rule()` counts them per rule. They're in the data export and deleted with the account.

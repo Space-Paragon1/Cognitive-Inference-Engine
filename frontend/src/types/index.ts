@@ -250,3 +250,21 @@ export interface Device {
   created_at: number;
   last_seen_at: number | null;
 }
+
+/** One observation in the weekly reflection: the rule that wrote it, its text, and the words to show in bold. */
+export interface ReflectionObservation {
+  id: string;
+  text: string;
+  strong: string;
+}
+
+/** GET /insights/reflection: a week's reflection, worked out on the engine from the student's own readings. */
+export interface WeekReflection {
+  week_start: string;
+  ready: boolean;
+  observations: ReflectionObservation[];
+  focus_minutes: number;
+  writer: string;
+  /** What the student said about it: false for "Not helpful"; null for nothing. */
+  helpful: boolean | null;
+}

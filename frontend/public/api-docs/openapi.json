@@ -1108,6 +1108,31 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "ObservationOut": {
+        "properties": {
+          "id": {
+            "description": "The rule that wrote it, e.g. best_window",
+            "title": "Id",
+            "type": "string"
+          },
+          "strong": {
+            "default": "",
+            "description": "The words in text to show in bold",
+            "title": "Strong",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "ObservationOut",
+        "type": "object"
+      },
       "PairingCodeOut": {
         "properties": {
           "code": {
@@ -1189,6 +1214,92 @@
           "phones"
         ],
         "title": "PushStatus",
+        "type": "object"
+      },
+      "ReflectionFeedbackIn": {
+        "properties": {
+          "helpful": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null clears an earlier answer (Undo)",
+            "title": "Helpful"
+          },
+          "observations": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Observations",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "helpful"
+        ],
+        "title": "ReflectionFeedbackIn",
+        "type": "object"
+      },
+      "ReflectionOut": {
+        "properties": {
+          "focus_minutes": {
+            "title": "Focus Minutes",
+            "type": "number"
+          },
+          "helpful": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the student said about it; null if nothing",
+            "title": "Helpful"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationOut"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "ready": {
+            "description": "Enough of the week was tracked to say anything",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "week_start": {
+            "description": "The week's Monday, YYYY-MM-DD",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "writer": {
+            "description": "Who worded it: \"rules\"",
+            "title": "Writer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "ready",
+          "observations",
+          "focus_minutes",
+          "writer"
+        ],
+        "title": "ReflectionOut",
         "type": "object"
       },
       "RefreshRequest": {
@@ -4337,6 +4448,117 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/insights/reflection": {
+      "get": {
+        "description": "A few observations about the week from the student's own readings: when\nthey focus best, how it compares with the same part of last week, how far\ninto a session they tire, whether pauses bring load down, when they get\nstuck, and how often CLR matched their check-ins. Written by rules on the\nengine; nothing is sent anywhere. Not ready under 30 minutes of focus.",
+        "operationId": "reflection_insights_reflection_get",
+        "parameters": [
+          {
+            "description": "Any day of the week (its Monday is used); default this week",
+            "in": "query",
+            "name": "week_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any day of the week (its Monday is used); default this week",
+              "title": "Week Start"
+            }
+          },
+          {
+            "description": "IANA time zone for days and hours",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "description": "IANA time zone for days and hours",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReflectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reflection",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/insights/reflection/feedback": {
+      "put": {
+        "description": "\"Not helpful\" (or helpful) on a week's reflection, with the ids of the\nobservations it showed. One answer per week: a new one replaces it, and\n``helpful: null`` clears it (Undo).",
+        "operationId": "reflection_feedback_insights_reflection_feedback_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflectionFeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reflection Feedback",
+        "tags": [
+          "insights"
         ]
       }
     },

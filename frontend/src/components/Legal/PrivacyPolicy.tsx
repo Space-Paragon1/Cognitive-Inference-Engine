@@ -80,6 +80,7 @@ export function PrivacyPolicy() {
 
         <h3>Feedback you send</h3>
         <p>What you write in Help and feedback, whether it's a problem, an idea or something else, whether CLR may email you about it, which app you sent it from and when. It's read to fix problems and improve CLR, and your email is used to answer only if you said so.</p>
+        <p>If you tap "Not helpful" on a week's reflection in Insights, CLR keeps that, the week, and which kinds of observation the reflection showed (like "best hours"), not their text. You can undo it.</p>
 
         <h3>To keep CLR safe</h3>
         <p>

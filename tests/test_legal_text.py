@@ -66,5 +66,5 @@ def test_everything_the_policy_lists_is_what_deletion_removes():
     assert names == {
         "timeline", "tasks", "timer_sessions", "directive_pauses", "user_settings",
         "device_tokens", "pairing_codes", "password_reset_tokens", "sign_ins", "feedback",
-        "check_ins", "push_tokens",
+        "check_ins", "push_tokens", "reflection_feedback",
     }, "a new table holds student data: describe it in the privacy policy"

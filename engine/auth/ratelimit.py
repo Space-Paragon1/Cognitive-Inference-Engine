@@ -76,6 +76,8 @@ def default_limiters() -> Dict[str, RateLimiter]:
         # goes to the student's own phones; a few an hour is plenty.
         "push_register_user": RateLimiter(60, 60 * 60),
         "push_test_user": RateLimiter(5, 15 * 60),
+        # "Not helpful" on a week's reflection, and Undo: a few times a week at most.
+        "reflection_user": RateLimiter(30, 60 * 60),
         # Signing out is rare, so a whole campus behind one address won't reach it.
         "logout_ip": RateLimiter(120, 15 * 60),
         # Reading the account, listing sign-ins, signing out elsewhere: per account.

@@ -120,6 +120,22 @@ check_ins_table = Table(
     Column("client", String(16), nullable=True),           # web | android | ios
 )
 
+# "Not helpful" (or helpful) on a week's reflection, one row per week, with the
+# rules that wrote it, so the rules that don't help can be found and changed.
+reflection_feedback_table = Table(
+    "reflection_feedback",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, index=True),
+    Column("week", String(10), nullable=False),            # its Monday, YYYY-MM-DD
+    Column("helpful", Boolean, nullable=False),
+    Column("observations_json", Text, nullable=False, default="[]"),  # rule ids
+    Column("writer", String(16), nullable=False, default="rules"),
+    Column("created_at", Float, nullable=False),
+    Column("updated_at", Float, nullable=False),
+    UniqueConstraint("user_id", "week", name="uq_reflection_feedback_user_week"),
+)
+
 # Where to send push notifications: one row per phone that allowed them. The
 # token is Firebase Cloud Messaging's address for this app on that phone.
 push_tokens_table = Table(

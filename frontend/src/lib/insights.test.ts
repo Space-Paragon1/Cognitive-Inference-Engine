@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyStats, HourlyStats, SessionSummary } from "../types";
-import { addDays, bestWindow, dateKey, dayRows, heatGrid, heatGridFromHours, hourRange, kpis, reflection, weekLabel, weekStart } from "./insights";
+import { addDays, bestWindow, dateKey, dayRows, heatGrid, heatGridFromHours, hourRange, kpis, reflection, reflectionObservations, weekLabel, weekStart } from "./insights";
 
 // Monday 23 November 2026, local time.
 const MONDAY = new Date(2026, 10, 23);
@@ -160,5 +160,26 @@ describe("reflection", () => {
   it("points out a day spent stuck", () => {
     const days = dayRows(MONDAY, [stats("2026-11-25", { context_distribution: { stuck: 0.3, deep_focus: 0.7 } })]);
     expect(reflection(days, g, 0.65)?.more).toMatch(/^On Wednesday you got stuck more often/);
+  });
+});
+
+describe("reflectionObservations", () => {
+  it("is empty without a reflection", () => {
+    expect(reflectionObservations(null)).toEqual([]);
+  });
+  it("words the app's reflection like the engine's, with the parts to show in bold", () => {
+    const o = reflectionObservations({
+      window: "9 and 11 am",
+      strongest: "Tuesday was your strongest day, with 2.0 hours.",
+      more: "On Wednesday you got stuck more often. Starting those sessions after a short break could help.",
+    });
+    expect(o.map((x) => x.id)).toEqual(["best_window", "strongest_day", "stuck_day"]);
+    expect(o[0]).toEqual({ id: "best_window", text: "You focus best between 9 and 11 am.", strong: "9 and 11 am" });
+    expect(o[1].strong).toBe("Tuesday");
+  });
+  it("names a high-load day", () => {
+    const o = reflectionObservations({ window: null, strongest: null, more: "Your load ran high on Friday (72%). Shorter Pomodoros that day could help." });
+    expect(o).toHaveLength(1);
+    expect(o[0].id).toBe("high_load_day");
   });
 });
