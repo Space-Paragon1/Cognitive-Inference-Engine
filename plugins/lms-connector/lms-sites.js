@@ -38,7 +38,8 @@ function lmsSite(input) {
   if (!host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[")) {
     return { error: "Enter the LMS's name, like canvas.yourschool.edu." };
   }
-  if (HOSTED_LMS.test(host)) return { error: `${host} already works, with nothing to add.` };
+  // Not a mistake: the hosted addresses are read already. Good news, not an error.
+  if (HOSTED_LMS.test(host)) return { notice: `${host} already works, with nothing to add.` };
   return { host, pattern: `${url.protocol}//${host}/*`, id: LMS_SCRIPT_PREFIX + host };
 }
 

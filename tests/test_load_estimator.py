@@ -89,6 +89,16 @@ class TestContextClassifier:
         ctx = self.clf.classify(f, load_score=0.88)
         assert ctx == CognitiveContext.FATIGUE
 
+    def test_long_pauses_at_raised_load_are_fatigue(self):
+        f = _features(session_duration_min=75.0, idle_fraction=0.5)
+        assert self.clf.classify(f, load_score=0.6) == CognitiveContext.FATIGUE
+
+    def test_long_pauses_at_low_load_are_rest_not_fatigue(self):
+        # Away from the desk for most of a long session, with almost no load:
+        # the app must not say "load has stayed high".
+        f = _features(session_duration_min=120.0, idle_fraction=0.7)
+        assert self.clf.classify(f, load_score=0.01) == CognitiveContext.RECOVERING
+
     def test_deep_focus_detected(self):
         f = _features(
             tab_switch_rate=0.5,

@@ -65,14 +65,16 @@ const cases = [
   ["ftp://files.school.edu", { error: "That doesn't look like a web address" }],
   ["localhost", { error: "Enter the LMS's name" }],
   ["10.0.0.4", { error: "Enter the LMS's name" }],
-  ["myschool.instructure.com", { error: "myschool.instructure.com already works" }],
-  ["https://school.moodlecloud.com/", { error: "school.moodlecloud.com already works" }],
+  ["myschool.instructure.com", { notice: "myschool.instructure.com already works", error: undefined }],
+  ["https://school.moodlecloud.com/", { notice: "school.moodlecloud.com already works", error: undefined }],
   ["instructure.com.evil.example", { host: "instructure.com.evil.example" }],
 ];
 for (const [input, want] of cases) {
   const got = lmsSite(input);
   for (const [k, v] of Object.entries(want)) {
-    const ok = k === "error" ? typeof got.error === "string" && got.error.startsWith(v) : got[k] === v;
+    const ok = (k === "error" || k === "notice") && v !== undefined
+      ? typeof got[k] === "string" && got[k].startsWith(v)
+      : got[k] === v;
     if (!ok) fail(`lmsSite(${JSON.stringify(input)}).${k}: got ${JSON.stringify(got[k])}, want ${JSON.stringify(v)}`);
   }
 }

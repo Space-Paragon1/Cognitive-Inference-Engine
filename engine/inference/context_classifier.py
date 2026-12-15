@@ -41,7 +41,13 @@ class ContextClassifier:
         # --- FATIGUE ---
         if load_score > 0.85 and features.session_duration_min > 90:
             return CognitiveContext.FATIGUE
-        if features.idle_fraction > 0.4 and features.session_duration_min > 60:
+        # Long pauses late in a session are fatigue only while load is still raised;
+        # at low load they are rest (Recovering below), not "load stayed high".
+        if (
+            features.idle_fraction > 0.4
+            and features.session_duration_min > 60
+            and load_score >= 0.5
+        ):
             return CognitiveContext.FATIGUE
 
         # --- DEEP FOCUS ---

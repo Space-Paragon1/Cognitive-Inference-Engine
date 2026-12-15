@@ -68,8 +68,11 @@ $("disconnectBtn").onclick = async () => {
 
 // ── A school's own LMS address ──────────────────────────────────────────────
 
-async function renderSites(message = "") {
-  $("lmsError").textContent = message;
+/** message: what happened; ok: true for good news (green), false for a problem. */
+async function renderSites(message = "", ok = false) {
+  const note = $("lmsError");
+  note.textContent = message ? (ok ? "✓ " : "") + message : "";
+  note.className = ok ? "ok" : "error";
   const list = $("lmsList");
   list.replaceChildren();
   for (const site of await clrLmsSites()) {
@@ -90,6 +93,10 @@ async function renderSites(message = "") {
 
 $("addLmsBtn").onclick = () => {
   const site = lmsSite($("lmsUrl").value);
+  if (site.notice) {
+    renderSites(site.notice, true);
+    return;
+  }
   if (site.error) {
     renderSites(site.error);
     return;
@@ -103,7 +110,7 @@ $("addLmsBtn").onclick = () => {
     try {
       await clrAddLmsSite(site);
       $("lmsUrl").value = "";
-      renderSites(`Added. Reload any ${site.host} tab that's open.`);
+      renderSites(`Added. Reload any ${site.host} tab that's open.`, true);
     } catch (e) {
       renderSites(e.message || "Couldn't add it.");
     }
