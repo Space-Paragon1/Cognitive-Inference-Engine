@@ -12,6 +12,11 @@ see "Releases" in the README.
 
 ### Added
 
+- **Load test.** `scripts/load_test.py` runs many simulated students against a
+  local engine and reports each request's latency; `docs/load-test.md` has the
+  results for 200 students. `/health` now shows how long the engine's tick
+  rounds take and how many ran late (`ticks`).
+
 - **Text size.** Settings → Notifications (or More on a phone) → Text size:
   Default, Large, Larger or Largest (150%). Every font size is now in rem, so
   the browser's own font size setting counts too, and layouts wrap instead of
@@ -45,6 +50,13 @@ see "Releases" in the README.
   a Test button. Off until the Firebase project is set up (README → Push
   notifications); builds without it never start push. Phones are in the data
   export and the privacy policy, and deleted with the account.
+
+### Changed
+
+- **The engine writes every student's reading in one go.** Each 2-second round
+  of readings is now one database transaction instead of one per student, which
+  takes a round from 72 ms to 42 ms with 200 students. A database on a computer
+  (SQLite) uses write-ahead logging, so reads don't wait for writes.
 
 ## [0.4.0] - 2026-12-14
 

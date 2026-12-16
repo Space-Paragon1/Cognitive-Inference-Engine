@@ -20,6 +20,7 @@ No sign-in. The uptime check (`scripts/uptime_check.py`) reads it every 15 minut
   "version": "0.4.0",
   "estimator": "ml",
   "active_engines": 3,
+  "ticks": { "rounds": 150, "engines": 3, "last_ms": 4.2, "p95_ms": 6.8, "max_ms": 12.1, "late": 0 },
   "commit": "fc71c31",
   "errors_last_hour": { "engine": 0, "apps": 2 }
 }
@@ -29,6 +30,7 @@ No sign-in. The uptime check (`scripts/uptime_check.py`) reads it every 15 minut
 |---|---|
 | `estimator` | `ml` with the bundled model, `v1` with the rule-based estimator |
 | `active_engines` | Students with a live engine in memory |
+| `ticks` | The last 150 rounds of readings (every 2 seconds the engine works out each active student's load, one after another): how many engines the last round had, how long it took (last, 95th percentile, longest), and how many ran past the 2 seconds, which means readings arrive late. `{"rounds": 0}` until the first round |
 | `commit` | The commit Railway deployed (`null` when not on Railway) |
 | `errors_last_hour` | The engine's own failures (requests that ended in a 5xx) and the apps' crash reports, kept in memory for an hour |
 

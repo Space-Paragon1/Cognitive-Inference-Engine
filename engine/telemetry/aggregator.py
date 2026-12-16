@@ -13,7 +13,7 @@ import logging
 import threading
 import time
 from dataclasses import asdict
-from typing import Callable, Optional, Sequence
+from typing import Callable, List, Optional, Sequence
 
 from ..config import config
 from ..inference.context_classifier import CognitiveContext, ContextClassifier
@@ -104,7 +104,12 @@ class TelemetryAggregator:
     # Inference tick (called by the main loop)
     # ------------------------------------------------------------------
 
-    def tick(self) -> LoadEstimate:
+    def tick(self, sink: Optional[List[TimelineEntry]] = None) -> LoadEstimate:
+        """
+        Work out the load now and tell the listeners. The reading is written to
+        the timeline, or added to ``sink`` for the caller to write with the
+        other students' (one transaction a round instead of one each).
+        """
         with self._lock:
             self._processor.session_gap_s = (
                 float(self._settings()["session_gap_minutes"]) * 60.0
@@ -133,25 +138,27 @@ class TelemetryAggregator:
         # Only persist ticks while the user is actually being observed, so an
         # idle account does not write a row every couple of seconds forever.
         if active:
-            self._timeline.append(
-                TimelineEntry(
-                    id=None,
-                    timestamp=time.time(),
-                    source="engine",
-                    event_type="inference_tick",
-                    load_score=estimate.score,
-                    context=context.value,
-                    metadata_json=json.dumps(
-                        {
-                            "intrinsic": estimate.intrinsic,
-                            "extraneous": estimate.extraneous,
-                            "germane": estimate.germane,
-                            "confidence": estimate.confidence,
-                        }
-                    ),
-                    user_id=self._user_id,
-                )
+            entry = TimelineEntry(
+                id=None,
+                timestamp=time.time(),
+                source="engine",
+                event_type="inference_tick",
+                load_score=estimate.score,
+                context=context.value,
+                metadata_json=json.dumps(
+                    {
+                        "intrinsic": estimate.intrinsic,
+                        "extraneous": estimate.extraneous,
+                        "germane": estimate.germane,
+                        "confidence": estimate.confidence,
+                    }
+                ),
+                user_id=self._user_id,
             )
+            if sink is None:
+                self._timeline.append(entry)
+            else:
+                sink.append(entry)
 
         # Notify registered listeners (task queue, focus, Pomodoro)
         for listener in self._listeners:

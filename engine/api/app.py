@@ -300,6 +300,12 @@ def create_app() -> FastAPI:
             "version": VERSION,
             "estimator": estimator,
             "active_engines": len(registry) if registry is not None else 0,
+            # How long the last rounds of ticks took; "late" ones ran past the interval.
+            "ticks": (
+                registry.tick_stats.summary(config.inference_interval_ms / 1000)
+                if registry is not None
+                else {"rounds": 0}
+            ),
             # The commit Railway deployed, so a rolled-back engine is easy to spot.
             "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")[:7] or None,
             # Errors in the last hour, from the engine and from the apps' reports.

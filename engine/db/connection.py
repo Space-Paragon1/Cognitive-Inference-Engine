@@ -27,6 +27,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    event,
     inspect,
     text,
 )
@@ -284,7 +285,20 @@ def get_engine(db_path: Optional[Path] = None) -> Engine:
 
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     _engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True)
+    if url.startswith("sqlite"):
+        event.listen(_engine, "connect", _sqlite_wal)
     return _engine
+
+
+def _sqlite_wal(dbapi_connection, _record) -> None:
+    """
+    Write-ahead logging, so reads don't wait for writes (or writes for reads):
+    with many students at once, every request otherwise queues on one lock.
+    (A hosted engine uses Postgres; this is for engines run on a computer.)
+    """
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.close()
 
 
 def reset_engine() -> None:

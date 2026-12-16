@@ -11,10 +11,12 @@ live in the database, and a focus session that was running is picked up again.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Deque, Dict, List, Optional, Set, Tuple
 
 from .actions.focus_mode import FocusModeController
 from .actions.pomodoro import AdaptivePomodoro
@@ -26,10 +28,12 @@ from .router.pauses import DirectivePauses
 from .router.policy_engine import PolicyEngine
 from .settings import SettingsStore
 from .telemetry.aggregator import TelemetryAggregator
-from .telemetry.timeline import CognitiveTimeline
+from .telemetry.timeline import CognitiveTimeline, TimelineEntry
 
 if TYPE_CHECKING:
     from .push.service import PushService
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -49,6 +53,37 @@ class UserEngine:
     @property
     def is_busy(self) -> bool:
         return self.focus.is_busy or self.pomodoro.is_busy
+
+
+class TickStats:
+    """
+    How long the last rounds of ticks took (every active engine, one after
+    another). A round longer than the tick interval means the engine can't keep
+    up: readings come late. Reported on /health.
+    """
+
+    def __init__(self, keep: int = 150) -> None:
+        self._rounds: Deque[Tuple[float, int]] = deque(maxlen=keep)
+        self._lock = threading.Lock()
+
+    def record(self, seconds: float, engines: int) -> None:
+        with self._lock:
+            self._rounds.append((seconds, engines))
+
+    def summary(self, interval_s: float) -> Dict[str, object]:
+        with self._lock:
+            rounds = list(self._rounds)
+        if not rounds:
+            return {"rounds": 0}
+        ms = sorted(s * 1000 for s, _ in rounds)
+        return {
+            "rounds": len(rounds),
+            "engines": rounds[-1][1],
+            "last_ms": round(rounds[-1][0] * 1000, 1),
+            "p95_ms": round(ms[min(len(ms) - 1, int(len(ms) * 0.95))], 1),
+            "max_ms": round(ms[-1], 1),
+            "late": sum(1 for s, _ in rounds if s > interval_s),
+        }
 
 
 class AccountClosed(LookupError):
@@ -77,6 +112,7 @@ class EngineRegistry:
         self._control_os = control_os_notifications
         self._engines: Dict[int, UserEngine] = {}
         self._closed: Set[int] = set()
+        self.tick_stats = TickStats()
         self._lock = threading.Lock()
 
     def get(self, user_id: int) -> UserEngine:
@@ -139,12 +175,26 @@ class EngineRegistry:
             return list(self._engines.values())
 
     def tick_all(self) -> None:
-        for engine in self.engines():
+        started = time.perf_counter()
+        engines = self.engines()
+        readings: List[TimelineEntry] = []
+        for engine in engines:
             try:
-                engine.aggregator.tick()
+                engine.aggregator.tick(sink=readings)
             except Exception:
                 import traceback
                 traceback.print_exc()
+        # Every student's reading in one transaction: on a hosted database each
+        # transaction is a few network round trips, and a round must fit in the
+        # tick interval. Not for an account deleted during the round (its data
+        # may already be erased).
+        with self._lock:
+            readings = [r for r in readings if r.user_id not in self._closed]
+        try:
+            self._timeline.append_many(readings)
+        except Exception:
+            log.warning("Couldn't store %d readings", len(readings), exc_info=True)
+        self.tick_stats.record(time.perf_counter() - started, len(engines))
 
     def evict_idle(self, now: Optional[float] = None) -> int:
         now = now or time.time()
