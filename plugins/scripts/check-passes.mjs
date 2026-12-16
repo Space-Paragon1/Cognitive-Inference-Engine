@@ -37,6 +37,12 @@ const checks = [
     const u = focusUpdate({ ...engineState, active: false }, { passes: { "a.com": now + 1 } }, now);
     return u.focusActive === false && Object.keys(u.passes).length === 0;
   }],
+  ["a long block is stored in ms, session or not", () => {
+    const u = focusUpdate({ ...engineState, active: false, site_block: { active: true, sites: ["instagram.com"], started_at: s - 60, until: s + 86400 } }, {}, now);
+    return JSON.stringify(u.siteBlock) === JSON.stringify({ sites: ["instagram.com"], startedAt: (s - 60) * 1000, until: (s + 86400) * 1000 });
+  }],
+  ["no long block, or an engine too old to send one: none stored", () =>
+    focusUpdate({ ...engineState, site_block: null }, {}, now).siteBlock === null && focusUpdate(engineState, {}, now).siteBlock === null],
   ["older engine, same session: passes kept", () => {
     const old = { active: true, elapsed_minutes: 10, duration_minutes: 50, block_tabs: true };
     const prev = { focusActive: true, focusStartedAt: now - 600_000 + 5000, passes: { "a.com": now + 1000, "b.com": now - 1 } };

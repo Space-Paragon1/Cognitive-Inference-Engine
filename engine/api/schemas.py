@@ -89,6 +89,20 @@ class FocusPassIn(BaseModel):
     site: str = Field(..., max_length=300, description="The blocked site, e.g. reddit.com")
 
 
+class SiteBlockIn(BaseModel):
+    """Block sites for days or months, focus session or not."""
+
+    sites: List[str] = Field(..., min_length=1, max_length=50, description="e.g. instagram.com")
+    until: float = Field(..., description="When the block ends (epoch s): 1 hour to 366 days away")
+
+
+class SiteBlockOut(BaseModel):
+    active: bool
+    sites: List[str] = Field(default_factory=list)
+    started_at: Optional[float] = Field(None, description="When the block started (epoch s)")
+    until: Optional[float] = Field(None, description="When it ends (epoch s)")
+
+
 class FocusModeStateOut(BaseModel):
     active: bool
     session_id: Optional[str] = Field(
@@ -109,6 +123,9 @@ class FocusModeStateOut(BaseModel):
     passes: Dict[str, float] = Field(
         default_factory=dict,
         description="Passes still running: site -> when the pass ends (epoch s)",
+    )
+    site_block: Optional[SiteBlockOut] = Field(
+        None, description="Sites blocked for days or months, while that lasts (no passes)"
     )
 
 

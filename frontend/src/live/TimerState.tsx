@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import {
+  endSiteBlock as apiEndSiteBlock,
   getFocusState,
   getPomodoro,
   pausePomodoro as apiPausePomodoro,
@@ -15,10 +16,11 @@ import {
   startPomodoro as apiStartPomodoro,
   stopFocus as apiStopFocus,
   stopPomodoro as apiStopPomodoro,
+  setSiteBlock as apiSetSiteBlock,
   takeBreak as apiTakeBreak,
   updateFocus,
 } from "../api/client";
-import type { FocusState, PomodoroState } from "../types";
+import type { FocusState, PomodoroState, SiteBlock } from "../types";
 import type { PomodoroPhase } from "../types/ui";
 import { useToast } from "../components/Toast";
 import { useLiveStore } from "./LiveState";
@@ -73,6 +75,12 @@ interface TimerApi {
   addFocusMinutes: (minutes: number) => Promise<void>;
   /** Turn tab blocking on or off for the running session. */
   setFocusBlocking: (on: boolean) => Promise<void>;
+  /** Sites blocked for days or months, while that lasts; null when none. */
+  siteBlock: SiteBlock | null;
+  /** Block sites until `untilMs`, or change the running block. */
+  setSiteBlock: (sites: string[], untilMs: number) => Promise<void>;
+  /** End the block early. */
+  endSiteBlock: () => Promise<void>;
   onPhaseChange: (fn: (c: PhaseChange) => void) => () => void;
   /** A break now, on the engine: standalone with no Pomodoro running ("Take 5
    * minutes"), in place of a focus phase, or a new length for the current break. */
@@ -244,6 +252,21 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     [focus]
   );
 
+  // A long block rides on the focus state, which the extension polls too.
+  const siteBlock = focus?.site_block?.active && (focus.site_block.until ?? 0) * 1000 > now ? focus.site_block : null;
+  const applyBlock = useCallback(
+    (block: SiteBlock) => {
+      setFocus((f) => (f ? { ...f, site_block: block.active ? block : null } : f));
+      if (!focus) refresh();
+    },
+    [focus, refresh]
+  );
+  const setSiteBlock = useCallback(
+    async (sites: string[], untilMs: number) => applyBlock(await apiSetSiteBlock(sites, Math.round(untilMs / 1000))),
+    [applyBlock]
+  );
+  const endSiteBlock = useCallback(async () => applyBlock(await apiEndSiteBlock()), [applyBlock]);
+
   const onPhaseChange = useCallback((fn: (c: PhaseChange) => void) => {
     listeners.current.add(fn);
     return () => {
@@ -281,10 +304,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       stopFocus,
       addFocusMinutes,
       setFocusBlocking,
+      siteBlock,
+      setSiteBlock,
+      endSiteBlock,
       onPhaseChange,
       takeBreak,
     }),
-    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, onPhaseChange, takeBreak]
+    [pomodoro, focus, pomodoroRemaining, focusRemaining, loadAtStart, confidenceAtStart, paused, focusElapsed, focusTotal, error, startPomodoro, stopPomodoro, pause, resume, skip, startFocus, stopFocus, addFocusMinutes, setFocusBlocking, siteBlock, setSiteBlock, endSiteBlock, onPhaseChange, takeBreak]
   );
   return <TimerContext.Provider value={api}>{children}</TimerContext.Provider>;
 }

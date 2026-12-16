@@ -235,6 +235,18 @@ directive_pauses_table = Table(
     UniqueConstraint("user_id", "action_type", name="uq_directive_pauses_user_type"),
 )
 
+# A long block: sites the student blocked for days or months ("Block sites for
+# longer" on Focus), one per student. The browser extension covers them until
+# `until`, focus session or not.
+site_blocks_table = Table(
+    "site_blocks", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, nullable=False, unique=True),
+    Column("sites_json", Text, nullable=False),
+    Column("started_at", Float, nullable=False),
+    Column("until", Float, nullable=False),
+)
+
 # Focus-mode and Pomodoro sessions, for Today's sessions and so a running focus
 # session (and its passes) survives an engine restart.
 timer_sessions_table = Table(

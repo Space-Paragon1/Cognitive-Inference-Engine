@@ -10,8 +10,8 @@ type Props = TextFieldProps & {
   required?: boolean;
   autoFocus?: boolean;
   inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
-  min?: number;
-  max?: number;
+  min?: number | string;
+  max?: number | string;
   /** 0–4 bars under a new-password field (create and reset only). */
   strength?: number;
   onBlur?: () => void;

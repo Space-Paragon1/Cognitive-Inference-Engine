@@ -2,5 +2,6 @@ export { Timer, SessionDots, LengthScale, BreathingDisc, WhyLine, PHASE_LABEL, i
 export { MiniPlayer } from "./MiniPlayer";
 export { PomodoroCard } from "./PomodoroCard";
 export { FocusModeCard } from "./FocusModeCard";
+export { SiteBlockCard } from "./SiteBlockCard";
 export { BreakScreen } from "./BreakScreen";
 export { TodaySessions } from "./TodaySessions";

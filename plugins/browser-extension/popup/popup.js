@@ -128,7 +128,8 @@ function buildLive() {
         </div>`
       ).join("")}
     </div>
-    <div class="stack" id="focusArea"></div>`;
+    <div class="stack" id="focusArea"></div>
+    <p class="caption" id="siteBlock" hidden></p>`;
   updateLive();
 }
 
@@ -181,6 +182,22 @@ function updateLive() {
   }
 
   if (!busy) updateFocusArea(false);
+  updateSiteBlock();
+}
+
+/** "instagram.com blocked until 16 March": a long block, set in the app. */
+function updateSiteBlock() {
+  const line = $("siteBlock");
+  const b = snapshot.focus && snapshot.focus.site_block;
+  if (!b || !b.active || !(b.until * 1000 > Date.now())) {
+    line.hidden = true;
+    return;
+  }
+  const sites = b.sites.length <= 2 ? b.sites.join(" and ") : `${b.sites.length} sites`;
+  const d = new Date(b.until * 1000);
+  const until = `${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "long" })}`;
+  line.textContent = `${sites} blocked until ${until}`;
+  line.hidden = false;
 }
 
 function updateFocusArea(takeFocus) {

@@ -32,6 +32,7 @@ from ..db.push_tokens import PushTokenStore
 from ..db.reflection_feedback import ReflectionFeedbackStore
 from ..db.sessions import TimerSessionStore
 from ..db.sign_ins import SignInsDB
+from ..db.site_blocks import SiteBlockStore
 from ..db.tasks import TaskStore
 from ..db.users import UsersDB
 from ..inference.ml_estimator import _MODEL_PATH, load_bundled_model
@@ -166,6 +167,7 @@ async def lifespan(app: FastAPI):
     app.state.feedback_store = FeedbackStore(engine)
     app.state.check_in_store = CheckInStore(engine)
     app.state.reflection_feedback_store = ReflectionFeedbackStore(engine)
+    app.state.site_block_store = SiteBlockStore(engine)
     app.state.push = PushService(PushTokenStore(engine), _fcm_client())
     app.state.rate_limiters = default_limiters()
     app.state.outbox = outbox_from_env()

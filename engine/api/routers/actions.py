@@ -4,7 +4,8 @@
 Everything here acts on the caller's own engine. Focus-mode endpoints also
 accept device tokens, because the browser extension polls focus state to
 block tabs, its popup can start/stop a session, and its blocked-tab page
-takes passes.
+takes passes. A long site block is read with a device token too, but only the
+signed-in student can start, change or end one: the blocked page can't.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ from ...api.schemas import (
     FocusModeStateOut,
     FocusPassIn,
     PomodoroStateOut,
+    SiteBlockIn,
+    SiteBlockOut,
     TaskIn,
     TaskOut,
     TaskPatch,
@@ -41,6 +44,7 @@ from ...api.schemas import (
 )
 from ...auth.service import Principal, get_current_user, get_principal
 from ...config import config
+from ...db.site_blocks import SiteBlock
 from ...db.users import UserRecord
 from ...router.pauses import KNOWN_ACTIONS, paused_directive
 from ...router.scheduler import Difficulty, Task
@@ -66,6 +70,15 @@ def _focus_out(state: FocusState, request: Request, engine: UserEngine) -> Focus
         passes_used=state.passes_used,
         passes_left=state.passes_left,
         passes=state.active_passes() if state.active else {},
+        site_block=_block_out(request.app.state.site_block_store.get(engine.user_id)),
+    )
+
+
+def _block_out(block: Optional[SiteBlock]) -> Optional[SiteBlockOut]:
+    if block is None:
+        return None
+    return SiteBlockOut(
+        active=True, sites=block.sites, started_at=block.started_at, until=block.until
     )
 
 
@@ -221,6 +234,38 @@ def take_pass(
 def end_pass(site: str, request: Request, engine: UserEngine = Depends(principal_engine)):
     """End a pass early ("Back to work now"). It still counts as used."""
     return _focus_out(engine.focus.end_pass(_site(site)), request, engine)
+
+
+# ── Long site blocks ────────────────────────────────────────────────────────
+
+MIN_BLOCK_S = 60 * 60
+MAX_BLOCK_S = 366 * 24 * 60 * 60
+_NO_BLOCK = SiteBlockOut(active=False)
+
+
+@router.get("/site-block", response_model=SiteBlockOut)
+def get_site_block(request: Request, engine: UserEngine = Depends(principal_engine)):
+    """The sites blocked for days or months, and until when."""
+    return _block_out(request.app.state.site_block_store.get(engine.user_id)) or _NO_BLOCK
+
+
+@router.put("/site-block", response_model=SiteBlockOut)
+def set_site_block(body: SiteBlockIn, request: Request, engine: UserEngine = Depends(user_engine)):
+    """Block sites until a time 1 hour to 366 days away, or change the running
+    block (it keeps its start). Signed-in student only."""
+    now = time.time()
+    if not now + MIN_BLOCK_S - 60 <= body.until <= now + MAX_BLOCK_S:
+        raise HTTPException(status_code=422, detail="A block lasts 1 hour to 366 days.")
+    sites = list(dict.fromkeys(_site(s) for s in body.sites))
+    block = request.app.state.site_block_store.set(engine.user_id, sites, body.until, now)
+    return _block_out(block)
+
+
+@router.delete("/site-block", response_model=SiteBlockOut)
+def end_site_block(request: Request, engine: UserEngine = Depends(user_engine)):
+    """End the block early. Signed-in student only."""
+    request.app.state.site_block_store.end(engine.user_id)
+    return _NO_BLOCK
 
 
 # ── Timer sessions ──────────────────────────────────────────────────────────

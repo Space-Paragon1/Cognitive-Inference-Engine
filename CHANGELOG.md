@@ -12,6 +12,12 @@ see "Releases" in the README.
 
 ### Added
 
+- **Block sites for days or months.** Focus → Block sites for longer: pick sites
+  from your list and how long (1 day to a year). The browser extension (0.6.0)
+  keeps them blocked until then, focus session or not, with no 5-minute passes,
+  and even while CLR can't be reached. It can be changed or ended early only in
+  the app. The blocked page says until when, and the extension's popup shows it.
+
 - **Load test.** `scripts/load_test.py` runs many simulated students against a
   local engine and reports each request's latency; `docs/load-test.md` has the
   results for 200 students. `/health` now shows how long the engine's tick

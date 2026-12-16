@@ -304,7 +304,8 @@ Paired devices can use all of these with their device token: the browser extensi
   "blocked_sites": ["youtube.com", "reddit.com", "x.com"],
   "passes_used": 1,
   "passes_left": 2,
-  "passes": {"reddit.com": 1733494200.0}
+  "passes": {"reddit.com": 1733494200.0},
+  "site_block": null
 }
 ```
 
@@ -313,6 +314,22 @@ Paired devices can use all of these with their device token: the browser extensi
 `blocked_sites` is the student's list from [Settings](#settings), sent with every focus state so the browser extension (with its device token) knows what to block. It blocks a page when its host is on the list or under one (`reddit.com` covers `old.reddit.com`), and never the CLR app or engine.
 
 Sessions are saved, so one that is running carries on, with its passes, after the engine restarts. One whose time ran out meanwhile is recorded as ending at its planned end.
+
+### Long site blocks
+
+Sites blocked for days or months, focus session or not ("Block sites for longer" on Focus). The browser extension covers them until the block ends, with no passes, and keeps covering them while the engine can't be reached. One block per student.
+
+| Endpoint | Method | Body | Description |
+|---|---|---|---|
+| `/actions/site-block` | GET | — | The block, or `{"active": false, …}`. Device tokens too |
+| `/actions/site-block` | PUT | `{"sites": ["instagram.com"], "until": 1797292800}` | Start a block, or change the running one (it keeps its `started_at`). `until` is 1 hour to 366 days away; 1 to 50 sites, each reduced to its host as in Settings. 422 otherwise. Signed-in student only |
+| `/actions/site-block` | DELETE | — | End it early. Signed-in student only, so it can't be ended from a blocked page |
+
+```json
+{ "active": true, "sites": ["instagram.com"], "started_at": 1797033600.0, "until": 1797292800.0 }
+```
+
+The focus state carries the same object as `site_block` while a block lasts (`null` otherwise), so the extension learns of it from the focus state it already polls.
 
 ### Task Queue
 

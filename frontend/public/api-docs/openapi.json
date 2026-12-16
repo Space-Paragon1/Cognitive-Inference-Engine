@@ -948,6 +948,17 @@
             "description": "The session's id; the same while it is extended or changed",
             "title": "Session Id"
           },
+          "site_block": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteBlockOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sites blocked for days or months, while that lasts (no passes)"
+          },
           "started_at": {
             "anyOf": [
               {
@@ -1658,6 +1669,76 @@
           "sign_ins"
         ],
         "title": "SignInsOut",
+        "type": "object"
+      },
+      "SiteBlockIn": {
+        "description": "Block sites for days or months, focus session or not.",
+        "properties": {
+          "sites": {
+            "description": "e.g. instagram.com",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Sites",
+            "type": "array"
+          },
+          "until": {
+            "description": "When the block ends (epoch s): 1 hour to 366 days away",
+            "title": "Until",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sites",
+          "until"
+        ],
+        "title": "SiteBlockIn",
+        "type": "object"
+      },
+      "SiteBlockOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the block started (epoch s)",
+            "title": "Started At"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it ends (epoch s)",
+            "title": "Until"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "SiteBlockOut",
         "type": "object"
       },
       "TaskIn": {
@@ -3008,6 +3089,103 @@
           }
         ],
         "summary": "List Sessions",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/actions/site-block": {
+      "delete": {
+        "description": "End the block early. Signed-in student only.",
+        "operationId": "end_site_block_actions_site_block_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteBlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Site Block",
+        "tags": [
+          "actions"
+        ]
+      },
+      "get": {
+        "description": "The sites blocked for days or months, and until when.",
+        "operationId": "get_site_block_actions_site_block_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteBlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Site Block",
+        "tags": [
+          "actions"
+        ]
+      },
+      "put": {
+        "description": "Block sites until a time 1 hour to 366 days away, or change the running\nblock (it keeps its start). Signed-in student only.",
+        "operationId": "set_site_block_actions_site_block_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteBlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteBlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Site Block",
         "tags": [
           "actions"
         ]

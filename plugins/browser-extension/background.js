@@ -113,6 +113,8 @@ function requeue(batch) {
 //   focusActive, blockTabs, focusDuration (min), focusStartedAt (ms)
 //   blockedSites: the student's list ("reddit.com"), null from an engine too old to send it
 //   passes { site: untilMs } and passesUsed: the 5-minute passes, 3 per session.
+//   siteBlock { sites, startedAt, until (ms) }: sites blocked for days or months, session or
+//   not, with no passes. Kept while the engine can't be reached, so the block holds.
 // The engine counts passes per session (focusSessionId), so every browser and
 // the app agree; an older engine without session ids gets the local count.
 
@@ -127,6 +129,13 @@ function focusUpdate(state, prev, now) {
     focusDuration: state.duration_minutes,
     blockedSites: Array.isArray(state.blocked_sites) ? state.blocked_sites : null,
     focusSessionId: state.session_id || null,
+    siteBlock: state.site_block && state.site_block.active && Array.isArray(state.site_block.sites)
+      ? {
+          sites: state.site_block.sites,
+          startedAt: state.site_block.started_at ? state.site_block.started_at * 1000 : null,
+          until: state.site_block.until * 1000,
+        }
+      : null,
   };
   if (!state.active) {
     update.passes = {};
@@ -163,7 +172,10 @@ async function checkFocusMode() {
   try {
     const res = await clrFetch("/actions/focus");
     if (!res || !res.ok) {
-      await chrome.storage.local.set({ focusActive: false, passes: {} });
+      const update = { focusActive: false, passes: {} };
+      // Not paired, or signed out: the block goes. An engine error leaves it in place.
+      if (!res || res.status === 401 || res.status === 403) update.siteBlock = null;
+      await chrome.storage.local.set(update);
       return;
     }
     await storeFocus(await res.json());

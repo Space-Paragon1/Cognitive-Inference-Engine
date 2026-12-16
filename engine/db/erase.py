@@ -22,6 +22,7 @@ from .connection import (
     push_tokens_table,
     reflection_feedback_table,
     sign_ins_table,
+    site_blocks_table,
     tasks_table,
     timeline_table,
     timer_sessions_table,
@@ -45,6 +46,7 @@ USER_TABLES = (
     check_ins_table,
     push_tokens_table,
     reflection_feedback_table,
+    site_blocks_table,
 )
 
 

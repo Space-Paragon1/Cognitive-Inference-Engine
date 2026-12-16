@@ -35,7 +35,7 @@ export function PrivacyPolicy() {
         <p>For each phone, computer or browser you sign in on, CLR keeps a name like "Chrome on macOS", when you signed in there and when that sign-in was last used, so Settings can list them and you can sign out of any. Not your IP address or your browser's full details.</p>
 
         <h3>What you add</h3>
-        <p>Your tasks (title, difficulty, time estimate, tags, due date and link if they have one, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, and the CLR actions you paused.</p>
+        <p>Your tasks (title, difficulty, time estimate, tags, due date and link if they have one, and when you added and finished them), your settings (timer lengths, load thresholds, notifications and blocked sites), your focus and Pomodoro sessions, the sites you blocked for days or months and until when, and the CLR actions you paused.</p>
 
         <h3>Activity from the sources you connect</h3>
         <p>CLR only gets activity from the extensions and apps you pair with your account. Each sends a little about what you're doing. CLR keeps less than it's sent.</p>

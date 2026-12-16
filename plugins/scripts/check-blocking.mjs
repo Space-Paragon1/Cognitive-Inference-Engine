@@ -20,8 +20,9 @@ const code = [
   grab(/const DEFAULT_DASHBOARD = "[^"]+";/, "DEFAULT_DASHBOARD"),
   grab(/const DEFAULT_ENGINE = "[^"]+";/, "DEFAULT_ENGINE"),
   grab(/const STARTER_SITES = \[[^\]]*\];/, "STARTER_SITES"),
+  grab(/function entryIn\(list\) \{[\s\S]*?\n\}/, "entryIn()"),
   grab(/function blockedEntry\(\) \{[\s\S]*?\n\}/, "blockedEntry()"),
-  "blockedEntry();",
+  grab(/function longBlockEntry\(now\) \{[\s\S]*?\n\}/, "longBlockEntry()"),
 ].join("\n");
 
 const app = "https://pretty-grace-production-e75e9439.up.railway.app";
@@ -45,7 +46,7 @@ const cases = [
 let failed = 0;
 for (const [page, list, want] of cases) {
   const { protocol, hostname } = new URL(page);
-  const got = vm.runInNewContext(code, {
+  const got = vm.runInNewContext(`${code}\nblockedEntry();`, {
     URL,
     location: { protocol, hostname },
     store: { blockedSites: list, dashboardUrl: app },
@@ -55,5 +56,31 @@ for (const [page, list, want] of cases) {
     console.error(`✗ ${page} with ${JSON.stringify(list)}: blocked by ${got}, expected ${want}`);
   }
 }
+
+// A long block (days or months): its own sites while it lasts, focus session or not.
+const now = 1_800_000_000_000;
+const block = { sites: ["instagram.com"], startedAt: now - 1e9, until: now + 1e9 };
+// [page, the block, the entry that blocks it]
+const longCases = [
+  ["https://www.instagram.com/explore", block, "instagram.com"],
+  ["https://www.youtube.com/", block, null],                        // not in the block
+  ["https://www.instagram.com/", { ...block, until: now - 1 }, null], // over
+  ["https://www.instagram.com/", null, null],
+  ["https://www.instagram.com/", { until: now + 1 }, null],         // no sites
+  [`${app}/#/focus`, { ...block, sites: ["up.railway.app"] }, null],
+];
+for (const [page, siteBlock, want] of longCases) {
+  const { protocol, hostname } = new URL(page);
+  const got = vm.runInNewContext(`${code}\nlongBlockEntry(now);`, {
+    URL,
+    now,
+    location: { protocol, hostname },
+    store: { siteBlock, focusActive: false, dashboardUrl: app },
+  });
+  if (got !== want) {
+    failed++;
+    console.error(`✗ long block: ${page} with ${JSON.stringify(siteBlock)}: blocked by ${got}, expected ${want}`);
+  }
+}
 if (failed) process.exit(1);
-console.log(`Focus mode blocks the right pages (${cases.length} cases)`);
+console.log(`Focus mode and long blocks cover the right pages (${cases.length + longCases.length} cases)`);

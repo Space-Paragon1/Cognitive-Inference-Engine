@@ -20,6 +20,7 @@ import type {
   PomodoroState,
   SessionSummary,
   Settings,
+  SiteBlock,
   Task,
   TimelineEntry,
   TimerSession,
@@ -242,7 +243,11 @@ function pomodoroState(): PomodoroState {
   };
 }
 
-const withSites = (f: FocusState): FocusState => ({ ...f, blocked_sites: [...settings.blocked_sites] });
+// A long block (days or months), kept for the tab like the engine keeps it.
+let siteBlock: SiteBlock | null = null;
+const activeBlock = (): SiteBlock | null => (siteBlock && (siteBlock.until ?? 0) > now() ? siteBlock : null);
+const NO_BLOCK: SiteBlock = { active: false, sites: [], started_at: null, until: null };
+const withSites = (f: FocusState): FocusState => ({ ...f, blocked_sites: [...settings.blocked_sites], site_block: activeBlock() });
 
 function focusState(): FocusState {
   if (focus.active) {
@@ -520,6 +525,19 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     case "GET /actions/focus":
       return json(withSites(focusState()));
+    case "GET /actions/site-block":
+      return json(activeBlock() ?? NO_BLOCK);
+    case "PUT /actions/site-block": {
+      const until = Number(body.until);
+      if (!(until >= now() + 3540 && until <= now() + 366 * 86400)) return json({ detail: "A block lasts 1 hour to 366 days." }, 422);
+      const sites = [...new Set(((body.sites ?? []) as string[]).map((s) => normalizeSite(String(s))))];
+      if (!sites.length || sites.some((s) => !s)) return json({ detail: "Not a website" }, 422);
+      siteBlock = { active: true, sites: sites as string[], started_at: activeBlock()?.started_at ?? now(), until };
+      return json(siteBlock);
+    }
+    case "DELETE /actions/site-block":
+      siteBlock = null;
+      return json(NO_BLOCK);
     case "POST /actions/focus/start":
       if (focus.active) endRun(focusRun);
       focusStart = now();

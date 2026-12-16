@@ -1,7 +1,7 @@
 import { useGaugeState, useLive } from "../../live/LiveState";
 import { usePrefs } from "../../live/PrefsState";
 import { useTimer } from "../../live/TimerState";
-import { BreakScreen, FocusModeCard, PomodoroCard, TodaySessions, isBreak } from "../../components/ControlPanel";
+import { BreakScreen, FocusModeCard, PomodoroCard, SiteBlockCard, TodaySessions, isBreak } from "../../components/ControlPanel";
 import { Card } from "../../components/Card";
 import { ContextPill } from "../../components/ContextPill";
 import { Banner } from "../../components/Banner";
@@ -47,11 +47,13 @@ export function FocusScreen() {
                 </div>
               </Card>
               <FocusModeCard />
+              <SiteBlockCard />
             </>
           ) : (
             <>
               <PomodoroCard />
               <FocusModeCard />
+              <SiteBlockCard />
             </>
           )}
           <TodaySessions />
@@ -63,6 +65,7 @@ export function FocusScreen() {
           </Cell>
           <Cell span={6} tablet={8}>
             <FocusModeCard />
+              <SiteBlockCard />
             <TodaySessions />
           </Cell>
         </Grid>

@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { sampleAnswer, sampleTaskQueue } from "../sample/sampleData";
 import { isSampleMode } from "../sample/sampleMode";
-import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse, WeekReflection } from "../types";
+import type { ActiveActions, AuthUser, Baseline, CheckIn, CognitiveState, DailyStats, Device, FocusPatch, FocusState, HourlyStats, PairingCode, PomodoroState, ResetLink, SessionSummary, Settings, SettingsResponse, SiteBlock, Task, TaskPatch, TaskQueue, TimelineEntry, TimerSession, TokenResponse, WeekReflection } from "../types";
 
 // VITE_API_URL is set to the Railway backend URL in production.
 // In dev: empty → requests go through Vite's proxy at /api (strips the prefix).
@@ -536,6 +536,23 @@ export const startFocus = (durationMinutes = 25, blockTabs = true) =>
 export const stopFocus = () => post<FocusState>("/actions/focus/stop");
 /** Add time to the running focus session, or switch its tab blocking; it keeps its id and passes. */
 export const updateFocus = (patch: FocusPatch) => patch_<FocusState>("/actions/focus", patch);
+
+/** Block sites until `until` (epoch s, 1 hour to 366 days away), or change the running block. */
+export async function setSiteBlock(sites: string[], until: number): Promise<SiteBlock> {
+  const res = await authFetch(`${BASE}/actions/site-block`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sites, until }),
+  });
+  if (!res.ok) throw httpError(res);
+  return res.json() as Promise<SiteBlock>;
+}
+/** End the block early. */
+export async function endSiteBlock(): Promise<SiteBlock> {
+  const res = await authFetch(`${BASE}/actions/site-block`, { method: "DELETE" });
+  if (!res.ok) throw httpError(res);
+  return res.json() as Promise<SiteBlock>;
+}
 
 /** Focus-mode sessions and Pomodoro runs started at or after ``since`` (epoch s), newest first. */
 export const getTimerSessions = (since?: number) =>

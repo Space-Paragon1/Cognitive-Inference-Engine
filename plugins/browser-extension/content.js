@@ -68,7 +68,7 @@ function syncAppTheme(dashboardUrl) {
 // them in chrome.storage); Esc does nothing.
 
 const MAX_PASSES = 3;
-const STATE_KEYS = ["focusActive", "blockTabs", "blockedSites", "focusDuration", "focusStartedAt", "passes", "passesUsed", "dashboardUrl", "engineUrl", "appTheme"];
+const STATE_KEYS = ["siteBlock", "focusActive", "blockTabs", "blockedSites", "focusDuration", "focusStartedAt", "passes", "passesUsed", "dashboardUrl", "engineUrl", "appTheme"];
 // Only the sites on the student's list are blocked (edited in the app's Settings and
 // sent by the engine with the focus state). This is the engine's starter list, for an
 // engine too old to send one (engine/settings.py, DEFAULT_BLOCKED_SITES).
@@ -126,9 +126,9 @@ function themeFor() {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
-/** The entry on the student's list that covers this page: the host itself or a domain
- *  above it ("reddit.com" covers old.reddit.com). Null if the page stays open. */
-function blockedEntry() {
+/** The entry in `list` that covers this page: the host itself or a domain above it
+ *  ("reddit.com" covers old.reddit.com). Null if the page stays open. */
+function entryIn(list) {
   if (!/^https?:$/.test(location.protocol)) return null;
   const host = location.hostname.toLowerCase().replace(/\.+$/, "");
   // The CLR app and the engine always stay open, whatever is on the list.
@@ -137,8 +137,19 @@ function blockedEntry() {
       if (url && new URL(url).hostname === host) return null;
     } catch (_) {}
   }
-  const list = Array.isArray(store.blockedSites) ? store.blockedSites : STARTER_SITES;
   return list.find((d) => typeof d === "string" && d && (host === d || host.endsWith("." + d))) || null;
+}
+
+/** The entry on the student's list that covers this page during focus mode. */
+function blockedEntry() {
+  return entryIn(Array.isArray(store.blockedSites) ? store.blockedSites : STARTER_SITES);
+}
+
+/** The long block's entry that covers this page, while the block lasts. */
+function longBlockEntry(now) {
+  const b = store.siteBlock;
+  if (!b || !Array.isArray(b.sites) || !(b.until > now)) return null;
+  return entryIn(b.sites);
 }
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -151,7 +162,7 @@ function mount(kind) {
   unmount();
   const host = document.createElement("clr-focus-guard");
   host.style.cssText = "all: initial !important; position: fixed !important; z-index: 2147483647 !important; " +
-    (kind === "overlay" ? "inset: 0 !important;" : "top: 0 !important; left: 0 !important; right: 0 !important; height: 40px !important;");
+    (kind !== "pass" ? "inset: 0 !important;" : "top: 0 !important; left: 0 !important; right: 0 !important; height: 40px !important;");
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = CLR_TOKENS_CSS + OVERLAY_CSS;
@@ -167,7 +178,7 @@ function mount(kind) {
 function unmount() {
   if (!guard) return;
   guard.host.remove();
-  if (guard.kind === "overlay") {
+  if (guard.kind !== "pass") {
     document.removeEventListener("play", pauseMedia, true);
     if (document.body && !savedInert) document.body.inert = false;
   }
@@ -268,6 +279,77 @@ function updateOverlay() {
   $("passes").textContent = `Used ${used} of ${MAX_PASSES} passes this session`;
 }
 
+// ── Long block: sites blocked for days or months (no passes, no end button) ──
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "16 March", with the year when it isn't this year's (as the app says it). */
+function dateOf(ms) {
+  const d = new Date(ms);
+  const year = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : "";
+  return `${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "long" })}${year}`;
+}
+
+/** "89 days to go", "5 hours to go", "20 minutes to go". */
+function leftWords(ms) {
+  if (ms >= DAY_MS) {
+    const n = Math.ceil(ms / DAY_MS);
+    return `${n} day${n === 1 ? "" : "s"} to go`;
+  }
+  if (ms >= 60 * 60 * 1000) {
+    const n = Math.ceil(ms / (60 * 60 * 1000));
+    return `${n} hour${n === 1 ? "" : "s"} to go`;
+  }
+  return `${minutesWord(Math.max(1, Math.ceil(ms / 60000)))} to go`;
+}
+
+function showLongBlock() {
+  const fresh = !guard || guard.kind !== "block";
+  const g = mount("block");
+  if (fresh) {
+    g.theme.innerHTML = `
+      <div class="cover" role="dialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
+        <div class="card">
+          <span class="art">${clrIcon("shield-check", 28)}</span>
+          <p class="eyebrow" id="site"></p>
+          <h1 class="title" id="t"></h1>
+          <p class="line" id="d"></p>
+          <div class="meter">
+            <div class="progress" id="bar" role="progressbar" aria-label="Site block" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+            <div class="ticks"><span id="from"></span><span id="to"></span></div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary lg block" id="back">${clrIcon("arrow-left", 18)}Back to work</button>
+          </div>
+          <p class="caption">You chose this. To end it early, open CLR → Focus.</p>
+        </div>
+      </div>`;
+    g.root.getElementById("back").addEventListener("click", () => chrome.runtime.sendMessage({ type: "CLR_BACK_TO_WORK" }));
+    for (const type of ["keydown", "keyup", "keypress"]) g.host.addEventListener(type, (e) => trapKeys(g.root, e));
+    savedInert = !!(document.body && document.body.inert);
+    if (document.body) document.body.inert = true;
+    pauseMedia();
+    document.addEventListener("play", pauseMedia, true);
+    // Re-checked every half minute, so the page opens when the block ends.
+    ticker = setInterval(evaluate, 30000);
+    g.root.getElementById("back").focus();
+  }
+  const $ = (id) => g.root.getElementById(id);
+  const b = store.siteBlock;
+  const now = Date.now();
+  const start = Math.min(b.startedAt || now, now);
+  const done = b.until > start ? Math.min(1, (now - start) / (b.until - start)) : 0;
+  $("site").textContent = `${site} is blocked`;
+  $("t").textContent = `Blocked until ${dateOf(b.until)}`;
+  $("d").textContent = `You chose to keep this site away for a while. ${leftWords(b.until - now)}.`;
+  const bar = $("bar");
+  bar.setAttribute("aria-valuenow", String(Math.round(done * 100)));
+  bar.setAttribute("aria-valuetext", leftWords(b.until - now));
+  bar.firstElementChild.style.width = `${(done * 100).toFixed(1)}%`;
+  $("from").textContent = b.startedAt ? dateOf(b.startedAt) : "";
+  $("to").textContent = dateOf(b.until);
+}
+
 function showPassBar(until) {
   const fresh = !guard || guard.kind !== "pass";
   const g = mount("pass");
@@ -288,6 +370,14 @@ function showPassBar(until) {
 }
 
 function evaluate() {
+  // A long block comes first: it has no passes.
+  const long = longBlockEntry(Date.now());
+  if (long) {
+    entry = long;
+    showLongBlock();
+    guard.theme.setAttribute("data-theme", themeFor());
+    return;
+  }
   entry = store.focusActive && store.blockTabs ? blockedEntry() : null;
   if (!entry) return unmount();
   const until = (store.passes || {})[entry] || 0;

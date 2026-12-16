@@ -32,6 +32,7 @@ from .connection import (
     push_tokens_table,
     reflection_feedback_table,
     sign_ins_table,
+    site_blocks_table,
     tasks_table,
     timeline_table,
     timer_sessions_table,
@@ -103,6 +104,7 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
         reflections = _mine(
             conn, reflection_feedback_table, uid, reflection_feedback_table.c.created_at
         )
+        blocks = _mine(conn, site_blocks_table, uid, site_blocks_table.c.started_at)
         counted = conn.execute(
             select(func.count()).select_from(timeline_table)
             .where(timeline_table.c.user_id == uid)
@@ -158,6 +160,15 @@ def export_head(engine: Engine, user: UserRecord, now: float) -> dict:
         ],
         "directive_pauses": [
             {"action_type": p["action_type"], "until": p["until"]} for p in pauses
+        ],
+        # Sites blocked for days or months (an ended block isn't kept).
+        "site_blocks": [
+            {
+                "sites": _json(b["sites_json"], []),
+                "started_at": b["started_at"],
+                "until": b["until"],
+            }
+            for b in blocks
         ],
         "devices": [
             {

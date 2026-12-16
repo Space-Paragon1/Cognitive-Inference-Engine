@@ -77,6 +77,17 @@ export interface FocusState {
   passes_left?: number;
   /** Passes still running: site -> when the pass ends (epoch s). */
   passes?: Record<string, number>;
+  /** Sites blocked for days or months, while that lasts (older engines leave it out). */
+  site_block?: SiteBlock | null;
+}
+
+/** A long block: sites kept away for days or months, focus session or not. */
+export interface SiteBlock {
+  active: boolean;
+  sites: string[];
+  /** When it started and ends (epoch s). */
+  started_at: number | null;
+  until: number | null;
 }
 
 /** A change to the running focus session. */
