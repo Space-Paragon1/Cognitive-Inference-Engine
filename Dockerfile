@@ -1,4 +1,6 @@
-FROM python:3.13-slim
+# Docker Hub's official image through Google's mirror (mirror.gcr.io), so a
+# Docker Hub outage or rate limit doesn't stop CI or a Railway deploy.
+FROM mirror.gcr.io/library/python:3.13-slim
 
 WORKDIR /app
 

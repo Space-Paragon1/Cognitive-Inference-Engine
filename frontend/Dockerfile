@@ -2,7 +2,9 @@
 # Railway builds this with the service's Root Directory set to /frontend
 # (settings in the README's Deployment section).
 
-FROM node:26-alpine AS build
+# Docker Hub's official image through Google's mirror (mirror.gcr.io), so a
+# Docker Hub outage or rate limit doesn't stop CI or a Railway deploy.
+FROM mirror.gcr.io/library/node:26-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -19,7 +21,7 @@ RUN npm run build
 RUN node scripts/csp.mjs dist/index.html > csp.caddy
 
 
-FROM caddy:2-alpine
+FROM mirror.gcr.io/library/caddy:2-alpine
 
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/csp.caddy /etc/caddy/csp.caddy
