@@ -569,13 +569,15 @@ export function SourceList({ descriptions }: { descriptions?: Partial<Record<Sou
           state={pairing.stateFor(kind)}
           code={pairing.waiting?.kind === kind ? pairing.waiting.code : undefined}
           codeExpiresIn={pairing.waiting?.kind === kind ? pairing.codeExpiresIn : undefined}
-          recommended={recommended && pairing.stateFor(kind) !== "connected"}
+          recommended={recommended && pairing.stateFor(kind) !== "connected" && !pairing.countFor(kind)}
           optional={optional}
           connecting={pairing.connecting === kind}
           checking={!pairing.devices && !pairing.devicesError}
           lastSeen={pairing.lastSeen(kind)}
           sending={!!pairing.sending[kind]}
           onConnect={() => connect(kind)}
+          count={pairing.countFor(kind)}
+          onAddAnother={() => connect(kind)}
           onCancel={pairing.cancel}
           onDisconnect={() => pairing.disconnect(kind)}
         />

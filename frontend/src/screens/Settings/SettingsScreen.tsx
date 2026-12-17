@@ -155,12 +155,16 @@ function DesktopSettings({ sub, banner }: { sub: string | null; banner: ReactNod
     if (focus) el.focus({ preventScroll: true });
   }, []);
 
-  // Open on the section in the link (#/settings/sources).
+  // Open on the section in the link (#/settings/sources), once the settings have
+  // loaded: before that the sections above it are placeholders of another height.
+  const arrived = useRef(false);
   useEffect(() => {
+    if (arrived.current || !ready) return;
+    arrived.current = true;
     if (isSection(sub)) window.setTimeout(() => scrollTo(sub, false), 50);
     // Only on arrival: later section picks update the link themselves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   // Mark the section in view.
   useEffect(() => {

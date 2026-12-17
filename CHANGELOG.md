@@ -17,6 +17,10 @@ see "Releases" in the README.
   keeps them blocked until then, focus session or not, with no 5-minute passes,
   and even while CLR can't be reached. It can be changed or ended early only in
   the app. The blocked page says until when, and the extension's popup shows it.
+- **Add another browser.** Connected sources gets a pairing code for one more
+  browser (or computer, or VS Code) while one is already connected, and says how
+  many are. The browser extension (0.6.1) and LMS connector (0.3.1) have a
+  **Get a code in the CLR app** button that opens that page.
 
 - **Load test.** `scripts/load_test.py` runs many simulated students against a
   local engine and reports each request's latency; `docs/load-test.md` has the
@@ -63,6 +67,11 @@ see "Releases" in the README.
   of readings is now one database transaction instead of one per student, which
   takes a round from 72 ms to 42 ms with 200 students. A database on a computer
   (SQLite) uses write-ahead logging, so reads don't wait for writes.
+
+### Fixed
+
+- **Disconnect** on a source with several browsers or computers paired removed
+  all of them without saying so. It now reads **Disconnect all**.
 
 ## [0.4.0] - 2026-12-14
 

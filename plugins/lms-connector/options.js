@@ -23,6 +23,13 @@ async function render(message = "") {
     $("connected").classList.add("hidden");
     $("connect").classList.remove("hidden");
     $("engineUrl").value = cfg.engineUrl;
+    try {
+      const u = new URL(cfg.dashboardUrl);
+      u.hash = "/settings/sources";
+      $("getCode").href = u.href;
+    } catch (_) {
+      $("getCode").removeAttribute("href");
+    }
     if (cfg.authError && !message) {
       $("error").textContent = "This connector was disconnected. Pair it again.";
     }

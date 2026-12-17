@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy } from "lucide-react";
-import type { SourceCardProps } from "../../types/ui";
+import { ArrowRight, Check, Copy, Plus } from "lucide-react";
+import type { SourceCardProps, SourceKind } from "../../types/ui";
 import { SOURCES } from "../../lib/domain";
 import { mmss } from "../../lib/format";
 import { Button } from "../Button";
@@ -18,6 +18,18 @@ type Props = SourceCardProps & {
   /** The paired list hasn't arrived yet: say so rather than offer Connect for a
       source that may already be connected. */
   checking?: boolean;
+  /** How many of this kind are paired (a student can pair several browsers). */
+  count?: number;
+  /** Get a code for one more of this kind while some are already connected. */
+  onAddAnother?: () => void;
+};
+
+/** One more of each kind: every browser and every computer pairs with its own code. */
+const ANOTHER: Record<SourceKind, { add: string; many: (n: number) => string }> = {
+  browser: { add: "Add another browser", many: (n) => `${n} browsers` },
+  lms: { add: "Add another browser", many: (n) => `${n} browsers` },
+  vscode: { add: "Add another VS Code", many: (n) => `${n} VS Code windows` },
+  desktop: { add: "Add another computer", many: (n) => `${n} computers` },
 };
 
 /** One data source: not connected, waiting with a pairing code, or connected. */
@@ -37,6 +49,8 @@ export function SourceCard({
   desc,
   connecting,
   checking,
+  count = 0,
+  onAddAnother,
 }: Props) {
   const s = SOURCES[kind];
   const Icon = s.icon;
@@ -80,13 +94,21 @@ export function SourceCard({
           <div className={styles.between}>
             <span className={[styles.status, !sending && styles.quiet].filter(Boolean).join(" ")} role="status">
               <b aria-hidden="true" />
+              {count > 1 ? `${ANOTHER[kind].many(count)} · ` : ""}
               {sending ? "Sending now" : lastSeen ? `Connected · last seen ${lastSeen}` : "Connected · quiet right now"}
             </span>
-            {onDisconnect && (
-              <Button variant="ghost" size="sm" onClick={onDisconnect}>
-                Disconnect
-              </Button>
-            )}
+            <span className={styles.actions}>
+              {onAddAnother && (
+                <Button variant="secondary" size="sm" icon={Plus} loading={connecting} loadingLabel="Getting a code…" onClick={onAddAnother}>
+                  {ANOTHER[kind].add}
+                </Button>
+              )}
+              {onDisconnect && (
+                <Button variant="ghost" size="sm" onClick={onDisconnect}>
+                  {count > 1 ? "Disconnect all" : "Disconnect"}
+                </Button>
+              )}
+            </span>
           </div>
         )}
         {state === "waiting" && (

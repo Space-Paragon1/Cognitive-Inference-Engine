@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CLR LMS Connector",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sends Canvas, Blackboard and Moodle activity to Cognitive Load Router, and puts your deadlines in your task list.",
   "icons": {
     "16": "icons/icon-16.png",

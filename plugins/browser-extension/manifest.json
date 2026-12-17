@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cognitive Load Router",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Estimates your study load from how you browse, never what you read, and blocks distracting sites in focus mode.",
   "icons": {
     "16": "icons/icon-16.png",

@@ -93,6 +93,12 @@ export function usePairing() {
     [waiting, devices, sending]
   );
 
+  /** How many of this kind are paired: each browser or computer has its own device. */
+  const countFor = useCallback(
+    (kind: SourceKind): number => (devices ?? []).filter((d) => sourceKindFromDevice(d.kind) === kind).length,
+    [devices]
+  );
+
   /* When a connected source last reached the engine, but only once that's long
      enough ago to be worth saying: a plugin checks in every minute or so while
      it runs, so a recent time says nothing a student can act on. */
@@ -117,6 +123,7 @@ export function usePairing() {
     cancel,
     disconnect,
     stateFor,
+    countFor,
     lastSeen,
     sending,
     codeExpiresIn: waiting ? Math.max(0, Math.round((waiting.expiresAt - Date.now()) / 1000)) : undefined,

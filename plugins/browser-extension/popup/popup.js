@@ -323,7 +323,7 @@ function showUnpaired(notice) {
   body.innerHTML = `
     ${logo(48)}
     <h2 class="h3">Pair this browser</h2>
-    <p class="sm muted">Enter the code shown in the CLR app under Settings → Connected sources.</p>
+    <p class="sm muted">Each browser needs its own code. Get one in the CLR app under Settings → Connected sources → Browser.</p>
     ${notice ? note("caution", "unplug", notice) : ""}
     <form class="stack" id="pairForm" novalidate>
       <div class="field" id="codeField">
@@ -332,7 +332,12 @@ function showUnpaired(notice) {
         <p class="help" id="codeHelp" hidden></p>
       </div>
       <button type="submit" class="btn primary block" id="pairBtn">Pair</button>
+      <button type="button" class="btn ghost block" id="getCode">Get a code in the CLR app</button>
     </form>`;
+  $("getCode").addEventListener("click", () => {
+    chrome.tabs.create({ url: sourcesUrl(cfg.dashboardUrl) });
+    window.close();
+  });
   const input = $("code");
   input.focus();
   input.addEventListener("input", () => fieldError(null));
@@ -364,6 +369,17 @@ function showUnpaired(notice) {
       }
     });
   });
+}
+
+/** The CLR app's Connected sources page, where pairing codes are made. */
+function sourcesUrl(base) {
+  try {
+    const u = new URL(base);
+    u.hash = "/settings/sources";
+    return u.href;
+  } catch (_) {
+    return base;
+  }
 }
 
 function pairError(err) {

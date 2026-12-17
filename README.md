@@ -31,11 +31,11 @@ Open the [web app](https://pretty-grace-production-e75e9439.up.railway.app) and 
 
 Every source connects to your account with a one-time code:
 
-1. In CLR, open **More → Connected sources** (on a computer: **Settings → Connected sources**).
-2. Press **Connect** on the source's card. A code like `K7QM-9TXR` appears, with a copy button.
-3. Enter the code in the add-on within **10 minutes**. If it runs out, press Connect again for a new one.
+1. In CLR, open **More → Connected sources** (on a computer: **Settings → Connected sources**). The browser extension's **Get a code in the CLR app** button opens this page for you.
+2. Press **Connect** on the source's card. A code like `K7QM-9TXR` appears, with a copy button. If that source is already connected somewhere, press **Add another browser** (or **Add another computer** for the desktop agent) instead.
+3. Enter the code in the add-on within **10 minutes**. If it runs out, press **New code**.
 
-Use a new code for each source and each computer.
+Use a new code for each source and each computer: every browser pairs on its own.
 
 ### Browser extension
 
